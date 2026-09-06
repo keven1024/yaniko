@@ -3,20 +3,22 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
+    "dev": "concurrently -n front,backend -c orange,green 'pnpm:dev:front' 'pnpm:dev:backend'",
+    "dev:front": "cd front && pnpm run dev",
+    "dev:backend": "cd backend && bacon",
     "prepare": "husky"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "lint-staged": {
-    "*.tsx": "prettier --write",
-    "*.ts": "prettier --write"
+    "backend/**/*.rs": "rustfmt",
+    "front/**/*.{js,jsx,ts,tsx}": "pnpm --dir front exec oxlint --fix"
   },
   "type": "module",
   "devDependencies": {
     "concurrently": "^10.0.5",
     "husky": "^9.1.7",
-    "lint-staged": "^17.5.0",
-    "prettier": "^3.9.6"
+    "lint-staged": "^17.5.0"
   }
 }
