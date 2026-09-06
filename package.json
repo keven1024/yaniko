@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "concurrently -n front,backend -c orange,green 'pnpm:dev:front' 'pnpm:dev:backend'",
     "dev:front": "cd front && pnpm run dev",
-    "dev:backend": "cd backend && bacon",
+    "dev:backend": "cd backend && bacon --headless",
     "prepare": "husky"
   },
   "keywords": [],
