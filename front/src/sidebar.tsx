@@ -58,7 +58,7 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
           </div> */}
           <div className="min-w-0 transition-[opacity,transform] duration-200 group-data-[collapsible=icon]:-translate-x-2 group-data-[collapsible=icon]:opacity-0">
             <div className="truncate font-sans text-[15px] font-semibold tracking-[-0.02em] text-[#2F3437]">
-              yanineko
+              Yaniko
             </div>
             <p className="truncate pt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
               API mock &amp; testing workspace
