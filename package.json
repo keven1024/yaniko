@@ -12,7 +12,7 @@
   "author": "",
   "license": "ISC",
   "lint-staged": {
-    "backend/**/*.rs": "rustfmt",
+    "backend/**/*.rs": "rustfmt --edition 2021",
     "front/**/*.{js,jsx,ts,tsx}": "pnpm --dir front exec oxlint --fix"
   },
   "type": "module",
