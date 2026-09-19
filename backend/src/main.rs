@@ -1,4 +1,4 @@
-use axum::Router;
+use axum::{Router, ServiceExt};
 use std::env;
 use std::net::SocketAddr;
 
@@ -27,7 +27,7 @@ async fn main() {
         "Server listening on http://{}",
         listener.local_addr().unwrap()
     );
-    axum::serve(listener, app)
+    axum::serve(listener, app.into_make_service())
         .with_graceful_shutdown(utils::shutdown::shutdown_signal())
         .await
         .unwrap();
