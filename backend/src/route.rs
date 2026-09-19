@@ -1,12 +1,7 @@
-use axum::{
-    routing::{any, get},
-    Router,
-};
+use axum::{routing::get, Router};
 
-use crate::handler::{echo, health};
+use crate::handler::health;
 
-pub fn create_router() -> Router {
-    Router::new()
-        // 健康检查
-        .route("/health", get(health::health))
+pub fn with_router(r: Router) -> Router {
+    return r.route("/health", get(health::health));
 }

@@ -1,12 +1,18 @@
+use axum::Router;
 use std::env;
 use std::net::SocketAddr;
+
 mod handler;
+mod layer;
+mod middleware;
 mod route;
 mod utils;
 
+use crate::{layer::with_middleware, route::with_router};
+
 #[tokio::main]
 async fn main() {
-    let app = route::create_router();
+    let app = with_middleware(with_router(Router::new()));
 
     let addr_env = env::var("ADDR").unwrap_or_else(|_| "127.0.0.1".to_string());
     let port_env = env::var("PORT").unwrap_or_else(|_| "5101".to_string());
