@@ -1,34 +1,38 @@
 use axum::{Router, ServiceExt};
-use std::env;
 use std::net::SocketAddr;
+use tracing::info;
+use tracing_subscriber;
 
+mod config;
 mod handler;
 mod layer;
 mod middleware;
 mod route;
 mod utils;
+use layer::with_middleware;
+use route::with_router;
 
-use crate::{layer::with_middleware, route::with_router};
+use crate::config::get_config;
 
 #[tokio::main]
 async fn main() {
+    tracing_subscriber::fmt::init();
     let app = with_middleware(with_router(Router::new()));
 
-    let addr_env = env::var("ADDR").unwrap_or_else(|_| "127.0.0.1".to_string());
-    let port_env = env::var("PORT").unwrap_or_else(|_| "5101".to_string());
-    let port: u16 = port_env.parse().expect("PORT must be a valid u16 number");
+    let cfg = get_config();
 
-    let addr: SocketAddr = format!("{}:{}", addr_env, port)
+    let addr: SocketAddr = format!("{}:{}", cfg.host, cfg.port)
         .parse()
-        .expect("ADDR:PORT must be a valid socket address");
+        .expect("parse addr error");
 
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    println!(
+    info!(
         "Server listening on http://{}",
         listener.local_addr().unwrap()
     );
+
     axum::serve(listener, app.into_make_service())
-        .with_graceful_shutdown(utils::shutdown::shutdown_signal())
+        .with_graceful_shutdown(utils::shutdown_signal())
         .await
-        .unwrap();
+        .expect("start backend error");
 }
