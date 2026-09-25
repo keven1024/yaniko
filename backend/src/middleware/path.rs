@@ -16,7 +16,7 @@ pub async fn path_rewrite_middleware(mut request: Request, next: Next) -> Respon
     };
     *request.uri_mut() = uri;
 
-    let rewritten_uri = request.uri().clone();
+    // let rewritten_uri = request.uri().clone();
     let response = next.run(request).await;
     // println!("after: {}", rewritten_uri);
 
