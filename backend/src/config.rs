@@ -1,5 +1,5 @@
 use config::{Config, Environment, File};
-use garde::{Valid, Validate};
+use garde::Validate;
 use serde::Deserialize;
 
 #[derive(Validate, Deserialize)]
