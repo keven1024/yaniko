@@ -8,7 +8,7 @@ pub struct HealthResponse {
 }
 
 /// General health endpoint
-pub async fn health() -> (StatusCode, Json<HealthResponse>) {
+pub async fn handle_health() -> (StatusCode, Json<HealthResponse>) {
     (
         StatusCode::OK,
         Json(HealthResponse {

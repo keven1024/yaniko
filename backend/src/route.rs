@@ -1,7 +1,14 @@
-use axum::{routing::get, Router};
+use axum::{
+    routing::{any, get},
+    Router,
+};
 
-use crate::handler::health;
+use crate::handler;
 
 pub fn with_router(r: Router) -> Router {
-    return r.route("/health", get(health::health));
+    return r
+        .route("/health", get(handler::handle_health))
+        .route("/{method}", any(handler::handle_http))
+        .route("/{method}/", any(handler::handle_http))
+        .route("/{method}/{*path}", any(handler::handle_http));
 }
