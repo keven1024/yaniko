@@ -8,12 +8,7 @@ use axum::{
 pub async fn path_rewrite_middleware(mut request: Request, next: Next) -> Response {
     // println!("before: {}", request.uri());
     let request_url = request.uri().to_string().to_ascii_lowercase();
-    let uri = match request_url.parse::<Uri>() {
-        Ok(uri) => uri,
-        Err(_) => {
-            return (StatusCode::BAD_REQUEST, "Invalid URI").into_response();
-        }
-    };
+    let uri = request_url.parse::<Uri>().expect("Invalid URI");
     *request.uri_mut() = uri;
 
     // let rewritten_uri = request.uri().clone();
