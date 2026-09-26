@@ -1,6 +1,8 @@
+use arc_swap::ArcSwap;
 use config::{Config, Environment, File};
 use garde::Validate;
 use serde::Deserialize;
+use std::sync::LazyLock;
 
 #[derive(Validate, Deserialize)]
 pub struct APPConfig {
@@ -10,15 +12,22 @@ pub struct APPConfig {
     pub port: u16,
     #[garde(url)]
     pub url: String,
+    #[garde(range(min = 1))]
+    pub max_body_size: usize,
 }
 
-pub fn get_config() -> APPConfig {
+static CONFIG: LazyLock<ArcSwap<APPConfig>> =
+    LazyLock::new(|| ArcSwap::from_pointee(load_config()));
+
+pub fn load_config() -> APPConfig {
     let cfg = Config::builder()
         // config.toml / config.yaml 等
         .set_default("host", "127.0.0.1")
         .expect("invalid default host")
         .set_default("port", 5101)
         .expect("invalid default port")
+        .set_default("max_body_size", 10 * 1024 * 1024)
+        .expect("invalid default max_body_size")
         .add_source(File::with_name("config").required(false))
         // 环境变量覆盖
         .add_source(Environment::default().separator("_"))
@@ -29,4 +38,13 @@ pub fn get_config() -> APPConfig {
         .expect("parse config error");
     config.validate().expect("valid config err");
     return config;
+}
+
+pub fn get_config() -> std::sync::Arc<APPConfig> {
+    CONFIG.load_full()
+}
+
+pub fn reload_config() {
+    let new_config = load_config();
+    CONFIG.store(std::sync::Arc::new(new_config));
 }
