@@ -3,14 +3,16 @@ use crate::utils::command::parse_command;
 #[test]
 fn happy_path() {
     for path in [
-        "/c:201/h:content-type:application-json/h:x-key:value",
-        "/code:201/header:content-type:application-json/header:x-key:value",
+        "/c:201/h:content-type:application-json/h:x-key:value/b:hello/d:1",
+        "/code:201/header:content-type:application-json/header:x-key:value/body:hello/delay:2",
     ] {
         let command = parse_command(path).unwrap();
         assert_eq!(command.status, 201);
         assert_eq!(command.headers.len(), 2);
         assert_eq!(command.headers["content-type"], "application-json");
         assert_eq!(command.headers["x-key"], "value");
+        assert_eq!(command.body, "hello");
+        assert!(command.delay > 0);
     }
 }
 
