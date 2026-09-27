@@ -10,6 +10,7 @@ use axum::http::{HeaderMap, HeaderValue};
 use axum::{http::StatusCode, Json};
 use serde::Serialize;
 use serde_json::json;
+use tokio::time::{sleep, Duration};
 
 #[derive(Serialize)]
 pub struct Data {
@@ -35,6 +36,11 @@ pub struct HttpResponse {
 pub async fn handle_http(req: Request) -> (StatusCode, HeaderMap, Json<HttpResponse>) {
     let command: utils::Command =
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
+
+    if command.delay > 0 {
+        sleep(Duration::from_secs(command.delay)).await;
+    }
+
     let (parts, body) = req.into_parts();
     let Parts {
         method,

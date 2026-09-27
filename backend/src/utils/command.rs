@@ -7,6 +7,8 @@ use std::collections::HashMap;
 pub struct Command {
     pub status: u16,
     pub headers: HashMap<String, String>,
+    pub body: String,
+    pub delay: u64,
 }
 
 impl Default for Command {
@@ -14,6 +16,8 @@ impl Default for Command {
         Self {
             status: 200,
             headers: HashMap::new(),
+            body: String::new(),
+            delay: 0,
         }
     }
 }
@@ -45,6 +49,16 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                     return Err("header 的 key 和 value 不能为空".to_string());
                 }
                 result.headers.insert(k.to_string(), v.to_string());
+            }
+            "b" | "body" => {
+                let &v = args.first().ok_or("缺少body内容")?;
+                result.body = v.to_string();
+            }
+            "d" | "delay" => {
+                let &delay = args.first().ok_or("缺少 delay 时间")?;
+                result.delay = delay
+                    .parse::<u64>()
+                    .map_err(|_| "delay 必须是整数秒".to_string())?;
             }
             _ => {}
         }
