@@ -38,18 +38,18 @@ async fn parses_multipart_body_happy_path() {
     let content = parse_multipart_body(content_type, Bytes::from(body)).await;
 
     assert_eq!(
-        serde_json::Value::Array(content),
-        json!([
-            {
+        content,
+        vec![
+            json!({
                 "name": "title",
                 "value": "hello"
-            },
-            {
+            }),
+            json!({
                 "name": "file",
                 "filename": "hello.txt",
                 "mime_type": "text/plain",
                 "size": "0.00 MB"
-            }
-        ])
+            }),
+        ]
     );
 }
