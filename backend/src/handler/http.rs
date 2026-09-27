@@ -7,7 +7,7 @@ use axum::extract::Request;
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue};
-use axum::{http::StatusCode, Json};
+use axum::{http::StatusCode, response::IntoResponse, Json};
 use serde::Serialize;
 use serde_json::json;
 use tokio::time::{sleep, Duration};
@@ -33,7 +33,7 @@ pub struct HttpResponse {
     pub data: Data,
 }
 
-pub async fn handle_http(req: Request) -> (StatusCode, HeaderMap, Json<HttpResponse>) {
+pub async fn handle_http(req: Request) -> impl IntoResponse {
     let command: utils::Command =
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
 
@@ -50,10 +50,17 @@ pub async fn handle_http(req: Request) -> (StatusCode, HeaderMap, Json<HttpRespo
     } = parts;
 
     let cfg = get_config();
+    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
+    let response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
+    if !command.body.is_empty() {
+        return (status, response_headers, command.body).into_response();
+    }
+
+    let response_body = parse_body(&headers, body).await;
 
     return (
-        StatusCode::from_u16(command.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-        HeaderMap::try_from(&command.headers).expect("parse header error"),
+        status,
+        response_headers,
         Json(HttpResponse {
             success: true,
             data: Data {
@@ -68,10 +75,11 @@ pub async fn handle_http(req: Request) -> (StatusCode, HeaderMap, Json<HttpRespo
                 path: uri.path().to_string(),
                 params: parse_params(uri.query().unwrap_or_default()),
                 headers: parse_headers(&headers),
-                body: parse_body(&headers, body).await,
+                body: response_body,
             },
         }),
-    );
+    )
+        .into_response();
 }
 
 pub fn parse_params(params: &str) -> HashMap<String, Vec<String>> {
