@@ -27,6 +27,15 @@ pub struct DataBody {
     pub content: serde_json::Value,
 }
 
+impl Default for DataBody {
+    fn default() -> Self {
+        Self {
+            r#type: "none".to_owned(),
+            content: serde_json::Value::Null,
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub struct HttpResponse {
     pub success: bool,
@@ -56,7 +65,7 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         return (status, response_headers, command.body).into_response();
     }
 
-    let response_body = parse_body(&headers, body).await;
+    let response_body = parse_body(&headers, body).await.expect("parse body error");
 
     return (
         status,
@@ -105,29 +114,33 @@ pub fn parse_headers(header: &HeaderMap<HeaderValue>) -> HashMap<String, String>
         .collect()
 }
 
-pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> DataBody {
+pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<DataBody, String> {
+    let (content_type, content_length) =
+        match (headers.get(CONTENT_TYPE), headers.get(CONTENT_LENGTH)) {
+            (Some(content_type), Some(content_length)) => (content_type, content_length),
+            _ => return Ok(DataBody::default()),
+        };
+
     let cfg = get_config();
-    let body_size = headers
-        .get(CONTENT_LENGTH)
-        .and_then(|value| value.to_str().ok()?.parse::<usize>().ok());
+    let mime_type: mime::Mime = content_type
+        .to_str()
+        .map_err(|err| err.to_string())?
+        .parse()
+        .map_err(|err| format!("invalid Content-Type: {err}"))?;
+
+    let body_size = content_length
+        .to_str()
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok());
 
     if body_size.is_some_and(|size| size > cfg.max_body_size) {
-        panic!("body大小超过最大限制");
+        return Err("body大小超过最大限制".to_owned());
     }
     let bytes = to_bytes(body, cfg.max_body_size)
         .await
-        .expect("读取body失败");
+        .map_err(|err| format!("读取body失败: {err}"))?;
 
-    let content_type: mime::Mime = headers
-        .get(CONTENT_TYPE)
-        .ok_or("missing Content-Type")
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .parse()
-        .unwrap();
-
-    match (content_type.type_(), content_type.subtype()) {
+    Ok(match (mime_type.type_(), mime_type.subtype()) {
         (mime::APPLICATION, mime::JSON) => DataBody {
             r#type: "json".to_owned(),
             content: serde_json::from_slice::<serde_json::Value>(&bytes)
@@ -141,9 +154,7 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> DataBod
 
         (mime::MULTIPART, mime::FORM_DATA) => DataBody {
             r#type: "multipart".to_owned(),
-            content: json!(utils::parse_multipart_body(content_type, bytes)
-                .await
-                .expect("parse multipart body error")),
+            content: json!(utils::parse_multipart_body(mime_type, bytes).await?),
         },
         (mime::APPLICATION, mime::WWW_FORM_URLENCODED) => DataBody {
             r#type: "form".to_owned(),
@@ -153,5 +164,5 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> DataBod
             r#type: "none".to_owned(),
             content: serde_json::Value::Null,
         },
-    }
+    })
 }
