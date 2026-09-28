@@ -27,7 +27,7 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
 
     for chunk in utils::split_unescaped(path, '/') {
         let mut parts = utils::split_unescaped(chunk, ':');
-        let cmd = parts.next().unwrap(); // split 至少会返回一个元素
+        let cmd = parts.next().ok_or("get cmd value error")?; // split 至少会返回一个元素
         let args: Vec<&str> = parts.collect();
         match cmd {
             "c" | "code" => {
