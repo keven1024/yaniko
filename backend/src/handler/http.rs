@@ -10,17 +10,7 @@ use axum::http::{HeaderMap, HeaderValue};
 use axum::{http::StatusCode, response::IntoResponse, Json};
 use serde::Serialize;
 use serde_json::json;
-use tokio::time::{sleep, Duration};
 
-#[derive(Serialize)]
-pub struct Data {
-    pub method: String,
-    pub url: String,
-    pub path: String,
-    pub params: HashMap<String, Vec<String>>,
-    pub headers: HashMap<String, String>,
-    pub body: DataBody,
-}
 #[derive(Serialize)]
 pub struct DataBody {
     pub r#type: String,

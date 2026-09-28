@@ -7,8 +7,9 @@ use std::collections::HashMap;
 pub struct Command {
     pub status: u16,
     pub headers: HashMap<String, String>,
-    pub body: String,
-    pub delay: u64,
+    pub body: Vec<String>,
+    pub delay: Vec<f64>,
+    pub stream: bool,
 }
 
 impl Default for Command {
@@ -16,8 +17,9 @@ impl Default for Command {
         Self {
             status: 200,
             headers: HashMap::new(),
-            body: String::new(),
-            delay: 0,
+            body: Vec::new(),
+            delay: Vec::new(),
+            stream: false,
         }
     }
 }
@@ -51,14 +53,33 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                 result.headers.insert(k.to_string(), v.to_string());
             }
             "b" | "body" => {
-                let &v = args.first().ok_or("缺少body内容")?;
-                result.body = v.to_string();
+                if args.is_empty() {
+                    return Err("body 缺少值".to_string());
+                }
+                result.body = args.into_iter().map(str::to_owned).collect()
             }
             "d" | "delay" => {
-                let &delay = args.first().ok_or("缺少 delay 时间")?;
-                result.delay = delay
-                    .parse::<u64>()
-                    .map_err(|_| "delay 必须是整数秒".to_string())?;
+                if args.is_empty() {
+                    return Err("delay 缺少值".to_string());
+                }
+                result.delay = args
+                    .into_iter()
+                    .map(|value| {
+                        let mut delay = value
+                            .parse::<f64>()
+                            .map_err(|_| "delay 必须是数字".to_string())?;
+
+                        if !delay.is_finite() || delay < 0.0 {
+                            return Err("delay 必须是非负的有限数字".to_string());
+                        }
+                        delay = (delay * 10.0).round() / 10.0;
+
+                        Ok(delay)
+                    })
+                    .collect::<Result<Vec<f64>, String>>()?;
+            }
+            "sse" => {
+                result.stream = true;
             }
             _ => {}
         }
