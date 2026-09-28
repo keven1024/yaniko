@@ -48,7 +48,7 @@ async fn parses_multipart_body_happy_path() {
                 "name": "file",
                 "filename": "hello.txt",
                 "mime_type": "text/plain",
-                "size": "0.00 MB"
+                "size": "12 B"
             }),
         ]
     );

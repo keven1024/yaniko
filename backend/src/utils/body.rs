@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::config::get_config;
 use axum::body::{Body, Bytes};
+use humansize::{format_size, BINARY};
 use multer::{Constraints, Multipart, SizeLimit};
 use serde_json::json;
 
@@ -34,7 +35,7 @@ pub async fn parse_multipart_body(
                 "name": name,
                 "filename": filename,
                 "mime_type": field_content_type,
-                "size": format!("{:.2} MB", bytes.len() as f64 / 1024.0 / 1024.0),
+                "size": format!("{}",format_size(bytes.len(), BINARY)),
             }));
         } else {
             content.push(json!({

@@ -9,7 +9,7 @@ pub struct Command {
     pub headers: HashMap<String, String>,
     pub body: Vec<String>,
     pub delay: Vec<f64>,
-    pub stream: bool,
+    pub stream: Option<String>,
 }
 
 impl Default for Command {
@@ -19,7 +19,7 @@ impl Default for Command {
             headers: HashMap::new(),
             body: Vec::new(),
             delay: Vec::new(),
-            stream: false,
+            stream: None,
         }
     }
 }
@@ -79,7 +79,10 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                     .collect::<Result<Vec<f64>, String>>()?;
             }
             "sse" => {
-                result.stream = true;
+                result.stream = Some("sse".to_string());
+            }
+            "stream" => {
+                result.stream = Some("stream".to_string());
             }
             _ => {}
         }
