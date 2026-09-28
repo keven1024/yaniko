@@ -1,15 +1,26 @@
 use std::collections::HashMap;
+use std::{convert::Infallible, time::Duration};
 
 use crate::config::get_config;
 use crate::utils;
-use axum::body::{to_bytes, Body};
+use async_stream::stream;
+use axum::body::{Body, to_bytes};
 use axum::extract::Request;
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue};
-use axum::{http::StatusCode, response::IntoResponse, Json};
+use axum::{
+    Json,
+    http::StatusCode,
+    response::{
+        IntoResponse,
+        sse::{Event, KeepAlive, Sse},
+    },
+};
+use rand::prelude::IndexedRandom;
 use serde::Serialize;
 use serde_json::json;
+use tokio::time::sleep;
 
 #[derive(Serialize)]
 pub struct DataBody {
@@ -36,17 +47,20 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
     let command: utils::Command =
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
 
-    let mut rng = rand::rng();
-
     if !command.delay.is_empty() {
-        let delay: f64;
-        if command.body.len() != command.delay.len() {
-            delay = command.delay.choose(&mut rng).copied().unwrap_or_default();
-        } else {
-            delay = command.delay.first().copied().unwrap_or_default();
-        }
+        let delay = {
+            let mut rng = rand::rng();
+            if command.body.len() != command.delay.len() {
+                command.delay.choose(&mut rng).copied().unwrap_or_default()
+            } else {
+                command.delay.first().copied().unwrap_or_default()
+            }
+        };
         sleep(Duration::from_secs_f64(delay)).await;
     }
+    // if !command.body.is_empty() {
+    //     return (status, response_headers, command.body).into_response();
+    // }
 
     let (parts, body) = req.into_parts();
     let Parts {
@@ -59,9 +73,6 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
     let cfg = get_config();
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
     let response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
-    if !command.body.is_empty() {
-        return (status, response_headers, command.body).into_response();
-    }
 
     let response_body = parse_body(&headers, body).await.expect("parse body error");
 
