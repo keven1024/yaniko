@@ -4,7 +4,7 @@ use std::{convert::Infallible, time::Duration};
 use crate::config::get_config;
 use crate::utils;
 use async_stream::stream;
-use axum::body::{to_bytes, Body};
+use axum::body::{to_bytes, Body, Bytes};
 use axum::extract::Request;
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::request::Parts;
@@ -48,22 +48,15 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
 
     if !command.delay.is_empty() {
-        let delay = {
-            let mut rng = rand::rng();
-            if command.body.len() != command.delay.len() {
-                command.delay.choose(&mut rng).copied().unwrap_or_default()
-            } else {
-                command.delay.first().copied().unwrap_or_default()
-            }
-        };
+        let delay = calc_delay(&command, 0);
         sleep(Duration::from_secs_f64(delay)).await;
     }
 
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
-    let response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
+    let mut response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
     let data: serde_json::Value;
     if !command.body.is_empty() {
-        if !command.stream {
+        if command.stream.is_none() {
             let body_str = {
                 let mut rng = rand::rng();
                 command.body.choose(&mut rng).cloned().unwrap_or_default()
@@ -97,19 +90,75 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
 
     let response_body = parse_body(&headers, body).await.expect("parse body error");
     data = json!({
-                "method": method.to_string(),
-                "url": format!(
-                    "{}{}",
-                    cfg.url.trim_end_matches('/').to_string(),
-                    uri.path_and_query()
-                        .map(|value| value.as_str())
-                        .unwrap_or("")
-                ),
-                "path": uri.path().to_string(),
-                "params": parse_params(uri.query().unwrap_or_default()),
-                "headers": parse_headers(&headers),
-                "body": response_body,
+        "method": method.to_string(),
+        "url": format!(
+            "{}{}",
+            cfg.url.trim_end_matches('/').to_string(),
+            uri.path_and_query()
+                .map(|value| value.as_str())
+                .unwrap_or("")
+        ),
+        "path": uri.path().to_string(),
+        "params": parse_params(uri.query().unwrap_or_default()),
+        "headers": parse_headers(&headers),
+        "body": response_body,
     });
+
+    if command.stream.is_some() {
+        response_headers.remove(CONTENT_LENGTH);
+        let body: Vec<serde_json::Value> = if !command.body.is_empty() {
+            command.body.iter().map(|v| json!(v)).collect()
+        } else {
+            data.as_object()
+                .map(|object| {
+                    object
+                        .iter()
+                        .map(|(k, v)| json!({ (k.to_owned()): v }))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        match command.stream.as_deref() {
+            Some("sse") => {
+                let body_stream = stream! {
+                    for (index, chunk) in body.into_iter().enumerate() {
+                        if index > 0 {
+                             let delay = calc_delay(&command,index);
+                             sleep(Duration::from_secs_f64(delay)).await;
+                        }
+                        match chunk{
+                           serde_json::Value::Object(obj) =>{
+                                yield Event::default().json_data(obj);
+                           }
+                            _=>{
+                                yield Ok::<Event, axum::Error>(Event::default().data(chunk.to_string()));
+                            }
+                        }
+                    }
+                };
+                return Sse::new(body_stream)
+                    .keep_alive(
+                        KeepAlive::new()
+                            .interval(Duration::from_secs(15))
+                            .text("keep-alive"),
+                    )
+                    .into_response();
+            }
+            Some("stream") => {
+                let body_stream = stream! {
+                    for (index, chunk) in body.into_iter().enumerate() {
+                        if index > 0 {
+                             let delay = calc_delay(&command,index);
+                             sleep(Duration::from_secs_f64(delay)).await;
+                        }
+                        yield Ok::<Bytes, Infallible>(Bytes::from(chunk.to_string()));
+                    }
+                };
+                return (status, response_headers, Body::from_stream(body_stream)).into_response();
+            }
+            _ => {}
+        }
+    }
     return (
         status,
         response_headers,
@@ -119,6 +168,15 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         }),
     )
         .into_response();
+}
+
+fn calc_delay(command: &utils::Command, index: usize) -> f64 {
+    let mut rng = rand::rng();
+    if command.body.len() != command.delay.len() {
+        command.delay.choose(&mut rng).copied().unwrap_or_default()
+    } else {
+        command.delay.get(index).copied().unwrap_or_default()
+    }
 }
 
 pub fn parse_params(params: &str) -> HashMap<String, Vec<String>> {
