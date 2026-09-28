@@ -38,7 +38,7 @@ async fn parses_multipart_body_happy_path() {
     let content = parse_multipart_body(content_type, Bytes::from(body)).await;
 
     assert_eq!(
-        content,
+        content.unwrap(),
         vec![
             json!({
                 "name": "title",
