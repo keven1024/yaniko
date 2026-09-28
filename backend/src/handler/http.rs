@@ -141,7 +141,9 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> DataBod
 
         (mime::MULTIPART, mime::FORM_DATA) => DataBody {
             r#type: "multipart".to_owned(),
-            content: json!(utils::parse_multipart_body(content_type, bytes).await),
+            content: json!(utils::parse_multipart_body(content_type, bytes)
+                .await
+                .expect("parse multipart body error")),
         },
         (mime::APPLICATION, mime::WWW_FORM_URLENCODED) => DataBody {
             r#type: "form".to_owned(),
