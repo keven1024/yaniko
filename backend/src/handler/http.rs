@@ -4,18 +4,18 @@ use std::{convert::Infallible, time::Duration};
 use crate::config::get_config;
 use crate::utils;
 use async_stream::stream;
-use axum::body::{Body, to_bytes};
+use axum::body::{to_bytes, Body};
 use axum::extract::Request;
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue};
 use axum::{
-    Json,
     http::StatusCode,
     response::{
-        IntoResponse,
         sse::{Event, KeepAlive, Sse},
+        IntoResponse,
     },
+    Json,
 };
 use rand::prelude::IndexedRandom;
 use serde::Serialize;
@@ -58,9 +58,32 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         };
         sleep(Duration::from_secs_f64(delay)).await;
     }
-    // if !command.body.is_empty() {
-    //     return (status, response_headers, command.body).into_response();
-    // }
+
+    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
+    let response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
+    let data: serde_json::Value;
+    if !command.body.is_empty() {
+        if !command.stream {
+            let body_str = {
+                let mut rng = rand::rng();
+                command.body.choose(&mut rng).cloned().unwrap_or_default()
+            };
+            let body_json = serde_json::from_str::<serde_json::Value>(&body_str);
+            if body_json.is_ok() {
+                return (
+                    status,
+                    response_headers,
+                    Json(HttpResponse {
+                        success: true,
+                        data: body_json.unwrap(),
+                    }),
+                )
+                    .into_response();
+            } else {
+                return (status, response_headers, body_str).into_response();
+            }
+        }
+    }
 
     let (parts, body) = req.into_parts();
     let Parts {
@@ -71,17 +94,9 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
     } = parts;
 
     let cfg = get_config();
-    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
-    let response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
 
     let response_body = parse_body(&headers, body).await.expect("parse body error");
-
-    return (
-        status,
-        response_headers,
-        Json(HttpResponse {
-            success: true,
-            data: json!({
+    data = json!({
                 "method": method.to_string(),
                 "url": format!(
                     "{}{}",
@@ -94,7 +109,13 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
                 "params": parse_params(uri.query().unwrap_or_default()),
                 "headers": parse_headers(&headers),
                 "body": response_body,
-            }),
+    });
+    return (
+        status,
+        response_headers,
+        Json(HttpResponse {
+            success: true,
+            data: data,
         }),
     )
         .into_response();
