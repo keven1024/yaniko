@@ -29,15 +29,23 @@ impl Default for DataBody {
 #[derive(Serialize)]
 pub struct HttpResponse {
     pub success: bool,
-    pub data: Data,
+    pub data: serde_json::Value,
 }
 
 pub async fn handle_http(req: Request) -> impl IntoResponse {
     let command: utils::Command =
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
 
-    if command.delay > 0 {
-        sleep(Duration::from_secs(command.delay)).await;
+    let mut rng = rand::rng();
+
+    if !command.delay.is_empty() {
+        let delay: f64;
+        if command.body.len() != command.delay.len() {
+            delay = command.delay.choose(&mut rng).copied().unwrap_or_default();
+        } else {
+            delay = command.delay.first().copied().unwrap_or_default();
+        }
+        sleep(Duration::from_secs_f64(delay)).await;
     }
 
     let (parts, body) = req.into_parts();
@@ -62,20 +70,20 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         response_headers,
         Json(HttpResponse {
             success: true,
-            data: Data {
-                method: method.to_string(),
-                url: format!(
+            data: json!({
+                "method": method.to_string(),
+                "url": format!(
                     "{}{}",
                     cfg.url.trim_end_matches('/').to_string(),
                     uri.path_and_query()
                         .map(|value| value.as_str())
                         .unwrap_or("")
                 ),
-                path: uri.path().to_string(),
-                params: parse_params(uri.query().unwrap_or_default()),
-                headers: parse_headers(&headers),
-                body: response_body,
-            },
+                "path": uri.path().to_string(),
+                "params": parse_params(uri.query().unwrap_or_default()),
+                "headers": parse_headers(&headers),
+                "body": response_body,
+            }),
         }),
     )
         .into_response();
