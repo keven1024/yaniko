@@ -6,12 +6,12 @@ use axum::{
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 
-const COOKIE_NAME: &str = "yaniko_session";
+const COOKIE_SESSION: &str = "yaniko_session";
 
 pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
     let mut jar = CookieJar::from_headers(request.headers());
     let session_id = jar
-        .get(COOKIE_NAME)
+        .get(COOKIE_SESSION)
         .map(|cookie| cookie.value().to_owned())
         .and_then(|value| utils::sess_verify(&value).ok());
     let (session_id, should_set_cookie) = match session_id {
@@ -24,7 +24,7 @@ pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
 
     if should_set_cookie {
         let value = format!("{}.{}", session_id, utils::sess_sign(&session_id).unwrap());
-        let cookie = Cookie::build((COOKIE_NAME, value))
+        let cookie = Cookie::build((COOKIE_SESSION, value))
             .path("/")
             .http_only(true)
             .same_site(SameSite::Lax)
