@@ -46,7 +46,7 @@ pub fn get_config() -> std::sync::Arc<APPConfig> {
     CONFIG.load_full()
 }
 
-pub fn reload_config() {
+pub fn _reload_config() {
     let new_config = load_config();
     CONFIG.store(std::sync::Arc::new(new_config));
 }
