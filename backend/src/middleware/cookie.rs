@@ -1,0 +1,39 @@
+use crate::utils;
+use axum::{
+    extract::Request,
+    middleware::Next,
+    response::{IntoResponse, Response},
+};
+use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
+
+const COOKIE_NAME: &str = "yaniko_session";
+
+pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
+    let mut jar = CookieJar::from_headers(request.headers());
+    let session_id = jar
+        .get(COOKIE_NAME)
+        .map(|cookie| cookie.value().to_owned())
+        .and_then(|value| utils::sess_verify(&value));
+    let (session_id, should_set_cookie) = match session_id {
+        Some(session_id) => (session_id, false),
+        None => (nanoid::nanoid!(), true),
+    };
+
+    // 如果 Handler 需要使用已校验的 nanoid，可以从 request extensions 读取。
+    request.extensions_mut().insert(session_id.clone());
+
+    if should_set_cookie {
+        let value = format!("{}.{}", session_id, utils::sess_sign(&session_id));
+        let cookie = Cookie::build((COOKIE_NAME, value))
+            .path("/")
+            .http_only(true)
+            .same_site(SameSite::Lax)
+            // HTTPS 生产环境应开启；本地 HTTP 调试时保持关闭。
+            // .secure(true)
+            .build();
+        jar = jar.add(cookie);
+    }
+
+    let response = next.run(request).await.into_response();
+    (jar, response).into_response()
+}
