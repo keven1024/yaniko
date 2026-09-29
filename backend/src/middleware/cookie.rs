@@ -13,7 +13,7 @@ pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
     let session_id = jar
         .get(COOKIE_NAME)
         .map(|cookie| cookie.value().to_owned())
-        .and_then(|value| utils::sess_verify(&value));
+        .and_then(|value| utils::sess_verify(&value).ok());
     let (session_id, should_set_cookie) = match session_id {
         Some(session_id) => (session_id, false),
         None => (nanoid::nanoid!(), true),
@@ -23,7 +23,7 @@ pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
     request.extensions_mut().insert(session_id.clone());
 
     if should_set_cookie {
-        let value = format!("{}.{}", session_id, utils::sess_sign(&session_id));
+        let value = format!("{}.{}", session_id, utils::sess_sign(&session_id).unwrap());
         let cookie = Cookie::build((COOKIE_NAME, value))
             .path("/")
             .http_only(true)
