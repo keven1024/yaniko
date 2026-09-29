@@ -29,48 +29,48 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
 
     for chunk in utils::split_unescaped(path, '/') {
         let mut parts = utils::split_unescaped(chunk, ':');
-        let cmd = parts.next().ok_or("get cmd value error")?; // split 至少会返回一个元素
+        let cmd = parts.next().ok_or("failed to get command value")?; // split always returns at least one element
         let args: Vec<&str> = parts.collect();
         match cmd {
             "c" | "code" => {
                 if let Some(&code) = args.first() {
                     let status = code
                         .parse::<u16>()
-                        .map_err(|_| "http code must be int".to_string())?;
+                        .map_err(|_| "HTTP status code must be an integer".to_string())?;
 
                     if !(200..=599).contains(&status) {
-                        return Err("状态码必须在 200-599 之间".to_string());
+                        return Err("HTTP status code must be between 200 and 599".to_string());
                     }
                     result.status = status
                 }
             }
             "h" | "header" => {
-                let &k: &&str = args.first().ok_or("缺少 header 的 key")?;
-                let &v = args.get(1).ok_or("缺少 header 的 value")?;
+                let &k: &&str = args.first().ok_or("missing header key")?;
+                let &v = args.get(1).ok_or("missing header value")?;
                 if k.is_empty() || v.is_empty() {
-                    return Err("header 的 key 和 value 不能为空".to_string());
+                    return Err("header key and value cannot be empty".to_string());
                 }
                 result.headers.insert(k.to_string(), v.to_string());
             }
             "b" | "body" => {
                 if args.is_empty() {
-                    return Err("body 缺少值".to_string());
+                    return Err("missing body value".to_string());
                 }
                 result.body = args.into_iter().map(str::to_owned).collect()
             }
             "d" | "delay" => {
                 if args.is_empty() {
-                    return Err("delay 缺少值".to_string());
+                    return Err("missing delay value".to_string());
                 }
                 result.delay = args
                     .into_iter()
                     .map(|value| {
                         let mut delay = value
                             .parse::<f64>()
-                            .map_err(|_| "delay 必须是数字".to_string())?;
+                            .map_err(|_| "delay must be a number".to_string())?;
 
                         if !delay.is_finite() || delay < 0.0 {
-                            return Err("delay 必须是非负的有限数字".to_string());
+                            return Err("delay must be a non-negative finite number".to_string());
                         }
                         delay = (delay * 10.0).round() / 10.0;
 

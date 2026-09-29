@@ -65,11 +65,11 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<
         .and_then(|value| value.parse::<usize>().ok());
 
     if body_size.is_some_and(|size| size > cfg.max_body_size) {
-        return Err("body大小超过最大限制".to_owned());
+        return Err("Request body exceeds the maximum allowed size".to_owned());
     }
     let bytes = to_bytes(body, cfg.max_body_size)
         .await
-        .map_err(|err| format!("读取body失败: {err}"))?;
+        .map_err(|err| err.to_string())?;
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
         (mime::APPLICATION, mime::JSON) => DataBody {
