@@ -14,6 +14,8 @@ pub struct APPConfig {
     pub url: String,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
+    #[garde(length(min = 32))]
+    pub token: String,
 }
 
 static CONFIG: LazyLock<ArcSwap<APPConfig>> =

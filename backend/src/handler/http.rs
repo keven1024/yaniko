@@ -20,7 +20,7 @@ use axum::{
 use rand::prelude::IndexedRandom;
 use serde::Serialize;
 use serde_json::json;
-use tokio::time::sleep;
+use tokio::time::{sleep, Instant};
 
 #[derive(Serialize)]
 pub struct DataBody {
@@ -44,6 +44,7 @@ pub struct HttpResponse {
 }
 
 pub async fn handle_http(req: Request) -> impl IntoResponse {
+    let started_at = Instant::now();
     let command: utils::Command =
         utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
 
@@ -102,6 +103,7 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         "params": parse_params(uri.query().unwrap_or_default()),
         "headers": parse_headers(&headers),
         "body": response_body,
+        "duration_ms": started_at.elapsed().as_millis()
     });
 
     if command.stream.is_some() {
