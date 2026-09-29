@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::{convert::Infallible, time::Duration};
 
 use crate::config::get_config;
+use crate::middleware::UserInfo;
 use crate::utils;
 use async_stream::stream;
 use axum::body::{to_bytes, Body, Bytes};
@@ -9,6 +10,7 @@ use axum::extract::Request;
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue};
+use axum::Extension;
 use axum::{
     http::StatusCode,
     response::{
@@ -43,10 +45,12 @@ pub struct HttpResponse {
     pub data: serde_json::Value,
 }
 
-pub async fn handle_http(req: Request) -> impl IntoResponse {
+pub async fn handle_http(
+    Extension(user_info): Extension<UserInfo>,
+    req: Request,
+) -> impl IntoResponse {
     let started_at = Instant::now();
-    let command: utils::Command =
-        utils::parse_command(req.uri().path()).unwrap_or_else(|err| panic!("{}", err));
+    let command: utils::Command = utils::parse_command(req.uri().path()).unwrap();
 
     if !command.delay.is_empty() {
         let delay = calc_delay(&command, 0);
@@ -103,6 +107,7 @@ pub async fn handle_http(req: Request) -> impl IntoResponse {
         "params": parse_params(uri.query().unwrap_or_default()),
         "headers": parse_headers(&headers),
         "body": response_body,
+        "locale": user_info.locale,
         "duration_ms": started_at.elapsed().as_millis()
     });
 

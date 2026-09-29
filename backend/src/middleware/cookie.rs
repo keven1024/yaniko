@@ -20,15 +20,9 @@ pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
         None => (nanoid::nanoid!(), true),
     };
 
-    // 如果 Handler 需要使用已校验的 nanoid，可以从 request extensions 读取。
-    if let Some(user_info) = request.extensions_mut().get_mut::<UserInfo>() {
-        user_info.session_id = session_id.clone();
-    } else {
-        request.extensions_mut().insert(UserInfo {
-            session_id: session_id.clone(),
-            locale: utils::DEFAULT_LANG.to_string(),
-        });
-    }
+    request.extensions_mut().insert(UserInfo {
+        session_id: session_id.clone(),
+    });
 
     if should_set_cookie {
         let value = format!("{}.{}", session_id, utils::sess_sign(&session_id).unwrap());
