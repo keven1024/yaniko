@@ -1,4 +1,5 @@
 use boa_engine::value::TryFromJs;
+use boa_engine::vm::RuntimeLimits;
 use boa_engine::JsString;
 use boa_engine::{
     builtins::promise::PromiseState,
@@ -9,14 +10,22 @@ use boa_engine::{
 };
 use std::{cell::RefCell, rc::Rc};
 
-pub fn get_context() -> (Rc<SimpleJobExecutor>, Context) {
+pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), String> {
     let executor = Rc::new(SimpleJobExecutor::new());
 
-    let context = ContextBuilder::new()
+    let mut limits = RuntimeLimits::default();
+
+    limits.set_loop_iteration_limit(100_000);
+    limits.set_recursion_limit(256);
+    limits.set_stack_size_limit(10_240);
+    limits.set_backtrace_limit(32);
+
+    let mut context = ContextBuilder::new()
         .job_executor(executor.clone())
         .build()
-        .unwrap();
-    return (executor, context);
+        .map_err(|e| e.to_string())?;
+    context.set_runtime_limits(limits);
+    return Ok((executor, context));
 }
 
 pub async fn run_script(
