@@ -29,21 +29,24 @@ pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), String> {
 }
 
 pub async fn run_script(
-    executor: Rc<SimpleJobExecutor>,
-    mut context: Context,
+    executor: &Rc<SimpleJobExecutor>,
+    context: &mut Context,
     value: &str,
 ) -> JsResult<JsValue> {
-    let script = Script::parse(Source::from_bytes(value), None, &mut context)?;
-    let result = script.evaluate_async(&mut context).await?;
+    let script = Script::parse(Source::from_bytes(value), None, context)?;
+    let result = script.evaluate_async(context).await?;
 
-    executor.run_jobs_async(&RefCell::new(&mut context)).await?;
+    executor
+        .clone()
+        .run_jobs_async(&RefCell::new(context))
+        .await?;
 
     Ok(result)
 }
 
 pub async fn run_yield_script<F, Fut>(
-    executor: Rc<SimpleJobExecutor>,
-    mut context: Context,
+    executor: &Rc<SimpleJobExecutor>,
+    context: &mut Context,
     value: JsValue,
     mut on_send: F,
 ) -> Result<(), String>
@@ -51,16 +54,15 @@ where
     F: FnMut(JsValue) -> Fut,
     Fut: Future<Output = Result<(), String>>,
 {
-    let generator =
-        JsAsyncGenerator::try_from_js(&value, &mut context).map_err(|e| e.to_string())?;
+    let generator = JsAsyncGenerator::try_from_js(&value, context).map_err(|e| e.to_string())?;
 
     loop {
         let promise = generator
-            .next(JsValue::undefined(), &mut context)
+            .next(JsValue::undefined(), context)
             .map_err(|e| e.to_string())?;
         executor
             .clone()
-            .run_jobs_async(&RefCell::new(&mut context))
+            .run_jobs_async(&RefCell::new(context))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -70,7 +72,7 @@ where
                 .ok_or_else(|| "next() result is not an object".to_string())?;
 
             let done = result_obj
-                .get(JsString::from("done"), &mut context)
+                .get(JsString::from("done"), context)
                 .map_err(|e| e.to_string())?
                 .to_boolean();
 
@@ -79,7 +81,7 @@ where
                 return Ok(());
             }
             let value = result_obj
-                .get(JsString::from("value"), &mut context)
+                .get(JsString::from("value"), context)
                 .map_err(|e| e.to_string())?;
             on_send(value).await?;
         }
