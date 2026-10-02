@@ -1,5 +1,6 @@
 pub mod body;
 pub mod command;
+pub mod db;
 pub mod language;
 pub mod script;
 pub mod session;
@@ -8,6 +9,7 @@ pub mod split;
 
 pub use body::*;
 pub use command::*;
+pub use db::*;
 pub use script::*;
 pub use session::*;
 pub use shutdown::*;

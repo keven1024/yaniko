@@ -21,6 +21,10 @@ async fn main() {
 
     let cfg = get_config();
 
+    utils::init_db(&cfg.database.url)
+        .await
+        .expect("db connect error");
+
     let addr: SocketAddr = format!("{}:{}", cfg.host, cfg.port)
         .parse()
         .expect("parse addr error");

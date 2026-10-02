@@ -6,6 +6,12 @@ use serde::Deserialize;
 use std::sync::LazyLock;
 
 #[derive(Validate, Deserialize)]
+pub struct DatabaseConfig {
+    #[garde(url)]
+    pub url: String,
+}
+
+#[derive(Validate, Deserialize)]
 pub struct APPConfig {
     #[garde(ip)]
     pub host: String,
@@ -13,6 +19,8 @@ pub struct APPConfig {
     pub port: u16,
     #[garde(url)]
     pub url: String,
+    #[garde(dive)]
+    pub database: DatabaseConfig,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
     #[garde(length(min = 32))]
