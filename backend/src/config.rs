@@ -1,5 +1,6 @@
 use arc_swap::ArcSwap;
 use config::{Config, Environment, File};
+use dotenvy::dotenv;
 use garde::Validate;
 use serde::Deserialize;
 use std::sync::LazyLock;
@@ -22,6 +23,7 @@ static CONFIG: LazyLock<ArcSwap<APPConfig>> =
     LazyLock::new(|| ArcSwap::from_pointee(load_config()));
 
 pub fn load_config() -> APPConfig {
+    dotenv().expect("load .env error");
     let cfg = Config::builder()
         // config.toml / config.yaml 等
         .set_default("host", "127.0.0.1")
