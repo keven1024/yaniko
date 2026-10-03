@@ -129,12 +129,15 @@ pub async fn handle_http(
                         }
                     }
                 };
-                return Sse::new(body_stream)
-                    .keep_alive(
+                return (
+                    status,
+                    response_headers,
+                    Sse::new(body_stream).keep_alive(
                         KeepAlive::new()
                             .interval(Duration::from_secs(15))
                             .text("keep-alive"),
-                    )
+                    ),
+                )
                     .into_response();
             }
             Some("stream") => {
