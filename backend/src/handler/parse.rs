@@ -3,8 +3,7 @@ use crate::utils;
 use axum::body::{to_bytes, Body};
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
-use serde::Serialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 
 pub fn parse_params(params: &str) -> HashMap<String, Vec<String>> {
@@ -30,26 +29,11 @@ pub fn parse_headers(header: &HeaderMap<HeaderValue>) -> HashMap<String, String>
         .collect()
 }
 
-#[derive(Serialize)]
-pub struct DataBody {
-    pub r#type: String,
-    pub content: serde_json::Value,
-}
-
-impl Default for DataBody {
-    fn default() -> Self {
-        Self {
-            r#type: "none".to_owned(),
-            content: serde_json::Value::Null,
-        }
-    }
-}
-
-pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<DataBody, String> {
+pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<Value, String> {
     let (content_type, content_length) =
         match (headers.get(CONTENT_TYPE), headers.get(CONTENT_LENGTH)) {
             (Some(content_type), Some(content_length)) => (content_type, content_length),
-            _ => return Ok(DataBody::default()),
+            _ => return Ok(Value::Null),
         };
 
     let cfg = get_config();
@@ -72,28 +56,24 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<
         .map_err(|err| err.to_string())?;
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
-        (mime::APPLICATION, mime::JSON) => DataBody {
-            r#type: "json".to_owned(),
-            content: serde_json::from_slice::<serde_json::Value>(&bytes)
+        (mime::APPLICATION, mime::JSON) => json!({
+            "type": "json".to_owned(),
+            "content": serde_json::from_slice::<serde_json::Value>(&bytes)
                 .unwrap_or(serde_json::Value::Null),
-        },
+        }),
+        (mime::TEXT, mime::PLAIN | mime::HTML) => json!({
+            "type": "text".to_owned(),
+            "content": serde_json::Value::String(String::from_utf8_lossy(&bytes).into_owned()),
+        }),
 
-        (mime::TEXT, mime::PLAIN | mime::HTML) => DataBody {
-            r#type: "text".to_owned(),
-            content: serde_json::Value::String(String::from_utf8_lossy(&bytes).into_owned()),
-        },
-
-        (mime::MULTIPART, mime::FORM_DATA) => DataBody {
-            r#type: "multipart".to_owned(),
-            content: json!(utils::parse_multipart_body(mime_type, bytes).await?),
-        },
-        (mime::APPLICATION, mime::WWW_FORM_URLENCODED) => DataBody {
-            r#type: "form".to_owned(),
-            content: utils::parse_urlencoded_body(&bytes),
-        },
-        _ => DataBody {
-            r#type: "none".to_owned(),
-            content: serde_json::Value::Null,
-        },
+        (mime::MULTIPART, mime::FORM_DATA) => json!({
+            "type": "multipart".to_owned(),
+            "content": json!(utils::parse_multipart_body(mime_type, bytes).await?),
+        }),
+        (mime::APPLICATION, mime::WWW_FORM_URLENCODED) => json!({
+            "type": "form".to_owned(),
+            "content": utils::parse_urlencoded_body(&bytes),
+        }),
+        _ => json!(Value::Null),
     })
 }
