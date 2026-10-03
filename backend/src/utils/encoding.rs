@@ -1,0 +1,25 @@
+use axum::body::Bytes;
+use flate2::write::GzEncoder;
+use flate2::write::ZlibEncoder;
+use flate2::Compression;
+use std::io::{Cursor, Write};
+
+pub fn gen_encoding_res(encoding: &str, data: serde_json::Value) -> Result<Vec<u8>, String> {
+    let raw = serde_json::to_vec(&data).map_err(|e| e.to_string())?;
+
+    let compressed = match (encoding) {
+        "zstd" => zstd::stream::encode_all(Cursor::new(raw), 0).map_err(|e| e.to_string())?,
+        "deflate" => {
+            let mut e = ZlibEncoder::new(Vec::new(), Compression::default());
+            e.write_all(&raw).map_err(|e| e.to_string())?;
+            e.finish().map_err(|e| e.to_string())?
+        }
+        "gzip" => {
+            let mut e = GzEncoder::new(Vec::new(), Compression::default());
+            e.write_all(&raw).map_err(|e| e.to_string())?;
+            e.finish().map_err(|e| e.to_string())?
+        }
+        _ => raw,
+    };
+    Ok(compressed)
+}

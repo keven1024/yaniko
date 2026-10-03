@@ -1,4 +1,5 @@
 use crate::utils;
+use axum::http::header::CONTENT_ENCODING;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -80,6 +81,9 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                 if value == "none" {
                     value = "identity";
                 }
+                result
+                    .headers
+                    .insert(CONTENT_ENCODING.to_string(), value.to_owned());
                 result.encoding = value.to_owned()
             }
             "h" | "header" => {
