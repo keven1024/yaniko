@@ -7,7 +7,7 @@ use crate::utils;
 use async_stream::stream;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
-use axum::http::header::CONTENT_LENGTH;
+use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH};
 use axum::http::request::Parts;
 use axum::http::HeaderMap;
 use axum::Extension;
@@ -56,10 +56,15 @@ pub async fn handle_http(
                 return (
                     status,
                     response_headers,
-                    Json(HttpResponse {
-                        success: true,
-                        data: body_json.unwrap(),
-                    }),
+                    Body::from(
+                        utils::gen_encoding_res(
+                            &command.encoding,
+                            json!({
+                                "success":true,"data":body_json.unwrap()
+                            }),
+                        )
+                        .expect("encoding body error"),
+                    ),
                 )
                     .into_response();
             } else {
@@ -113,6 +118,7 @@ pub async fn handle_http(
         };
         match command.stream.as_deref() {
             Some("sse") => {
+                response_headers.remove(CONTENT_ENCODING);
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
@@ -147,7 +153,7 @@ pub async fn handle_http(
                              let delay = calc_delay(&command,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
-                        yield Ok::<Bytes, Infallible>(Bytes::from(chunk.to_string()));
+                        yield Ok::<Bytes, Infallible>(Bytes::from(utils::gen_encoding_res(&command.encoding, chunk).expect("encoding body error")));
                     }
                 };
                 return (status, response_headers, Body::from_stream(body_stream)).into_response();
@@ -158,10 +164,15 @@ pub async fn handle_http(
     return (
         status,
         response_headers,
-        Json(HttpResponse {
-            success: true,
-            data: data,
-        }),
+        Body::from(
+            utils::gen_encoding_res(
+                &command.encoding,
+                json!({
+                    "success":true,"data":data
+                }),
+            )
+            .expect("encoding body error"),
+        ),
     )
         .into_response();
 }
