@@ -17,18 +17,10 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse,
     },
-    Json,
 };
 use rand::prelude::IndexedRandom;
-use serde::Serialize;
 use serde_json::json;
 use tokio::time::{sleep, Instant};
-
-#[derive(Serialize)]
-pub struct HttpResponse {
-    pub success: bool,
-    pub data: serde_json::Value,
-}
 
 pub async fn handle_http(
     Extension(_user_info): Extension<UserInfo>,
