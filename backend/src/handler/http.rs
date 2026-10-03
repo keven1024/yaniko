@@ -3,7 +3,7 @@ use std::{convert::Infallible, time::Duration};
 use crate::config::get_config;
 use crate::handler;
 use crate::middleware::UserInfo;
-use crate::utils;
+use crate::utils::{self, Command};
 use async_stream::stream;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
@@ -39,29 +39,12 @@ pub async fn handle_http(
     let data: serde_json::Value;
     if !command.body.is_empty() {
         if command.stream.is_none() {
-            let body_str = {
-                let mut rng = rand::rng();
-                command.body.choose(&mut rng).cloned().unwrap_or_default()
-            };
-            let body_json = serde_json::from_str::<serde_json::Value>(&body_str);
-            if body_json.is_ok() {
-                return (
-                    status,
-                    response_headers,
-                    Body::from(
-                        utils::gen_encoding_res(
-                            &command.encoding,
-                            json!({
-                                "success":true,"data":body_json.unwrap()
-                            }),
-                        )
-                        .expect("encoding body error"),
-                    ),
-                )
-                    .into_response();
-            } else {
-                return (status, response_headers, body_str).into_response();
-            }
+            return (
+                status,
+                response_headers,
+                Body::from(render_body(&command).expect("encoding body error")),
+            )
+                .into_response();
         }
     }
 
@@ -145,7 +128,7 @@ pub async fn handle_http(
                              let delay = calc_delay(&command,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
-                        yield Ok::<Bytes, Infallible>(Bytes::from(utils::gen_encoding_res(&command.encoding, chunk).expect("encoding body error")));
+                        yield Ok::<Bytes, Infallible>(Bytes::from(utils::get_compress_json(&command.encoding, chunk).expect("encoding body error")));
                     }
                 };
                 return (status, response_headers, Body::from_stream(body_stream)).into_response();
@@ -157,7 +140,7 @@ pub async fn handle_http(
         status,
         response_headers,
         Body::from(
-            utils::gen_encoding_res(
+            utils::get_compress_json(
                 &command.encoding,
                 json!({
                     "success":true,"data":data
@@ -175,5 +158,23 @@ fn calc_delay(command: &utils::Command, index: usize) -> f64 {
         command.delay.choose(&mut rng).copied().unwrap_or_default()
     } else {
         command.delay.get(index).copied().unwrap_or_default()
+    }
+}
+
+fn render_body(command: &Command) -> Result<Vec<u8>, String> {
+    let body_str = {
+        let mut rng = rand::rng();
+        command.body.choose(&mut rng).cloned().unwrap_or_default()
+    };
+    let body_json = serde_json::from_str::<serde_json::Value>(&body_str);
+    if body_json.is_ok() {
+        utils::get_compress_json(
+            &command.encoding,
+            json!({
+                "success":true,"data":body_json.unwrap()
+            }),
+        )
+    } else {
+        utils::get_compress_str(&command.encoding, &body_str)
     }
 }
