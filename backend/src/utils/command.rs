@@ -10,6 +10,7 @@ pub struct Command {
     pub body: Vec<String>,
     pub delay: Vec<f64>,
     pub stream: Option<String>,
+    pub encoding: String,
 }
 
 impl Default for Command {
@@ -20,6 +21,7 @@ impl Default for Command {
             body: Vec::new(),
             delay: Vec::new(),
             stream: None,
+            encoding: "identity".to_owned(), // 不压缩
         }
     }
 }
@@ -32,6 +34,12 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
         let cmd = parts.next().ok_or("failed to get command value")?; // split always returns at least one element
         let args: Vec<&str> = parts.collect();
         match cmd {
+            "b" | "body" => {
+                if args.is_empty() {
+                    return Err("missing body value".to_string());
+                }
+                result.body = args.into_iter().map(str::to_owned).collect()
+            }
             "c" | "code" => {
                 if let Some(&code) = args.first() {
                     let status = code
@@ -43,20 +51,6 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                     }
                     result.status = status
                 }
-            }
-            "h" | "header" => {
-                let &k: &&str = args.first().ok_or("missing header key")?;
-                let &v = args.get(1).ok_or("missing header value")?;
-                if k.is_empty() || v.is_empty() {
-                    return Err("header key and value cannot be empty".to_string());
-                }
-                result.headers.insert(k.to_string(), v.to_string());
-            }
-            "b" | "body" => {
-                if args.is_empty() {
-                    return Err("missing body value".to_string());
-                }
-                result.body = args.into_iter().map(str::to_owned).collect()
             }
             "d" | "delay" => {
                 if args.is_empty() {
@@ -77,6 +71,21 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                         Ok(delay)
                     })
                     .collect::<Result<Vec<f64>, String>>()?;
+            }
+            "e" | "encoding" => {
+                let value: &str = *args.first().ok_or("missing encoding value")?;
+                vec!["gzip", "deflate", "br", "zstd", "identity"]
+                    .contains(&value)
+                    .ok_or("invalid encoding value")?;
+                result.encoding = value.to_owned()
+            }
+            "h" | "header" => {
+                let k = *args.first().ok_or("missing header key")?;
+                let v = *args.get(1).ok_or("missing header value")?;
+                if k.is_empty() || v.is_empty() {
+                    return Err("header key and value cannot be empty".to_string());
+                }
+                result.headers.insert(k.to_string(), v.to_string());
             }
             "sse" => {
                 result.stream = Some("sse".to_string());
