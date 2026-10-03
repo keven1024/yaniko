@@ -73,10 +73,13 @@ pub fn parse_command(path: &str) -> Result<Command, String> {
                     .collect::<Result<Vec<f64>, String>>()?;
             }
             "e" | "encoding" => {
-                let value: &str = *args.first().ok_or("missing encoding value")?;
-                vec!["gzip", "deflate", "br", "zstd", "identity"]
+                let mut value: &str = *args.first().ok_or("missing encoding value")?;
+                vec!["gzip", "deflate", "br", "zstd", "identity", "none"]
                     .contains(&value)
                     .ok_or("invalid encoding value")?;
+                if value == "none" {
+                    value = "identity";
+                }
                 result.encoding = value.to_owned()
             }
             "h" | "header" => {
