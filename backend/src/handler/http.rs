@@ -2,7 +2,7 @@ use std::{convert::Infallible, time::Duration};
 
 use crate::config::get_config;
 use crate::handler;
-use crate::middleware::{IPInfo};
+use crate::middleware::IPInfo;
 use crate::utils::{self, HttpCommand};
 use async_stream::stream;
 use axum::Extension;
@@ -75,7 +75,7 @@ pub async fn handle_http(
         "params": handler::parse_params(uri.query().unwrap_or_default()),
         "headers": handler::parse_headers(&headers),
         "body": response_body,
-        "ip":ip_info,
+        "ip": utils::get_ip_info(&ip_info.ip).unwrap_or(serde_json::Value::Null),
         "duration_ms": started_at.elapsed().as_millis()
     });
 
