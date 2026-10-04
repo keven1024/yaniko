@@ -31,7 +31,7 @@ pub async fn handle_http(
     let command: utils::HttpCommand = utils::parse_http_command(req.uri().path()).unwrap();
 
     if !command.delay.is_empty() {
-        let delay = calc_delay(&command, 0);
+        let delay = handler::calc_delay(&command.body, &command.delay, 0);
         sleep(Duration::from_secs_f64(delay)).await;
     }
 
@@ -99,7 +99,7 @@ pub async fn handle_http(
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = calc_delay(&command,index);
+                             let delay = handler::calc_delay(&command.body,&command.delay,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
                         match chunk{
@@ -127,7 +127,7 @@ pub async fn handle_http(
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = calc_delay(&command,index);
+                             let delay = handler::calc_delay(&command.body,&command.delay,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
                         yield Ok::<Bytes, Infallible>(Bytes::from(utils::get_compress_json(&command.encoding, chunk).expect("encoding body error")));
@@ -152,15 +152,6 @@ pub async fn handle_http(
         ),
     )
         .into_response();
-}
-
-fn calc_delay(command: &utils::HttpCommand, index: usize) -> f64 {
-    let mut rng = rand::rng();
-    if command.body.len() != command.delay.len() {
-        command.delay.choose(&mut rng).copied().unwrap_or_default()
-    } else {
-        command.delay.get(index).copied().unwrap_or_default()
-    }
 }
 
 fn render_body(command: &HttpCommand) -> Result<Vec<u8>, String> {

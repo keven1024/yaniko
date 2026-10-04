@@ -3,6 +3,7 @@ use crate::utils;
 use axum::body::{Body, to_bytes};
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
+use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -76,4 +77,13 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<
         }),
         _ => json!(Value::Null),
     })
+}
+
+pub fn calc_delay(body: &Vec<String>, delay: &Vec<f64>, index: usize) -> f64 {
+    let mut rng = rand::rng();
+    if body.len() != delay.len() {
+        delay.choose(&mut rng).copied().unwrap_or_default()
+    } else {
+        delay.get(index).copied().unwrap_or_default()
+    }
 }
