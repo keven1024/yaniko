@@ -1,4 +1,3 @@
-use crate::middleware::UserInfo;
 use crate::utils;
 use axum::{
     extract::Request,
@@ -8,6 +7,10 @@ use axum::{
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 
 const COOKIE_SESSION: &str = "yaniko_session";
+#[derive(Clone, Debug)]
+pub struct UserInfo {
+    pub session_id: String,
+}
 
 pub async fn cookie_middleware(mut request: Request, next: Next) -> Response {
     let mut jar = CookieJar::from_headers(request.headers());

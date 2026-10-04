@@ -1,4 +1,4 @@
-use crate::utils::command::parse_command;
+use crate::utils::command::parse_http_command;
 
 #[test]
 fn happy_path() {
@@ -6,7 +6,7 @@ fn happy_path() {
         "/c:201/h:content-type:application-json/h:x-key:value/b:hello/d:1",
         "/code:201/header:content-type:application-json/header:x-key:value/body:hello/delay:2",
     ] {
-        let command = parse_command(path).unwrap();
+        let command = parse_http_command(path).unwrap();
         assert_eq!(command.status, 201);
         assert_eq!(command.headers.len(), 2);
         assert_eq!(command.headers["content-type"], "application-json");
@@ -19,7 +19,8 @@ fn happy_path() {
 // 转义测试：验证 header 中的转义冒号、斜杠和双反斜杠。
 #[test]
 fn handles_escaped_delimiters_and_backslashes() {
-    let command = parse_command(r"/h:x\:key:https\:\/\/example.com/h:key:value\\/c:201").unwrap();
+    let command =
+        parse_http_command(r"/h:x\:key:https\:\/\/example.com/h:key:value\\/c:201").unwrap();
     assert_eq!(command.status, 201);
     assert_eq!(command.headers.len(), 2);
     assert_eq!(command.headers[r"x\:key"], r"https\:\/\/example.com");

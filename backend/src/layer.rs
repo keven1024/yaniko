@@ -1,6 +1,6 @@
-use crate::middleware::{cookie_middleware, logger_middleware};
-use axum::{extract::Request, middleware, response::Response, Router};
-use axum::{http::StatusCode, response::IntoResponse, Json};
+use crate::middleware::{cookie_middleware, ipinfo_middleware, logger_middleware};
+use axum::{Json, http::StatusCode, response::IntoResponse};
+use axum::{Router, extract::Request, middleware, response::Response};
 use serde_json::json;
 use std::convert::Infallible;
 use tower::Service;
@@ -11,6 +11,7 @@ pub fn with_middleware(
 ) -> impl Service<Request, Response = Response, Error = Infallible, Future: Send> + Clone {
     r.layer(middleware::from_fn(logger_middleware))
         .layer(middleware::from_fn(cookie_middleware))
+        .layer(middleware::from_fn(ipinfo_middleware))
         // .layer(middleware::from_fn(path_rewrite_middleware))
         .layer(CatchPanicLayer::custom(
             |panic: Box<dyn std::any::Any + Send>| {

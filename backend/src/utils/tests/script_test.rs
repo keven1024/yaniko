@@ -1,5 +1,4 @@
 use boa_engine::value::TryFromJs;
-use std::{cell::RefCell, rc::Rc};
 
 use crate::utils::{get_context, run_script, run_yield_script};
 

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::config::get_config;
 use axum::body::{Body, Bytes};
-use humansize::{format_size, BINARY};
+use humansize::{BINARY, format_size};
 use multer::{Constraints, Multipart, SizeLimit};
 use serde_json::json;
 

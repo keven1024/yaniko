@@ -1,12 +1,12 @@
+use boa_engine::JsString;
 use boa_engine::value::TryFromJs;
 use boa_engine::vm::RuntimeLimits;
-use boa_engine::JsString;
 use boa_engine::{
+    JsResult, JsValue, Script, Source,
     builtins::promise::PromiseState,
     context::{Context, ContextBuilder},
     job::{JobExecutor, SimpleJobExecutor},
     object::builtins::JsAsyncGenerator,
-    JsResult, JsValue, Script, Source,
 };
 use std::{cell::RefCell, rc::Rc};
 

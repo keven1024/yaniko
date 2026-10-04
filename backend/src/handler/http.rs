@@ -2,32 +2,33 @@ use std::{convert::Infallible, time::Duration};
 
 use crate::config::get_config;
 use crate::handler;
-use crate::middleware::UserInfo;
-use crate::utils::{self, Command};
+use crate::middleware::{IPInfo};
+use crate::utils::{self, HttpCommand};
 use async_stream::stream;
+use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
+use axum::http::HeaderMap;
 use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH};
 use axum::http::request::Parts;
-use axum::http::HeaderMap;
-use axum::Extension;
 use axum::{
     http::StatusCode,
     response::{
-        sse::{Event, KeepAlive, Sse},
         IntoResponse,
+        sse::{Event, KeepAlive, Sse},
     },
 };
 use rand::prelude::IndexedRandom;
 use serde_json::json;
-use tokio::time::{sleep, Instant};
+use tokio::time::{Instant, sleep};
 
 pub async fn handle_http(
-    Extension(_user_info): Extension<UserInfo>,
+    // Extension(_user_info): Extension<UserInfo>,
+    Extension(ip_info): Extension<IPInfo>,
     req: Request,
 ) -> impl IntoResponse {
     let started_at = Instant::now();
-    let command: utils::Command = utils::parse_command(req.uri().path()).unwrap();
+    let command: utils::HttpCommand = utils::parse_http_command(req.uri().path()).unwrap();
 
     if !command.delay.is_empty() {
         let delay = calc_delay(&command, 0);
@@ -74,6 +75,7 @@ pub async fn handle_http(
         "params": handler::parse_params(uri.query().unwrap_or_default()),
         "headers": handler::parse_headers(&headers),
         "body": response_body,
+        "ip":ip_info,
         "duration_ms": started_at.elapsed().as_millis()
     });
 
@@ -152,7 +154,7 @@ pub async fn handle_http(
         .into_response();
 }
 
-fn calc_delay(command: &utils::Command, index: usize) -> f64 {
+fn calc_delay(command: &utils::HttpCommand, index: usize) -> f64 {
     let mut rng = rand::rng();
     if command.body.len() != command.delay.len() {
         command.delay.choose(&mut rng).copied().unwrap_or_default()
@@ -161,7 +163,7 @@ fn calc_delay(command: &utils::Command, index: usize) -> f64 {
     }
 }
 
-fn render_body(command: &Command) -> Result<Vec<u8>, String> {
+fn render_body(command: &HttpCommand) -> Result<Vec<u8>, String> {
     let body_str = {
         let mut rng = rand::rng();
         command.body.choose(&mut rng).cloned().unwrap_or_default()

@@ -1,7 +1,7 @@
 use brotli::CompressorWriter;
+use flate2::Compression;
 use flate2::write::GzEncoder;
 use flate2::write::ZlibEncoder;
-use flate2::Compression;
 use std::io::{Cursor, Write};
 
 pub fn get_compress_byte(encoding: &str, raw: Vec<u8>) -> Result<Vec<u8>, String> {
