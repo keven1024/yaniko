@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, error::Error};
 
 use crate::config::get_config;
 use axum::body::{Body, Bytes};
@@ -9,9 +9,9 @@ use serde_json::json;
 pub async fn parse_multipart_body(
     content_type: mime::Mime,
     bytes: Bytes,
-) -> Result<Vec<serde_json::Value>, String> {
+) -> Result<Vec<serde_json::Value>, Box<dyn Error>> {
     let cfg = get_config();
-    let boundary = multer::parse_boundary(content_type).map_err(|err| err.to_string())?;
+    let boundary = multer::parse_boundary(content_type)?;
     let constraints =
         Constraints::new().size_limit(SizeLimit::new().whole_stream(cfg.max_body_size as u64));
     let mut multipart =
@@ -19,16 +19,12 @@ pub async fn parse_multipart_body(
 
     let mut content: Vec<serde_json::Value> = Vec::new();
 
-    while let Some(field) = multipart
-        .next_field()
-        .await
-        .map_err(|err| err.to_string())?
-    {
+    while let Some(field) = multipart.next_field().await? {
         let name = field.name().unwrap_or_default().to_owned();
         let filename = field.file_name().map(str::to_owned);
         let field_content_type = field.content_type().map(ToString::to_string);
 
-        let bytes = field.bytes().await.map_err(|err| err.to_string())?;
+        let bytes = field.bytes().await?;
 
         if let Some(filename) = filename {
             content.push(json!({

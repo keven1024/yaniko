@@ -6,6 +6,7 @@ use axum::http::{HeaderMap, HeaderValue};
 use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::error::Error;
 
 pub fn parse_params(params: &str) -> Value {
     let mut result = serde_json::Map::new();
@@ -47,7 +48,10 @@ pub fn parse_headers(header: &HeaderMap<HeaderValue>) -> HashMap<String, String>
         .collect()
 }
 
-pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<Value, String> {
+pub async fn parse_body(
+    headers: &HeaderMap<HeaderValue>,
+    body: Body,
+) -> Result<Value, Box<dyn Error>> {
     let (content_type, content_length) =
         match (headers.get(CONTENT_TYPE), headers.get(CONTENT_LENGTH)) {
             (Some(content_type), Some(content_length)) => (content_type, content_length),
@@ -55,11 +59,7 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<
         };
 
     let cfg = get_config();
-    let mime_type: mime::Mime = content_type
-        .to_str()
-        .map_err(|err| err.to_string())?
-        .parse()
-        .map_err(|err| format!("invalid Content-Type: {err}"))?;
+    let mime_type: mime::Mime = content_type.to_str()?.parse()?;
 
     let body_size = content_length
         .to_str()
@@ -67,11 +67,9 @@ pub async fn parse_body(headers: &HeaderMap<HeaderValue>, body: Body) -> Result<
         .and_then(|value| value.parse::<usize>().ok());
 
     if body_size.is_some_and(|size| size > cfg.max_body_size) {
-        return Err("Request body exceeds the maximum allowed size".to_owned());
+        return Err(std::io::Error::other("Request body exceeds the maximum allowed size").into());
     }
-    let bytes = to_bytes(body, cfg.max_body_size)
-        .await
-        .map_err(|err| err.to_string())?;
+    let bytes = to_bytes(body, cfg.max_body_size).await?;
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
         (mime::APPLICATION, mime::JSON) => json!({
