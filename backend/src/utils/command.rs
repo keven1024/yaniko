@@ -1,12 +1,12 @@
 use crate::utils;
 use axum::http::header::CONTENT_ENCODING;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::{collections::HashMap, error::Error};
 
-fn parse_command<T, F>(path: &str, callback: F) -> Result<T, String>
+fn parse_command<T, F>(path: &str, callback: F) -> Result<T, Box<dyn Error>>
 where
     T: Default,
-    F: Fn(T, &str, Vec<&str>) -> Result<T, String>,
+    F: Fn(T, &str, Vec<&str>) -> Result<T, Box<dyn Error>>,
 {
     let mut result: T = T::default();
 
@@ -19,32 +19,30 @@ where
     Ok(result)
 }
 
-fn parse_body_cmd(args: Vec<&str>) -> Result<Vec<String>, String> {
+fn parse_body_cmd(args: Vec<&str>) -> Result<Vec<String>, Box<dyn Error>> {
     if args.is_empty() {
-        return Err("missing body value".to_string());
+        return Err("missing body value".into());
     }
     Ok(args.into_iter().map(str::to_owned).collect())
 }
 
-fn parse_delay_cmd(args: Vec<&str>) -> Result<Vec<f64>, String> {
+fn parse_delay_cmd(args: Vec<&str>) -> Result<Vec<f64>, Box<dyn Error>> {
     if args.is_empty() {
-        return Err("missing delay value".to_string());
+        return Err("missing delay value".into());
     }
     Ok(args
         .into_iter()
-        .map(|value| {
-            let mut delay = value
-                .parse::<f64>()
-                .map_err(|_| "delay must be a number".to_string())?;
+        .map(|value| -> Result<f64, Box<dyn Error>> {
+            let mut delay = value.parse::<f64>()?;
 
             if !delay.is_finite() || delay < 0.0 {
-                return Err("delay must be a non-negative finite number".to_string());
+                return Err("delay must be a non-negative finite number".into());
             }
             delay = (delay * 10.0).round() / 10.0;
 
             Ok(delay)
         })
-        .collect::<Result<Vec<f64>, String>>()?)
+        .collect::<Result<Vec<f64>, Box<dyn Error>>>()?)
 }
 #[derive(Deserialize)]
 #[serde(default)]
@@ -69,7 +67,7 @@ impl Default for HttpCommand {
         }
     }
 }
-pub fn parse_http_command(path: &str) -> Result<HttpCommand, String> {
+pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
     parse_command::<HttpCommand, _>(
         path,
         |mut result: HttpCommand, cmd: &str, args: Vec<&str>| {
@@ -77,12 +75,10 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, String> {
                 "b" | "body" => result.body = parse_body_cmd(args)?,
                 "c" | "code" => {
                     if let Some(&code) = args.first() {
-                        let status = code
-                            .parse::<u16>()
-                            .map_err(|_| "HTTP status code must be an integer".to_string())?;
+                        let status = code.parse::<u16>()?;
 
                         if !(200..=599).contains(&status) {
-                            return Err("HTTP status code must be between 200 and 599".to_string());
+                            return Err("HTTP status code must be between 200 and 599".into());
                         }
                         result.status = status
                     }
@@ -105,7 +101,7 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, String> {
                     let k = *args.first().ok_or("missing header key")?;
                     let v = *args.get(1).ok_or("missing header value")?;
                     if k.is_empty() || v.is_empty() {
-                        return Err("header key and value cannot be empty".to_string());
+                        return Err("header key and value cannot be empty".into());
                     }
                     result.headers.insert(k.to_string(), v.to_string());
                 }

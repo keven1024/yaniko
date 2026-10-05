@@ -15,7 +15,7 @@ fn get_ip_info_from_source(source: &[u8], addr: IpAddr) -> Result<Value, Box<dyn
     let result = reader.lookup(addr)?;
 
     if !result.has_data() {
-        return Err(std::io::Error::other("not found").into());
+        return Err("not found".into());
     }
     let city = &result.decode::<geoip2::City>()?.unwrap_or_default();
 

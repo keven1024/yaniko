@@ -67,7 +67,7 @@ pub async fn parse_body(
         .and_then(|value| value.parse::<usize>().ok());
 
     if body_size.is_some_and(|size| size > cfg.max_body_size) {
-        return Err(std::io::Error::other("Request body exceeds the maximum allowed size").into());
+        return Err("Request body exceeds the maximum allowed size".into());
     }
     let bytes = to_bytes(body, cfg.max_body_size).await?;
 
