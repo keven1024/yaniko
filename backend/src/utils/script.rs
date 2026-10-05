@@ -8,9 +8,10 @@ use boa_engine::{
     job::{JobExecutor, SimpleJobExecutor},
     object::builtins::JsAsyncGenerator,
 };
+use std::error::Error;
 use std::{cell::RefCell, rc::Rc};
 
-pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), String> {
+pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), Box<dyn Error>> {
     let executor = Rc::new(SimpleJobExecutor::new());
 
     let mut limits = RuntimeLimits::default();
@@ -22,8 +23,7 @@ pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), String> {
 
     let mut context = ContextBuilder::new()
         .job_executor(executor.clone())
-        .build()
-        .map_err(|e| e.to_string())?;
+        .build()?;
     context.set_runtime_limits(limits);
     return Ok((executor, context));
 }
@@ -49,22 +49,19 @@ pub async fn run_yield_script<F, Fut>(
     context: &mut Context,
     value: JsValue,
     mut on_send: F,
-) -> Result<(), String>
+) -> Result<(), Box<dyn Error>>
 where
     F: FnMut(JsValue) -> Fut,
-    Fut: Future<Output = Result<(), String>>,
+    Fut: Future<Output = Result<(), Box<dyn Error>>>,
 {
-    let generator = JsAsyncGenerator::try_from_js(&value, context).map_err(|e| e.to_string())?;
+    let generator = JsAsyncGenerator::try_from_js(&value, context)?;
 
     loop {
-        let promise = generator
-            .next(JsValue::undefined(), context)
-            .map_err(|e| e.to_string())?;
+        let promise = generator.next(JsValue::undefined(), context)?;
         executor
             .clone()
             .run_jobs_async(&RefCell::new(context))
-            .await
-            .map_err(|e| e.to_string())?;
+            .await?;
 
         if let PromiseState::Fulfilled(result) = promise.state() {
             let result_obj = result
@@ -72,17 +69,14 @@ where
                 .ok_or_else(|| "next() result is not an object".to_string())?;
 
             let done = result_obj
-                .get(JsString::from("done"), context)
-                .map_err(|e| e.to_string())?
+                .get(JsString::from("done"), context)?
                 .to_boolean();
 
             if done {
                 // 生成器结束
                 return Ok(());
             }
-            let value = result_obj
-                .get(JsString::from("value"), context)
-                .map_err(|e| e.to_string())?;
+            let value = result_obj.get(JsString::from("value"), context)?;
             on_send(value).await?;
         }
     }
