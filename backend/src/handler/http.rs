@@ -1,6 +1,5 @@
 use std::{convert::Infallible, time::Duration};
 
-use crate::config::get_config;
 use crate::handler;
 use crate::middleware::IPInfo;
 use crate::utils::{self, HttpCommand};
@@ -10,7 +9,6 @@ use axum::body::{Body, Bytes};
 use axum::extract::Request;
 use axum::http::HeaderMap;
 use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH};
-use axum::http::request::Parts;
 use axum::{
     http::StatusCode,
     response::{
@@ -18,6 +16,7 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
     },
 };
+use json_patch::merge;
 use rand::prelude::IndexedRandom;
 use serde_json::json;
 use tokio::time::{Instant, sleep};
@@ -37,7 +36,7 @@ pub async fn handle_http(
 
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
     let mut response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
-    let data: serde_json::Value;
+    let mut data: serde_json::Value;
     if !command.body.is_empty() {
         if command.stream.is_none() {
             return (
@@ -50,34 +49,16 @@ pub async fn handle_http(
     }
 
     let (parts, body) = req.into_parts();
-    let Parts {
-        method,
-        uri,
-        headers,
-        ..
-    } = parts;
-
-    let cfg = get_config();
-
-    let response_body = handler::parse_body(&headers, body)
+    let response_body = handler::parse_body(&parts.headers, body)
         .await
         .expect("parse body error");
-    data = json!({
-        "method": method.to_string(),
-        "url": format!(
-            "{}{}",
-            cfg.url.trim_end_matches('/').to_string(),
-            uri.path_and_query()
-                .map(|value| value.as_str())
-                .unwrap_or("")
-        ),
-        "path": uri.path().to_string(),
-        "params": handler::parse_params(uri.query().unwrap_or_default()),
-        "headers": handler::parse_headers(&headers),
-        "body": response_body,
-        "ip": utils::get_ip_info(&ip_info.ip).unwrap_or(serde_json::Value::Null),
-        "duration_ms": started_at.elapsed().as_millis()
-    });
+    data = handler::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+    merge(
+        &mut data,
+        &json!({
+            "body":response_body
+        }),
+    );
 
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);

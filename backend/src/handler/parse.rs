@@ -7,18 +7,35 @@ use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
-pub fn parse_params(params: &str) -> HashMap<String, Vec<String>> {
-    let mut result: HashMap<String, Vec<String>> = HashMap::new();
+pub fn parse_params(params: &str) -> Value {
+    let mut result = serde_json::Map::new();
 
     for param in params.split("&") {
         if let Some((key, value)) = param.split_once('=') {
-            result
-                .entry(key.to_string())
-                .or_default()
-                .push(value.to_string());
+            let value = value.to_owned();
+
+            match result.get(key) {
+                // 第二次出现：String 转成数组
+                Some(Value::String(old)) => {
+                    result.insert(
+                        key.to_owned(),
+                        Value::Array(vec![Value::String(old.to_owned()), Value::String(value)]),
+                    );
+                    // old = Value::Array(vec![Value::String(old.to_string()), Value::String(value)]);
+                }
+                // 第三次及以后：继续追加
+                Some(Value::Array(values)) => {
+                    let mut new_values = values.clone();
+                    new_values.push(Value::String(value));
+                    result.insert(key.to_owned(), Value::Array(new_values));
+                }
+                _ => {
+                    result.insert(key.to_owned(), Value::String(value));
+                }
+            }
         }
     }
-    return result;
+    return Value::Object(result);
 }
 
 pub fn parse_headers(header: &HeaderMap<HeaderValue>) -> HashMap<String, String> {
