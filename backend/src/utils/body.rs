@@ -1,4 +1,4 @@
-use std::{collections::HashMap, error::Error};
+use std::error::Error;
 
 use crate::{config::get_config, utils};
 use axum::body::{Body, Bytes};
@@ -52,13 +52,28 @@ pub async fn parse_multipart_body(
 }
 
 pub fn parse_urlencoded_body(bytes: &[u8]) -> serde_json::Value {
-    let mut content: HashMap<String, Vec<String>> = HashMap::new();
+    let mut content = serde_json::Map::new();
 
     for (key, value) in form_urlencoded::parse(bytes) {
-        content
-            .entry(key.into_owned())
-            .or_default()
-            .push(value.into_owned());
+        let value = value.into_owned();
+        match content.get(key.as_ref()) {
+            // 第二次出现：String 转成数组
+            Some(Value::String(old)) => {
+                content.insert(
+                    key.into_owned(),
+                    Value::Array(vec![Value::String(old.to_owned()), Value::String(value)]),
+                );
+            }
+            // 第三次及以后：继续追加
+            Some(Value::Array(values)) => {
+                let mut new_values = values.clone();
+                new_values.push(Value::String(value));
+                content.insert(key.into_owned(), Value::Array(new_values));
+            }
+            _ => {
+                content.insert(key.into_owned(), Value::String(value));
+            }
+        }
     }
 
     json!(content)
