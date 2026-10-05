@@ -27,6 +27,10 @@ pub fn get_echo_data(parts: &Parts, ip: &str, duration: Duration) -> Value {
         "params": handler::parse_params(uri.query().unwrap_or_default()),
         "headers": handler::parse_headers(&headers),
         "ip": utils::get_ip_info(ip).unwrap_or(serde_json::Value::Null),
-        "duration": format_duration(duration).to_string()
+        "duration": get_fmt_duration(duration)
     })
+}
+
+pub fn get_fmt_duration(duration: Duration) -> String {
+    format_duration(duration).to_string()
 }
