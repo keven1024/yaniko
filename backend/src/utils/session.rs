@@ -15,7 +15,7 @@ pub fn sess_sign(value: &str) -> Result<String, Box<dyn Error>> {
     Ok(URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes()))
 }
 
-pub fn sess_verify(value: &str) -> Result<String, String> {
+pub fn sess_verify(value: &str) -> Result<String, Box<dyn Error>> {
     let (value, signature) = value.split_once('.').ok_or("invalid session value")?;
     let signature = URL_SAFE_NO_PAD.decode(signature)?;
 
