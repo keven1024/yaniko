@@ -3,6 +3,7 @@ use crate::utils;
 use axum::body::{Body, to_bytes};
 use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
+use humansize::{BINARY, format_size};
 use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -90,7 +91,18 @@ pub async fn parse_body(
             "type": "form".to_owned(),
             "content": utils::parse_urlencoded_body(&bytes),
         }),
-        _ => json!(Value::Null),
+        _ => {
+            if let Ok(mime) = utils::get_mime_form_byte(&bytes) {
+                json!({
+                    "type":"binary",
+                    "mime_type":mime.mime_type,
+                    "size": format!("{}",format_size(bytes.len(), BINARY)),
+                    "ext":mime.ext
+                })
+            } else {
+                json!(Value::Null)
+            }
+        }
     })
 }
 

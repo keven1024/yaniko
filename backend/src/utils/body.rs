@@ -1,10 +1,10 @@
 use std::{collections::HashMap, error::Error};
 
-use crate::config::get_config;
+use crate::{config::get_config, utils};
 use axum::body::{Body, Bytes};
 use humansize::{BINARY, format_size};
 use multer::{Constraints, Multipart, SizeLimit};
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub async fn parse_multipart_body(
     content_type: mime::Mime,
@@ -20,21 +20,29 @@ pub async fn parse_multipart_body(
     let mut content: Vec<serde_json::Value> = Vec::new();
 
     while let Some(field) = multipart.next_field().await? {
-        let name = field.name().unwrap_or_default().to_owned();
-        let filename = field.file_name().map(str::to_owned);
-        let field_content_type = field.content_type().map(ToString::to_string);
+        let name: Value = field.name().unwrap_or_default().into();
+        let filename: Value = field.file_name().unwrap_or_default().into();
+        let field_content_type: Value = field
+            .content_type()
+            .map(ToString::to_string)
+            .unwrap_or_default()
+            .into();
 
         let bytes = field.bytes().await?;
 
-        if let Some(filename) = filename {
+        if let Ok(mime) = utils::get_mime_form_byte(&bytes) {
             content.push(json!({
+                "type":"binary",
                 "name": name,
-                "filename": filename,
-                "mime_type": field_content_type,
+                "file_name": filename,
+                "content_type": field_content_type,
+                "mime_type": mime.mime_type,
+                "ext":mime.ext,
                 "size": format!("{}",format_size(bytes.len(), BINARY)),
             }));
         } else {
             content.push(json!({
+                "type":"text",
                 "name":name,
                 "value":serde_json::Value::String(String::from_utf8_lossy(&bytes).into_owned()),
             }));

@@ -19,6 +19,7 @@ use axum::{
 use json_patch::merge;
 use rand::prelude::IndexedRandom;
 use serde_json::json;
+use std::error::Error;
 use tokio::time::{Instant, sleep};
 
 pub async fn handle_http(
@@ -135,7 +136,7 @@ pub async fn handle_http(
         .into_response();
 }
 
-fn render_body(command: &HttpCommand) -> Result<Vec<u8>, String> {
+fn render_body(command: &HttpCommand) -> Result<Vec<u8>, Box<dyn Error>> {
     let body_str = {
         let mut rng = rand::rng();
         command.body.choose(&mut rng).cloned().unwrap_or_default()
