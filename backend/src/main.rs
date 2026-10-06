@@ -35,8 +35,11 @@ async fn main() {
         listener.local_addr().unwrap()
     );
 
-    axum::serve(listener, app.into_make_service())
-        .with_graceful_shutdown(utils::shutdown_signal())
-        .await
-        .expect("start backend error");
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(utils::shutdown_signal())
+    .await
+    .expect("start backend error");
 }
