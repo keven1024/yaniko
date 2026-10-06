@@ -44,7 +44,7 @@ fn parse_delay_cmd(args: Vec<&str>) -> Result<Vec<f64>, Box<dyn Error>> {
         })
         .collect::<Result<Vec<f64>, Box<dyn Error>>>()?)
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 #[serde(default)]
 pub struct HttpCommand {
     pub status: u16,
@@ -116,4 +116,31 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
             Ok(result)
         },
     )
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(default)]
+pub struct WsCommand {
+    pub body: Vec<String>,
+    pub delay: Vec<f64>,
+}
+
+impl Default for WsCommand {
+    fn default() -> Self {
+        Self {
+            body: Vec::new(),
+            delay: Vec::new(),
+        }
+    }
+}
+
+pub fn parse_ws_command(path: &str) -> Result<WsCommand, Box<dyn Error>> {
+    parse_command::<WsCommand, _>(path, |mut result: WsCommand, cmd: &str, args: Vec<&str>| {
+        match cmd {
+            "b" | "body" => result.body = parse_body_cmd(args)?,
+            "d" | "delay" => result.delay = parse_delay_cmd(args)?,
+            _ => {}
+        };
+        Ok(result)
+    })
 }

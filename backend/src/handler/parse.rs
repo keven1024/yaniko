@@ -114,3 +114,18 @@ pub fn calc_delay(body: &Vec<String>, delay: &Vec<f64>, index: usize) -> f64 {
         delay.get(index).copied().unwrap_or_default()
     }
 }
+
+pub fn get_body_chunks(body: &Vec<String>, data: &Value) -> Vec<Value> {
+    if !body.is_empty() {
+        body.iter().map(|v| json!(v)).collect()
+    } else {
+        data.as_object()
+            .map(|object| {
+                object
+                    .iter()
+                    .map(|(k, v)| json!({ (k.to_owned()): v }))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}

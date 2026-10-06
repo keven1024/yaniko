@@ -63,18 +63,7 @@ pub async fn handle_http(
 
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
-        let body: Vec<serde_json::Value> = if !command.body.is_empty() {
-            command.body.iter().map(|v| json!(v)).collect()
-        } else {
-            data.as_object()
-                .map(|object| {
-                    object
-                        .iter()
-                        .map(|(k, v)| json!({ (k.to_owned()): v }))
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
+        let body: Vec<serde_json::Value> = handler::get_body_chunks(&command.body, &data);
         match command.stream.as_deref() {
             Some("sse") => {
                 response_headers.remove(CONTENT_ENCODING);
