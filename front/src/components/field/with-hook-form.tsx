@@ -34,6 +34,7 @@ function withHookForm<P extends object>(Component: ComponentType<P>) {
             {...({
               ...componentProps,
               ...field,
+              rules,
               error: fieldState.error,
               invalid: fieldState.invalid,
             } as unknown as P & HookFormStateProps)}
