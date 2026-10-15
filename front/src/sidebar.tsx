@@ -1,4 +1,6 @@
 import * as React from "react";
+import { Link, useLocation } from "react-router";
+import { Activity, Cable, House } from "lucide-react";
 
 import {
   Sidebar,
@@ -16,32 +18,21 @@ import {
 type SidebarLink = {
   name: string;
   url: string;
-  isActive?: boolean;
+  icon: React.ComponentType<{ className?: string }>;
 };
 
-type MenuGroup = {
-  name: string;
-  children: SidebarLink[];
-};
-
-type SidebarItem = SidebarLink | MenuGroup
-
-const Menu: SidebarItem[] = [
-  {
-    name: "Getting Started",
-    children: [
-      { name: "Installation", url: "#" },
-      { name: "Project Structure", url: "#" },
-    ],
-  },
-  { name: "Installation1", url: "#" },
+const Menu: SidebarLink[] = [
+  { name: "Overview", url: "/", icon: House },
+  { name: "HTTP", url: "/http", icon: Activity },
+  { name: "WebSocket", url: "/websocket", icon: Cable },
 ];
 
-function SidebarLinkItem({ data }: { data: SidebarLink }) {
-  const { name, url, isActive } = data || {};
+function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: boolean }) {
+  const { name, url, icon: Icon } = data;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton render={<a href={url} />} isActive={isActive}>
+      <SidebarMenuButton render={<Link to={url} />} isActive={isActive}>
+        <Icon />
         {name}
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -49,6 +40,8 @@ function SidebarLinkItem({ data }: { data: SidebarLink }) {
 }
 
 export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const location = useLocation();
+
   return (
     <Sidebar {...props}>
       <SidebarHeader>
@@ -67,23 +60,20 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {/* We create a SidebarGroup for each parent. */}
-        {Menu.map((item) =>
-          "children" in item ? (
-            <SidebarGroup key={item.name}>
-              <SidebarGroupLabel>{item.name}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {item.children.map((child) => (
-                    <SidebarLinkItem key={child.name} data={child} />
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : (
-            <SidebarLinkItem key={item.name} data={item} />
-          )
-        )}
+        <SidebarGroup>
+          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {Menu.map((item) => (
+                <SidebarLinkItem
+                  key={item.name}
+                  data={item}
+                  isActive={location.pathname === item.url}
+                />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
       <SidebarRail />
     </Sidebar>
