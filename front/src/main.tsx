@@ -7,6 +7,7 @@ import WebSocketPage from './pages/WebSocket.tsx'
 import { SidebarProvider } from './components/ui/sidebar.tsx';
 import Sidebar from './sidebar.tsx';
 import { HashRouter, Routes, Route } from "react-router";
+import { GlobalDialog } from "./components/global-dialog";
 
 const routers = [
   { path: "/", com: Home },
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
           <Sidebar />
           <Routes>{renderRouter()}</Routes>
         </div>
+        <GlobalDialog />
       </SidebarProvider>
     </HashRouter>
   </StrictMode>,
