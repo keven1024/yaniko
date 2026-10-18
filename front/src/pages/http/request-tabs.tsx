@@ -1,12 +1,15 @@
 import { useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CommandView, type CommandOptions } from "@/components/command-view";
-import { InputField, MonacoField, SelectField, TextareaField } from "@/components/field";
+import { InputField, KeyValueField, MonacoField, SelectField } from "@/components/field";
+import type { KeyValueEntry } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 
 type RequestFormValues = {
   url?: string;
+  params?: KeyValueEntry[];
+  headers?: KeyValueEntry[];
 };
 
 const cmdOptions: CommandOptions[] = [
@@ -132,11 +135,25 @@ export default function RequestTabs() {
     },
     {
       key: "params",
-      com: <TextareaField name="params" label="Query parameters" placeholder="page=1&limit=20" description="Use URL query-string syntax. Parameters are appended after command segments." />,
+      com: (
+        <KeyValueField
+          name="params"
+          label="Query parameters"
+          placeholder={'page: 1\nlimit: 20'}
+          description="Use one key:value pair per line."
+        />
+      ),
     },
     {
       key: "header",
-      com: <TextareaField name="requestHeaders" label={<>Request headers <span className="font-normal text-muted-foreground">(one Name: Value per line)</span></>} placeholder={'Accept: application/json\nX-Request-Id: demo'} />,
+      com: (
+        <KeyValueField
+          name="headers"
+          label="Request headers"
+          placeholder={'Accept: application/json\nX-Request-Id: demo'}
+          description="Use one key:value pair per line."
+        />
+      ),
     },
     {
       key: "body",
