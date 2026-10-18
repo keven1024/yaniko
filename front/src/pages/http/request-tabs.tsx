@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CommandView, type CommandOptions } from "@/components/command-view";
 import { InputField, KeyValueField, MonacoField, SelectField } from "@/components/field";
@@ -102,17 +102,41 @@ const cmdOptions: CommandOptions[] = [
   },
 ];
 
+const EMPTY_PARAMS: KeyValueEntry[] = [];
+
+function isSameParams(left: KeyValueEntry[], right: KeyValueEntry[]) {
+  if (left.length !== right.length) return false;
+
+  return left.every((item, index) => {
+    const other = right[index];
+    return (item.key ?? "") === (other?.key ?? "")
+      && (item.value ?? "") === (other?.value ?? "");
+  });
+}
+
 export default function RequestTabs() {
   const { control, setValue } = useFormContext<RequestFormValues>();
   const url = useWatch({ control, name: "url" }) ?? "";
+  const params = useWatch({ control, name: "params" }) ?? EMPTY_PARAMS;
 
-  const  { pathname }  = useMemo(() => {
+  const { pathname, searchParams } = useMemo(() => {
     try {
       return new URL(url || "http://localhost:5100/");
     } catch {
       return new URL("http://localhost:5100/");
     }
   }, [url]);
+
+  const searchParamEntries = useMemo(
+    () => [...searchParams.entries()].map(([key, value]) => ({ key, value })),
+    [searchParams],
+  );
+
+  useEffect(() => {
+    if (isSameParams(params, searchParamEntries)) return;
+
+    setValue("params", searchParamEntries, { shouldDirty: false });
+  }, [params, searchParamEntries, setValue]);
 
   const tabs = [
     {
