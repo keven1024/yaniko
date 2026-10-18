@@ -3,7 +3,7 @@ use crate::utils::command::parse_http_command;
 #[test]
 fn happy_path() {
     for path in [
-        "/c:201/h:content-type:application-json/h:x-key:value/b:hello/d:1",
+        "/c:201/h:content-type:application-json/test/h:x-key:value/b:hello/d:1",
         "/code:201/header:content-type:application-json/header:x-key:value/body:hello/delay:2",
     ] {
         let command = parse_http_command(path).unwrap();
