@@ -1,3 +1,4 @@
+import prettyMilliseconds from "pretty-ms";
 import {
   Accordion,
   AccordionContent,
@@ -38,7 +39,7 @@ export default function Response({ data }: ResponseProps) {
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${item.response.status >= 400 ? "bg-amber-500/10 text-amber-700" : "bg-emerald-500/10 text-emerald-700"}`}>
                     {`${item.response.status} ${item.response.statusText}`}
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{item.duration.toFixed(0)} ms</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{prettyMilliseconds(item.duration, { millisecondsDecimalDigits: 3, secondsDecimalDigits: 3, unitCount: 1 })}</span>
                   <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{item.time}</span>
                 </span>
               </AccordionTrigger>
