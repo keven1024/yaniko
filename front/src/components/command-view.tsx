@@ -153,7 +153,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
               <button
                 type="button"
                 onClick={() => showCommandEditor(command)}
-                className="max-w-[28rem] truncate rounded-l-full py-1 pl-2.5 pr-1.5 transition-colors hover:bg-primary/10"
+                className="max-w-md truncate rounded-l-full py-1 pl-2.5 pr-1.5 transition-colors hover:bg-primary/10"
                 title="Edit command"
               >
                 <span className="truncate">{commandValue}</span>
