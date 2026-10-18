@@ -1,19 +1,24 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+
 export type HttpResponse = {
-  status: number;
-  statusText: string;
-  url: string;
+  response: globalThis.Response;
   duration: number;
-  headers: [string, string][];
+  time: string;
   body: string;
-  error?: string;
 };
 
 type ResponseProps = {
-  method: string;
-  response: HttpResponse | null;
+  data: HttpResponse[];
 };
 
-export default function Response({ method, response }: ResponseProps) {
+export default function Response({ data }: ResponseProps) {
+  const responses = [...data].reverse();
+
   return (
     <section className="min-h-96 rounded-2xl border bg-background p-5 shadow-sm md:p-6">
       <div className="flex items-center justify-between border-b pb-4">
@@ -23,37 +28,46 @@ export default function Response({ method, response }: ResponseProps) {
         </div>
         <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Ready</span>
       </div>
-      {response ? (
-        <div className="space-y-4 pt-5">
-          <div className="flex items-center gap-3">
-            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${response.error ? "bg-destructive/10 text-destructive" : response.status >= 400 ? "bg-amber-500/10 text-amber-700" : "bg-emerald-500/10 text-emerald-700"}`}>
-              {response.error ? "Error" : `${response.status} ${response.statusText}`}
-            </span>
-            <span className="text-xs text-muted-foreground">{response.duration.toFixed(0)} ms</span>
-          </div>
-          <p className="break-all font-mono text-[11px] text-muted-foreground">{response.url}</p>
-          {response.error ? (
-            <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{response.error}</p>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Response headers</p>
-                <div className="rounded-xl bg-muted/60 p-3 font-mono text-xs">
-                  {response.headers.length > 0 ? response.headers.map(([name, headerValue]) => (
-                    <div key={name} className="break-all"><span className="text-muted-foreground">{name}:</span> {headerValue}</div>
-                  )) : <span className="text-muted-foreground">No response headers</span>}
+      {data.length > 0 ? (
+        <div className="overflow-auto pt-5">
+          <Accordion multiple defaultValue={["0"]}>
+          {responses.map((item, index) => (
+            <AccordionItem key={index} value={String(index)}>
+              <AccordionTrigger className="items-center px-3 py-3 no-underline hover:no-underline">
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${item.response.status >= 400 ? "bg-amber-500/10 text-amber-700" : "bg-emerald-500/10 text-emerald-700"}`}>
+                    {`${item.response.status} ${item.response.statusText}`}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{item.duration.toFixed(0)} ms</span>
+                  <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{item.time}</span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-3">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Response URL</p>
+                    <p className="break-all font-mono text-[11px] text-muted-foreground">{item.response.url}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Response headers</p>
+                    <div className="rounded-xl bg-muted/60 p-3 font-mono text-xs">
+                      {[...item.response.headers].length > 0 ? [...item.response.headers].map(([name, headerValue]) => (
+                        <div key={name} className="break-all"><span className="text-muted-foreground">{name}:</span> {headerValue}</div>
+                      )) : <span className="text-muted-foreground">No response headers</span>}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Response body</p>
+                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted/60 p-3 font-mono text-xs leading-5">{item.body || "(empty body)"}</pre>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Response body</p>
-                <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted/60 p-3 font-mono text-xs leading-5">{response.body || "(empty body)"}</pre>
-              </div>
-            </>
-          )}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+          </Accordion>
         </div>
       ) : (
         <div className="flex min-h-72 flex-col items-center justify-center text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-muted font-mono text-sm text-muted-foreground">{method || "GET"}</span>
           <p className="mt-4 text-sm font-medium">Ready to send</p>
           <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">Send a request to see status, headers, timing, and response body.</p>
         </div>

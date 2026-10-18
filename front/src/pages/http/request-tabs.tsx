@@ -1,12 +1,12 @@
+import { useMemo } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 import { CommandView, type CommandOptions } from "@/components/command-view";
 import { InputField, MonacoField, SelectField, TextareaField } from "@/components/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 
-type RequestTabsProps = {
-  parsedUrl: URL;
-  url: string;
-  onUrlChange: (url: string) => void;
+type RequestFormValues = {
+  url?: string;
 };
 
 const cmdOptions: CommandOptions[] = [
@@ -99,7 +99,18 @@ const cmdOptions: CommandOptions[] = [
   },
 ];
 
-export default function RequestTabs({ parsedUrl, url, onUrlChange }: RequestTabsProps) {
+export default function RequestTabs() {
+  const { control, setValue } = useFormContext<RequestFormValues>();
+  const url = useWatch({ control, name: "url" }) ?? "";
+
+  const  { pathname }  = useMemo(() => {
+    try {
+      return new URL(url || "http://localhost:5100/");
+    } catch {
+      return new URL("http://localhost:5100/");
+    }
+  }, [url]);
+
   const tabs = [
     {
       key: "command",
@@ -108,12 +119,12 @@ export default function RequestTabs({ parsedUrl, url, onUrlChange }: RequestTabs
           <h2 className="text-sm font-semibold">Commands in URL</h2>
           <p className="mt-1 text-xs text-muted-foreground">Click an existing tag to edit its command.</p>
           <CommandView
-            value={parsedUrl.pathname}
+            value={pathname}
             options={cmdOptions}
             onChange={(nextPath) => {
               const nextUrl = new URL(url || "http://localhost:5100/");
               nextUrl.pathname = nextPath;
-              onUrlChange(nextUrl.toString());
+              setValue("url", nextUrl.toString(), { shouldDirty: true });
             }}
           />
         </div>

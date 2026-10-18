@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
+import dayjs from "dayjs";
 import { Send } from "lucide-react";
 import FormButton from "@/components/field/form-button";
 import { InputField, SelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
 import RequestTabs from "./request-tabs";
 import Response, { type HttpResponse } from "./response";
+import { toast } from "@/components/ui/toast";
 
 type HttpFormValues = {
   method: string;
@@ -24,60 +26,26 @@ const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json
 
 export default function Http() {
   const form = useForm<HttpFormValues>();
-  const { setValue, watch } = form;
-  const { method, url } = watch();
-  const [response, setResponse] = useState<HttpResponse | null>(null);
-
-  const parsedUrl = useMemo(() => {
-    try {
-      return new URL(url || defaultUrl);
-    } catch {
-      return new URL(defaultUrl);
-    }
-  }, [url]);
+  const [data, setData] = useState<HttpResponse[]>([]);
 
   async function sendRequest(values: HttpFormValues) {
-    let requestUrl: URL;
-    try {
-      requestUrl = new URL(values.url || defaultUrl);
-    } catch {
-      setResponse({
-        status: 0,
-        statusText: "",
-        url: values.url || "",
-        duration: 0,
-        headers: [],
-        body: "",
-        error: "Invalid request URL.",
-      });
-      return;
-    }
+    const { url, method, headers } = values || {};
 
-    const requestMethod = values.method || "GET";
     const startedAt = performance.now();
     try {
-      const result = await fetch(requestUrl, {
-        method: requestMethod,
-        headers: values.headers,
-      });
-      const body = await result.text();
-      setResponse({
-        status: result.status,
-        statusText: result.statusText,
-        url: requestUrl.toString(),
+      const response = await fetch(url, { method, headers, });
+      const body = await response.text();
+      setData((s) => [...s, {
+        response,
         duration: performance.now() - startedAt,
-        headers: Array.from(result.headers.entries()),
+        time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
         body,
-      });
+      }]);
     } catch (error) {
-      setResponse({
-        status: 0,
-        statusText: "",
-        url: requestUrl.toString(),
-        duration: performance.now() - startedAt,
-        headers: [],
-        body: "",
-        error: error instanceof Error ? error.message : "Request failed.",
+      toast.add({
+        title: "Request failed",
+        description: error instanceof Error ? error.message : "The request could not be sent.",
+        type: "error",
       });
     }
   }
@@ -113,16 +81,9 @@ export default function Http() {
                   </FormButton>
                 </div>
               </div>
-
-              <RequestTabs
-                parsedUrl={parsedUrl}
-                url={url}
-                onUrlChange={(nextUrl) => setValue("url", nextUrl, { shouldDirty: true })}
-              />
-
+              <RequestTabs />
             </section>
-
-            <Response method={method} response={response} />
+            <Response data={data} />
           </div>
         </div>
       </main>
