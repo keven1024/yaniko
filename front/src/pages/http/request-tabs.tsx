@@ -134,7 +134,7 @@ export default function RequestTabs() {
   }, [url]);
 
   const searchParamItems = useMemo(
-    () => [...searchParams.entries()].map(([key, value]) => ({ key, value })),
+    () => [...searchParams.entries()].map(([key, value]) => ({ key, value, active: true })),
     [searchParams],
   );
 

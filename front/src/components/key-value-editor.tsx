@@ -46,22 +46,27 @@ function parseRows(raw: string): KeyValueItem[] {
   if (!raw) return [];
 
   return raw.split(/\r?\n/).map((line) => {
-    const separatorIndex = line.indexOf(":");
-    if (separatorIndex < 0) return { key: line.trim() };
+    const [,activeVal,contentVal] = line.match(/^(\s*\/\/)?(.*)$/) || [];
+    const active = !activeVal
+    const content = active ? line : contentVal;
+    const separatorIndex = content.indexOf(":");
+    if (separatorIndex < 0) return { active, key: content.trim() };
 
     return {
-      key: line.slice(0, separatorIndex).trim(),
-      value: line.slice(separatorIndex + 1).trim(),
+      active,
+      key: content.slice(0, separatorIndex).trim(),
+      value: content.slice(separatorIndex + 1).trim(),
     };
   });
 }
 
 function serializeRows(rows: KeyValueItem[]): string {
   return rows
-    ?.map(({ key, value }) => {
-      if (key === undefined && value === undefined) return "";
-      if (value !== undefined) return `${key ?? ""}:${value}`;
-      return key ?? "";
+    ?.map(({ active = true, key, value }) => {
+      const prefix = active ? "" : "// ";
+      if (key === undefined && value === undefined) return prefix;
+      if (value !== undefined) return `${prefix}${key ?? ""}:${value}`;
+      return `${prefix}${key ?? ""}`;
     })
     .join("\n");
 }
@@ -117,6 +122,7 @@ export function KeyValueEditor({
 
         <TabsContent value="raw" className="pt-2">
           <MonacoControl
+          language="javascript"
             value={serializeRows(state)}
             onChange={(value) => handleChange(parseRows(value))}
           />
