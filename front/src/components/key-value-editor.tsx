@@ -2,8 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, FieldDescription } from "@/components/ui/field";
 import { FormLabel } from "@/components/field/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -130,7 +130,11 @@ export function KeyValueEditor({
 type KeyValueEditorFormProps = Pick<KeyValueEditorProps, "value" | "onChange">;
 
 const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
-  function updateRow(index: number, key: keyof KeyValueItem, nextValue: string) {
+  function updateRow<TKey extends keyof KeyValueItem>(
+    index: number,
+    key: TKey,
+    nextValue: KeyValueItem[TKey],
+  ) {
     onChange(value.map((row, rowIndex) => (
       rowIndex === index ? { ...row, [key]: nextValue } : row
     )));
@@ -141,6 +145,7 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
   return <Table>
     <TableHeader>
       <TableRow>
+        <TableHead className="w-7" />
         <TableHead>Key</TableHead>
         <TableHead>Value</TableHead>
         <TableHead className="w-10 text-right">Action</TableHead>
@@ -149,6 +154,13 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
     <TableBody>
       {value.map((row, index) => (
         <TableRow key={index}>
+          <TableCell>
+            <Checkbox
+              checked={row.active !== false}
+              onCheckedChange={(checked) => updateRow(index, "active", checked === true)}
+              aria-label={`Select row ${index + 1}`}
+            />
+          </TableCell>
           <TableCell>
             <Input
               value={row.key ?? ""}
