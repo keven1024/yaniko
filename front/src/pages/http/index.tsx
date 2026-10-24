@@ -28,7 +28,9 @@ type HttpFormValues = {
 const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/d:1?a=1&b=2";
 
 export default function Http() {
-  const form = useForm<HttpFormValues>();
+  const form = useForm<HttpFormValues>({
+    shouldUnregister: false,
+  });
   const [data, setData] = useState<HttpResponse[]>([]);
 
   async function sendRequest(values: HttpFormValues) {

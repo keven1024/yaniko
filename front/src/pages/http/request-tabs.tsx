@@ -1,12 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
+import { useLatest } from "react-use";
 import { CommandView, type CommandOptions } from "@/components/command-view";
 import { InputField, KeyValueField, MonacoField, SelectField } from "@/components/field";
-import {
-  defaultOnDiff,
-  KeyValueEditor,
-  type KeyValueItem,
-} from "@/components/key-value-editor";
+import type { KeyValueItem } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 
@@ -107,13 +104,13 @@ const cmdOptions: CommandOptions[] = [
 ];
 
 function isSelectedParam(item: KeyValueItem) {
-  return item.active === true;
+  return item.active !== false;
 }
 
 function serializeParams(params: KeyValueItem[]) {
   const searchParams = new URLSearchParams();
 
-  for (const { key, value } of params) {
+  for (const { key, value } of params.filter(isSelectedParam)) {
     if (key === undefined && value === undefined) continue;
     searchParams.append(key ?? "", value ?? "");
   }
@@ -124,6 +121,9 @@ function serializeParams(params: KeyValueItem[]) {
 export default function RequestTabs() {
   const { control, setValue } = useFormContext<RequestFormValues>();
   const url = useWatch({ control, name: "url" }) ?? "";
+  const params = useWatch({ control, name: "params" });
+  const paramsRef = useLatest(params);
+  const syncingUrlToParamsRef = useRef(false);
 
   const { pathname, searchParams } = useMemo(() => {
     try {
@@ -133,10 +133,36 @@ export default function RequestTabs() {
     }
   }, [url]);
 
+  const currentSearch = searchParams.toString();
   const searchParamItems = useMemo(
-    () => [...searchParams.entries()].map(([key, value]) => ({ key, value, active: true })),
-    [searchParams],
+    () => [...new URLSearchParams(currentSearch).entries()].map(([key, value]) => ({ key, value, active: true })),
+    [currentSearch],
   );
+
+  // URL -> form params. This effect is intentionally one-way: it only runs
+  // when the URL changes, so editing params cannot be immediately overwritten.
+  useEffect(() => {
+    if (paramsRef.current && serializeParams(paramsRef.current) === currentSearch) return;
+
+    syncingUrlToParamsRef.current = true;
+    setValue("params", searchParamItems, { shouldDirty: false });
+  }, [currentSearch, paramsRef, searchParamItems, setValue]);
+
+  // Form params -> URL. The serialized query is the loop breaker.
+  useEffect(() => {
+    if (!params) return;
+    if (syncingUrlToParamsRef.current) {
+      syncingUrlToParamsRef.current = false;
+      return;
+    }
+
+    const nextSearch = serializeParams(params);
+    if (nextSearch === currentSearch) return;
+
+    const nextUrl = new URL(url || "http://localhost:5100/");
+    nextUrl.search = nextSearch;
+    setValue("url", nextUrl.toString(), { shouldDirty: true });
+  }, [currentSearch, params, setValue, url]);
 
 
   const tabs = [
@@ -161,23 +187,9 @@ export default function RequestTabs() {
     {
       key: "params",
       com: (
-        <KeyValueEditor
-          value={searchParamItems}
+        <KeyValueField
+          name="params"
           label="Query parameters"
-          onChange={(nextValue) => {
-            const selectedValue = nextValue.filter(isSelectedParam);
-            const nextSearch = serializeParams(selectedValue);
-
-            if (nextSearch === searchParams.toString()) return;
-
-            const nextUrl = new URL(url || "http://localhost:5100/");
-            nextUrl.search = nextSearch;
-            setValue("url", nextUrl.toString(), { shouldDirty: true });
-          }}
-          onDiff={(nextValue, oldValue) => {
-            const selectedOldValue = oldValue.filter(isSelectedParam);
-            return defaultOnDiff(nextValue, selectedOldValue);
-          }}
           placeholder={'page: 1\nlimit: 20'}
           description="Use one key:value pair per line."
         />
