@@ -65,7 +65,7 @@ export default function Http() {
             <p className="mt-1 text-sm text-muted-foreground">Configure a request and inspect its response.</p>
           </header>
 
-          <div className="flex flex-row gap-5">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
             <section className="min-w-0 rounded-2xl border bg-background p-5 shadow-sm md:p-6 flex-1">
               <div className="flex flex-row gap-2 ">
                 <div className="flex-1">

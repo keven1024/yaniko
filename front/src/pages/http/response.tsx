@@ -1,4 +1,5 @@
 import prettyMilliseconds from "pretty-ms";
+import Code from "@/components/code";
 import {
   Accordion,
   AccordionContent,
@@ -21,7 +22,7 @@ export default function Response({ data }: ResponseProps) {
   const responses = [...data].reverse();
 
   return (
-    <section className="min-h-96 rounded-2xl border bg-background p-5 shadow-sm md:p-6 flex-1">
+    <section className="min-h-96 min-w-0 flex-1 rounded-2xl border bg-background p-5 shadow-sm md:p-6">
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h2 className="text-sm font-semibold">Response</h2>
@@ -59,7 +60,7 @@ export default function Response({ data }: ResponseProps) {
                   </div>
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground">Response body</p>
-                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted/60 p-3 font-mono text-xs leading-5">{item.body || "(empty body)"}</pre>
+                    <Code value={item.body} lang="json" />
                   </div>
                 </div>
               </AccordionContent>
