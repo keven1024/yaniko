@@ -16,7 +16,7 @@ type MonacoControlProps = Omit<EditorProps, "className" | "defaultValue" | "onCh
   className?: string;
 };
 
-function MonacoControl({
+export function MonacoControl({
   label,
   description,
   error,
