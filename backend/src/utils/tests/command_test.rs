@@ -26,3 +26,13 @@ fn handles_escaped_delimiters_and_backslashes() {
     assert_eq!(command.headers[r"x\:key"], r"https\:\/\/example.com");
     assert_eq!(command.headers["key"], r"value\\");
 }
+
+#[test]
+fn parses_json_bodies() {
+    let array_command = parse_http_command(r"/b:[1,2]").unwrap();
+    assert_eq!(array_command.body, vec!["[1,2]".to_string()]);
+
+    let object_command = parse_http_command(r#"/b:{"a":1}"#).unwrap();
+
+    assert_eq!(object_command.body, vec![r#"{"a":1}"#.to_string()]);
+}

@@ -1,17 +1,24 @@
-use boa_engine::value::TryFromJs;
+use std::cell::RefCell;
 
-use crate::utils::{get_context, run_script, run_yield_script};
+use boa_engine::{Script, Source, job::JobExecutor};
+
+use crate::utils::{get_context, run_yield_script};
 
 #[tokio::test]
 async fn runs_async_generator_and_collects_yields() {
     let (executor, mut context) = get_context().unwrap();
-    let generator = run_script(
-        &executor,
+    let script = Script::parse(
+        Source::from_bytes("async function* count() { yield 1; yield 2; yield 3; } count()"),
+        None,
         &mut context,
-        "async function* count() { yield 1; yield 2; yield 3; } count()",
     )
-    .await
     .unwrap();
+    let generator = script.evaluate_async(&mut context).await.unwrap();
+    executor
+        .clone()
+        .run_jobs_async(&RefCell::new(&mut context))
+        .await
+        .unwrap();
 
     let mut yielded = Vec::new();
 
@@ -24,7 +31,7 @@ async fn runs_async_generator_and_collects_yields() {
 
     let values: Vec<i32> = yielded
         .iter()
-        .map(|value| i32::try_from_js(value, &mut context).unwrap())
+        .map(|value| value.parse::<i32>().unwrap())
         .collect();
 
     assert_eq!(values, vec![1, 2, 3]);
