@@ -14,8 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { MonacoControl } from "./field/monaco-field";
 
 export type KeyValueItem = {
+  active?: boolean
   key?: string;
   value?: string;
 };
@@ -23,6 +25,7 @@ export type KeyValueItem = {
 export type KeyValueEditorProps = {
   value: KeyValueItem[];
   onChange: (value: KeyValueItem[]) => void;
+  onDiff?: (value: KeyValueItem[], oldValue: KeyValueItem[]) => boolean;
   label?: ReactNode;
   description?: ReactNode;
   placeholder?: string;
@@ -82,53 +85,7 @@ export function KeyValueEditor({
         </div>
 
         <TabsContent value="form" className="pt-2">
-          {value.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Key</TableHead>
-                  <TableHead>Value</TableHead>
-                  <TableHead className="w-10 text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {value.map((row, index) => (
-                  <TableRow key={index}>
-                    <TableCell>
-                      <Input
-                        value={row.key ?? ""}
-                        onChange={(event) => updateRow(index, "key", event.target.value)}
-                        placeholder="Key"
-                        aria-label={`Key ${index + 1}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        value={row.value ?? ""}
-                        onChange={(event) => updateRow(index, "value", event.target.value)}
-                        placeholder="Value"
-                        aria-label={`Value ${index + 1}`}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon-sm"
-                        onClick={() => onChange(value.filter((_, rowIndex) => rowIndex !== index))}
-                        aria-label={`Delete row ${index + 1}`}
-                        title="Delete"
-                      >
-                        <Trash2 />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="py-3 text-sm text-muted-foreground">No entries.</p>
-          )}
+          <KeyValueEditorForm {...{ value: state, onChange: setState }} />
           <Button
             type="button"
             variant="outline"
@@ -142,12 +99,9 @@ export function KeyValueEditor({
         </TabsContent>
 
         <TabsContent value="raw" className="pt-2">
-          <Textarea
+          <MonacoControl
             value={rawValue}
-            onChange={(event) => onChange(parseRows(event.target.value))}
-            placeholder={placeholder ?? "Key: Value"}
-            rows={6}
-            className={className ?? "font-mono text-xs"}
+            onChange={(value) => onChange(parseRows(value))}
           />
         </TabsContent>
       </Tabs>
@@ -156,3 +110,60 @@ export function KeyValueEditor({
   );
 }
 
+type KeyValueEditorFormProps = Pick<KeyValueEditorProps, "value" | "onChange">;
+
+const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
+  function updateRow(index: number, key: keyof KeyValueItem, nextValue: string) {
+    onChange(value.map((row, rowIndex) => (
+      rowIndex === index ? { ...row, [key]: nextValue } : row
+    )));
+  }
+  if (value?.length === 0) {
+    return <p className="py-3 text-sm text-muted-foreground">No entries.</p>
+  }
+  return <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Key</TableHead>
+        <TableHead>Value</TableHead>
+        <TableHead className="w-10 text-right">Action</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {value.map((row, index) => (
+        <TableRow key={index}>
+          <TableCell>
+            <Input
+              value={row.key ?? ""}
+              onChange={(event) => updateRow(index, "key", event.target.value)}
+              placeholder="Key"
+              aria-label={`Key ${index + 1}`}
+            />
+          </TableCell>
+          <TableCell>
+            <Input
+              value={row.value ?? ""}
+              onChange={(event) => updateRow(index, "value", event.target.value)}
+              placeholder="Value"
+              aria-label={`Value ${index + 1}`}
+            />
+          </TableCell>
+          <TableCell className="text-right">
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon-sm"
+              onClick={() => onChange(value.filter((_, rowIndex) => rowIndex !== index))}
+              aria-label={`Delete row ${index + 1}`}
+              title="Delete"
+            >
+              <Trash2 />
+            </Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+
+
+}
