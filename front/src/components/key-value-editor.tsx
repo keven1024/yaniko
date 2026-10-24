@@ -15,26 +15,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export type KeyValueEntry = {
+export type KeyValueItem = {
   key?: string;
   value?: string;
 };
 
 export type KeyValueEditorProps = {
-  value: KeyValueEntry[];
-  onChange: (value: KeyValueEntry[]) => void;
+  value: KeyValueItem[];
+  onChange: (value: KeyValueItem[]) => void;
   label?: ReactNode;
   description?: ReactNode;
   placeholder?: string;
   className?: string;
 };
 
-function parseRows(raw: string): KeyValueEntry[] {
+function parseRows(raw: string): KeyValueItem[] {
   if (!raw) return [];
 
   return raw.split(/\r?\n/).map((line) => {
     const separatorIndex = line.indexOf(":");
-    if (separatorIndex < 0) return { key: line.trim()};
+    if (separatorIndex < 0) return { key: line.trim() };
 
     return {
       key: line.slice(0, separatorIndex).trim(),
@@ -43,9 +43,9 @@ function parseRows(raw: string): KeyValueEntry[] {
   });
 }
 
-function serializeRows(rows: KeyValueEntry[]): string {
+function serializeRows(rows: KeyValueItem[]): string {
   return rows
-    .map(({ key, value }) => {
+    ?.map(({ key, value }) => {
       if (key === undefined && value === undefined) return "";
       if (value !== undefined) return `${key ?? ""}:${value}`;
       return key ?? "";
@@ -54,7 +54,7 @@ function serializeRows(rows: KeyValueEntry[]): string {
 }
 
 export function KeyValueEditor({
-  value,
+  value = [],
   onChange,
   label,
   description,
@@ -64,7 +64,7 @@ export function KeyValueEditor({
   const [mode, setMode] = useState<"form" | "raw">("form");
   const rawValue = serializeRows(value);
 
-  function updateRow(index: number, key: keyof KeyValueEntry, nextValue: string) {
+  function updateRow(index: number, key: keyof KeyValueItem, nextValue: string) {
     onChange(value.map((row, rowIndex) => (
       rowIndex === index ? { ...row, [key]: nextValue } : row
     )));
