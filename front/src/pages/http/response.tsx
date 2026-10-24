@@ -21,7 +21,7 @@ export default function Response({ data }: ResponseProps) {
   const responses = [...data].reverse();
 
   return (
-    <section className="min-h-96 rounded-2xl border bg-background p-5 shadow-sm md:p-6">
+    <section className="min-h-96 rounded-2xl border bg-background p-5 shadow-sm md:p-6 flex-1">
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h2 className="text-sm font-semibold">Response</h2>

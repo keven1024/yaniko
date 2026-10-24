@@ -3,8 +3,9 @@ import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
 import { Send } from "lucide-react";
 import FormButton from "@/components/field/form-button";
-import { InputField, SelectField } from "@/components/field";
+import { SelectField, TextareaField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
+import type { KeyValueItem } from "@/components/key-value-editor";
 import RequestTabs from "./request-tabs";
 import Response, { type HttpResponse } from "./response";
 import { toast } from "@/components/ui/toast";
@@ -13,6 +14,8 @@ type HttpFormValues = {
   method: string;
   url: string;
   headers: Record<string, string>;
+  params?: KeyValueItem[];
+  requestHeaders?: KeyValueItem[];
   body: {
     active: 'formdata' | 'binary' | 'urlencoded' | 'raw';
     formdata: FormData;
@@ -22,7 +25,7 @@ type HttpFormValues = {
   };
 };
 
-const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/d:1";
+const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/d:1?a=1&b=2";
 
 export default function Http() {
   const form = useForm<HttpFormValues>();
@@ -60,22 +63,20 @@ export default function Http() {
             <p className="mt-1 text-sm text-muted-foreground">Configure a request and inspect its response.</p>
           </header>
 
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)]">
-            <section className="min-w-0 rounded-2xl border bg-background p-5 shadow-sm md:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <div className="sm:w-32">
+          <div className="flex flex-row gap-5">
+            <section className="min-w-0 rounded-2xl border bg-background p-5 shadow-sm md:p-6 flex-1">
+              <div className="flex flex-row gap-2 ">
+                <div className="flex-1">
+                  <TextareaField name="url" defaultValue={defaultUrl} label="Request URL" className="h-9 rounded-xl font-mono text-xs" />
+                </div>
+                <div className="flex flex-col gap-3 justify-between">
                   <SelectField name="method" label="Method" defaultValue="GET" options={["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].map((value) => ({ value, label: value }))} className="h-9 rounded-xl" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <InputField name="url" defaultValue={defaultUrl} label="Request URL" className="h-9 rounded-xl font-mono text-xs" />
-                </div>
-                <div className="sm:self-end">
                   <FormButton
                     type="button"
                     onClick={async () => {
                       await form.handleSubmit(sendRequest)();
                     }}
-                    className="h-9 w-full sm:w-auto"
+                    className="w-full"
                   >
                     <Send />Send
                   </FormButton>

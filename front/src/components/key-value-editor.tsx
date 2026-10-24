@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, FieldDescription } from "@/components/ui/field";
 import { FormLabel } from "@/components/field/label";
@@ -32,6 +32,16 @@ export type KeyValueEditorProps = {
   className?: string;
 };
 
+export function defaultOnDiff(left: KeyValueItem[], right: KeyValueItem[]) {
+  if (left.length !== right.length) return true;
+
+  return left.some((item, index) => {
+    const other = right[index];
+    return (item.key ?? "") !== (other?.key ?? "")
+      || (item.value ?? "") !== (other?.value ?? "");
+  });
+}
+
 function parseRows(raw: string): KeyValueItem[] {
   if (!raw) return [];
 
@@ -57,21 +67,28 @@ function serializeRows(rows: KeyValueItem[]): string {
 }
 
 export function KeyValueEditor({
-  value = [],
+  value,
   onChange,
   label,
   description,
   placeholder,
   className,
+  onDiff = defaultOnDiff,
 }: KeyValueEditorProps) {
   const [mode, setMode] = useState<"form" | "raw">("form");
-  const rawValue = serializeRows(value);
+  const [state, setState] = useState<KeyValueItem[]>(() => value ?? []);
 
-  function updateRow(index: number, key: keyof KeyValueItem, nextValue: string) {
-    onChange(value.map((row, rowIndex) => (
-      rowIndex === index ? { ...row, [key]: nextValue } : row
-    )));
+  function handleChange(nextValue: KeyValueItem[]) {
+    setState(nextValue);
+    onChange(nextValue);
   }
+
+  useEffect(() => {
+    const nextValue = value ?? [];
+    if (onDiff?.(value ?? [], state)) {
+      setState(nextValue);
+    }
+  }, [value]);
 
   return (
     <Field className="min-w-0">
@@ -85,13 +102,13 @@ export function KeyValueEditor({
         </div>
 
         <TabsContent value="form" className="pt-2">
-          <KeyValueEditorForm {...{ value: state, onChange: setState }} />
+          <KeyValueEditorForm value={state} onChange={handleChange} />
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="mt-3"
-            onClick={() => onChange([...value, {}])}
+            onClick={() => handleChange([...state, {}])}
           >
             <Plus />
             Add row
@@ -100,8 +117,8 @@ export function KeyValueEditor({
 
         <TabsContent value="raw" className="pt-2">
           <MonacoControl
-            value={rawValue}
-            onChange={(value) => onChange(parseRows(value))}
+            value={serializeRows(state)}
+            onChange={(value) => handleChange(parseRows(value))}
           />
         </TabsContent>
       </Tabs>

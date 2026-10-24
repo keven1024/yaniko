@@ -1,15 +1,19 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CommandView, type CommandOptions } from "@/components/command-view";
 import { InputField, KeyValueField, MonacoField, SelectField } from "@/components/field";
-import type { KeyValueEntry } from "@/components/key-value-editor";
+import {
+  defaultOnDiff,
+  KeyValueEditor,
+  type KeyValueItem,
+} from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 
 type RequestFormValues = {
   url?: string;
-  params?: KeyValueEntry[];
-  headers?: KeyValueEntry[];
+  params?: KeyValueItem[];
+  headers?: KeyValueItem[];
 };
 
 const cmdOptions: CommandOptions[] = [
@@ -102,22 +106,24 @@ const cmdOptions: CommandOptions[] = [
   },
 ];
 
-const EMPTY_PARAMS: KeyValueEntry[] = [];
+function isSelectedParam(item: KeyValueItem) {
+  return item.active === true;
+}
 
-function isSameParams(left: KeyValueEntry[], right: KeyValueEntry[]) {
-  if (left.length !== right.length) return false;
+function serializeParams(params: KeyValueItem[]) {
+  const searchParams = new URLSearchParams();
 
-  return left.every((item, index) => {
-    const other = right[index];
-    return (item.key ?? "") === (other?.key ?? "")
-      && (item.value ?? "") === (other?.value ?? "");
-  });
+  for (const { key, value } of params) {
+    if (key === undefined && value === undefined) continue;
+    searchParams.append(key ?? "", value ?? "");
+  }
+
+  return searchParams.toString();
 }
 
 export default function RequestTabs() {
   const { control, setValue } = useFormContext<RequestFormValues>();
   const url = useWatch({ control, name: "url" }) ?? "";
-  const params = useWatch({ control, name: "params" }) ?? EMPTY_PARAMS;
 
   const { pathname, searchParams } = useMemo(() => {
     try {
@@ -127,16 +133,11 @@ export default function RequestTabs() {
     }
   }, [url]);
 
-  const searchParamEntries = useMemo(
+  const searchParamItems = useMemo(
     () => [...searchParams.entries()].map(([key, value]) => ({ key, value })),
     [searchParams],
   );
 
-  useEffect(() => {
-    if (isSameParams(params, searchParamEntries)) return;
-
-    setValue("params", searchParamEntries, { shouldDirty: false });
-  }, [params, searchParamEntries, setValue]);
 
   const tabs = [
     {
@@ -160,9 +161,23 @@ export default function RequestTabs() {
     {
       key: "params",
       com: (
-        <KeyValueField
-          name="params"
+        <KeyValueEditor
+          value={searchParamItems}
           label="Query parameters"
+          onChange={(nextValue) => {
+            const selectedValue = nextValue.filter(isSelectedParam);
+            const nextSearch = serializeParams(selectedValue);
+
+            if (nextSearch === searchParams.toString()) return;
+
+            const nextUrl = new URL(url || "http://localhost:5100/");
+            nextUrl.search = nextSearch;
+            setValue("url", nextUrl.toString(), { shouldDirty: true });
+          }}
+          onDiff={(nextValue, oldValue) => {
+            const selectedOldValue = oldValue.filter(isSelectedParam);
+            return defaultOnDiff(nextValue, selectedOldValue);
+          }}
           placeholder={'page: 1\nlimit: 20'}
           description="Use one key:value pair per line."
         />
