@@ -132,12 +132,7 @@ fn render_body(command: &HttpCommand) -> Result<Vec<u8>, Box<dyn Error>> {
     };
     let body_json = serde_json::from_str::<serde_json::Value>(&body_str);
     if body_json.is_ok() {
-        utils::get_compress_json(
-            &command.encoding,
-            json!({
-                "success":true,"data":body_json.unwrap()
-            }),
-        )
+        utils::get_compress_json(&command.encoding, json!(body_json.unwrap()))
     } else {
         utils::get_compress_str(&command.encoding, &body_str)
     }
