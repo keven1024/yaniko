@@ -26,35 +26,13 @@ type HttpFormValues = {
   };
 };
 
-const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/d:1?a=1&b=2";
+const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/b:{'a'\\:1}/d:1?a=1&b=2";
 
 export default function Http() {
   const form = useForm<HttpFormValues>({
     shouldUnregister: false,
   });
   const [data, setData] = useState<HttpResponse[]>([]);
-
-  async function sendRequest(values: HttpFormValues) {
-    const { url, method, headers } = values || {};
-
-    const startedAt = performance.now();
-    try {
-      const response = await fetch(encodeUrl(url), { method, headers, });
-      const body = await response.text();
-      setData((s) => [...s, {
-        response,
-        duration: performance.now() - startedAt,
-        time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
-        body,
-      }]);
-    } catch (error) {
-      toast.add({
-        title: "Request failed",
-        description: error instanceof Error ? error.message : "The request could not be sent.",
-        type: "error",
-      });
-    }
-  }
 
   return (
     <HookForm form={form}>
@@ -77,7 +55,27 @@ export default function Http() {
                   <FormButton
                     type="button"
                     onClick={async () => {
-                      await form.handleSubmit(sendRequest)();
+                      await form.handleSubmit(async (values: HttpFormValues) => {
+                        const { url, method, headers } = values || {};
+
+                        const startedAt = performance.now();
+                        try {
+                          const response = await fetch(encodeUrl(url), { method, headers, });
+                          const body = await response.text();
+                          setData((s) => [...s, {
+                            response,
+                            duration: performance.now() - startedAt,
+                            time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+                            body,
+                          }]);
+                        } catch (error) {
+                          toast.add({
+                            title: "Request failed",
+                            description: error instanceof Error ? error.message : "The request could not be sent.",
+                            type: "error",
+                          });
+                        }
+                      })();
                     }}
                     className="w-full"
                   >

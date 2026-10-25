@@ -6,7 +6,7 @@ import { InputField, KeyValueField, MonacoField, SelectField } from "@/component
 import type { KeyValueItem } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
-import { encodeUrl } from "@/utils/url";
+import { decodeUrl, encodeUrl } from "@/utils/url";
 
 type RequestFormValues = {
   url?: string;
@@ -162,7 +162,7 @@ export default function RequestTabs() {
 
     const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
     nextUrl.search = nextSearch;
-    setValue("url", nextUrl.toString(), { shouldDirty: true });
+    setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
   }, [currentSearch, params, setValue, url]);
 
 
@@ -174,12 +174,12 @@ export default function RequestTabs() {
           <h2 className="text-sm font-semibold">Commands in URL</h2>
           <p className="mt-1 text-xs text-muted-foreground">Click an existing tag to edit its command.</p>
           <CommandView
-            value={pathname}
+            value={decodeUrl(pathname)}
             options={cmdOptions}
             onChange={(nextPath) => {
               const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
               nextUrl.pathname = encodeUrl(nextPath);
-              setValue("url", nextUrl.toString(), { shouldDirty: true });
+              setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
             }}
           />
         </div>
