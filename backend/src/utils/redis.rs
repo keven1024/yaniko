@@ -1,4 +1,4 @@
-use ::redis::{Client, RedisResult, aio::MultiplexedConnection};
+use ::redis::{Client, ErrorKind, RedisError, RedisResult, aio::MultiplexedConnection};
 use tokio::sync::OnceCell;
 
 /// Redis 的全局异步连接。
@@ -24,7 +24,12 @@ pub async fn init_redis(url: &str) -> RedisResult<()> {
 
 /// 获取已经初始化的 Redis 连接。
 ///
-/// 这个函数不会建立连接。需要先调用 [`init_redis`]，否则返回 `None`。
-pub fn get_redis() -> Option<MultiplexedConnection> {
-    REDIS.get().cloned()
+/// 这个函数不会建立连接。需要先调用 [`init_redis`]，否则返回错误。
+pub fn get_redis() -> RedisResult<MultiplexedConnection> {
+    REDIS.get().cloned().ok_or_else(|| {
+        RedisError::from((
+            ErrorKind::InvalidClientConfig,
+            "redis has not been initialized",
+        ))
+    })
 }
