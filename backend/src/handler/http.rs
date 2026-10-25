@@ -1,5 +1,3 @@
-use std::{convert::Infallible, time::Duration};
-
 use crate::handler;
 use crate::middleware::IPInfo;
 use crate::utils::{self, HttpCommand};
@@ -17,9 +15,11 @@ use axum::{
     },
 };
 use json_patch::merge;
+use percent_encoding::percent_decode_str;
 use rand::prelude::IndexedRandom;
 use serde_json::json;
 use std::error::Error;
+use std::{convert::Infallible, time::Duration};
 use tokio::time::{Instant, sleep};
 
 pub async fn handle_http(
@@ -28,7 +28,8 @@ pub async fn handle_http(
     req: Request,
 ) -> impl IntoResponse {
     let started_at = Instant::now();
-    let command: utils::HttpCommand = utils::parse_http_command(req.uri().path()).unwrap();
+    let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
+    let command = utils::parse_http_command(path.as_ref()).unwrap();
 
     if !command.delay.is_empty() {
         let delay = handler::calc_delay(&command.body, &command.delay, 0);

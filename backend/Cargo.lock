@@ -470,6 +470,7 @@ dependencies = [
  "mime",
  "multer",
  "nanoid",
+ "percent-encoding",
  "rand 0.10.3",
  "regex",
  "sea-orm",
