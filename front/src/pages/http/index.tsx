@@ -9,6 +9,7 @@ import type { KeyValueItem } from "@/components/key-value-editor";
 import RequestTabs from "./request-tabs";
 import Response, { type HttpResponse } from "./response";
 import { toast } from "@/components/ui/toast";
+import { encodeUrl } from "@/utils/url";
 
 type HttpFormValues = {
   method: string;
@@ -38,7 +39,7 @@ export default function Http() {
 
     const startedAt = performance.now();
     try {
-      const response = await fetch(url, { method, headers, });
+      const response = await fetch(encodeUrl(url), { method, headers, });
       const body = await response.text();
       setData((s) => [...s, {
         response,

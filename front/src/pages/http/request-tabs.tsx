@@ -6,6 +6,7 @@ import { InputField, KeyValueField, MonacoField, SelectField } from "@/component
 import type { KeyValueItem } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
+import { encodeUrl } from "@/utils/url";
 
 type RequestFormValues = {
   url?: string;
@@ -127,7 +128,7 @@ export default function RequestTabs() {
 
   const { pathname, searchParams } = useMemo(() => {
     try {
-      return new URL(url || "http://localhost:5100/");
+      return new URL(encodeUrl(url || "http://localhost:5100/"));
     } catch {
       return new URL("http://localhost:5100/");
     }
@@ -159,7 +160,7 @@ export default function RequestTabs() {
     const nextSearch = serializeParams(params);
     if (nextSearch === currentSearch) return;
 
-    const nextUrl = new URL(url || "http://localhost:5100/");
+    const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
     nextUrl.search = nextSearch;
     setValue("url", nextUrl.toString(), { shouldDirty: true });
   }, [currentSearch, params, setValue, url]);
@@ -176,8 +177,8 @@ export default function RequestTabs() {
             value={pathname}
             options={cmdOptions}
             onChange={(nextPath) => {
-              const nextUrl = new URL(url || "http://localhost:5100/");
-              nextUrl.pathname = nextPath;
+              const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
+              nextUrl.pathname = encodeUrl(nextPath);
               setValue("url", nextUrl.toString(), { shouldDirty: true });
             }}
           />
