@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::sync::LazyLock;
 
 #[derive(Validate, Deserialize)]
-pub struct DatabaseConfig {
+pub struct RedisConfig {
     #[garde(url)]
     pub url: String,
 }
@@ -20,11 +20,11 @@ pub struct APPConfig {
     #[garde(url)]
     pub url: String,
     #[garde(dive)]
-    pub database: DatabaseConfig,
+    pub redis: RedisConfig,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
     #[garde(length(min = 32))]
-    pub token: String,
+    pub token: String, // 和cookie的盐相关
 }
 
 static CONFIG: LazyLock<ArcSwap<APPConfig>> =

@@ -21,9 +21,9 @@ async fn main() {
 
     let cfg = get_config();
 
-    utils::init_db(&cfg.database.url)
+    utils::init_redis(&cfg.redis.url)
         .await
-        .expect("db connect error");
+        .expect("redis connect error");
 
     let addr: SocketAddr = format!("{}:{}", cfg.host, cfg.port)
         .parse()

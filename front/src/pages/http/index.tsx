@@ -60,7 +60,7 @@ export default function Http() {
                         try {
                           const response = await fetch(encodeUrl(url), {
                             method, headers: headers
-                              .filter((item): item is KeyValueItem & { key: string } =>
+                              ?.filter((item): item is KeyValueItem & { key: string } =>
                                 item.active !== false && typeof item.key === "string" && item.key !== ""
                               )
                               .map(({ key, value }) => [key, value ?? ""]),
