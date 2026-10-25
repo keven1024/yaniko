@@ -13,8 +13,8 @@ where
     for chunk in utils::split_unescaped(path, '/') {
         let mut parts = utils::split_unescaped(chunk, ':');
         let cmd = parts.next().ok_or("failed to get command value")?; // split always returns at least one element
-        let args: Vec<&str> = parts.collect();
-        result = callback(result, cmd, args)?
+        let args: Vec<String> = parts.map(utils::clean_unescape).collect::<Result<_, _>>()?;
+        result = callback(result, cmd, args.iter().map(String::as_str).collect())?
     }
     Ok(result)
 }
