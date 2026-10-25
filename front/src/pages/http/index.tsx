@@ -14,9 +14,7 @@ import { encodeUrl } from "@/utils/url";
 type HttpFormValues = {
   method: string;
   url: string;
-  headers: Record<string, string>;
-  params?: KeyValueItem[];
-  requestHeaders?: KeyValueItem[];
+  headers: KeyValueItem[];
   body: {
     active: 'formdata' | 'binary' | 'urlencoded' | 'raw';
     formdata: FormData;
@@ -60,7 +58,13 @@ export default function Http() {
 
                         const startedAt = performance.now();
                         try {
-                          const response = await fetch(encodeUrl(url), { method, headers, });
+                          const response = await fetch(encodeUrl(url), {
+                            method, headers: headers
+                              .filter((item): item is KeyValueItem & { key: string } =>
+                                item.active !== false && typeof item.key === "string" && item.key !== ""
+                              )
+                              .map(({ key, value }) => [key, value ?? ""]),
+                          });
                           const body = await response.text();
                           setData((s) => [...s, {
                             response,

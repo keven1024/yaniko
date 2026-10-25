@@ -18,6 +18,14 @@ type ResponseProps = {
   data: HttpResponse[];
 };
 
+function formatJson(value: string) {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2);
+  } catch {
+    return value;
+  }
+}
+
 export default function Response({ data }: ResponseProps) {
   const responses = [...data].reverse();
 
@@ -60,7 +68,7 @@ export default function Response({ data }: ResponseProps) {
                   </div>
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground">Response body</p>
-                    <Code value={item.body} lang="json" />
+                    <Code value={formatJson(item.body)} lang="json" />
                   </div>
                 </div>
               </AccordionContent>
