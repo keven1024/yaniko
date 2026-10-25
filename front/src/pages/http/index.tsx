@@ -44,9 +44,9 @@ export default function Http() {
 
           <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
             <section className="min-w-0 rounded-2xl border bg-background p-5 shadow-sm md:p-6 flex-1">
-              <div className="flex flex-row gap-2 ">
-                <div className="flex-1">
-                  <TextareaField name="url" defaultValue={defaultUrl} label="Request URL" className="h-9 rounded-xl font-mono text-xs" />
+              <div className="flex min-w-0 flex-row gap-2">
+                <div className="min-w-0 flex-1">
+                  <TextareaField name="url" defaultValue={defaultUrl} label="Request URL" wrap="soft" className="h-9 min-w-0 max-w-full break-all overflow-y-auto rounded-xl font-mono text-xs" />
                 </div>
                 <div className="flex flex-col gap-3 justify-between">
                   <SelectField name="method" label="Method" defaultValue="GET" options={["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].map((value) => ({ value, label: value }))} className="h-9 rounded-xl" />
