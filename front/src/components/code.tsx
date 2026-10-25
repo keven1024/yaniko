@@ -7,7 +7,7 @@ type CodeProps = {
 };
 
 export default function Code({ value, lang }: CodeProps) {
-  const { loading, value: html, error } = useAsync(
+  const { value: html } = useAsync(
     () => codeToHtml(value, { lang, themes: { 
     light: 'min-light',
     dark: 'nord',
