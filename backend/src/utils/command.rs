@@ -53,6 +53,7 @@ pub struct HttpCommand {
     pub delay: Vec<f64>,
     pub stream: Option<String>,
     pub encoding: String,
+    pub script: String,
 }
 
 impl Default for HttpCommand {
@@ -64,6 +65,7 @@ impl Default for HttpCommand {
             delay: Vec::new(),
             stream: None,
             encoding: "identity".to_owned(), // 不压缩
+            script: String::new(),
         }
     }
 }
@@ -110,6 +112,11 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
                 }
                 "stream" => {
                     result.stream = Some("stream".to_string());
+                }
+                "s" | "script" => {
+                    let id = args.first().ok_or("missing script id")?;
+                    let script = crate::models::script::service::get(&id).await?;
+                    result.script = script.source
                 }
                 _ => {}
             }
