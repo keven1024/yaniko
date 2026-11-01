@@ -32,7 +32,7 @@ pub async fn run_script(
     executor: &Rc<SimpleJobExecutor>,
     context: &mut Context,
     value: &str,
-) -> Result<String, Box<dyn Error>> {
+) -> Result<JsValue, Box<dyn Error>> {
     let script = Script::parse(Source::from_bytes(value), None, context)?;
     let result = script.evaluate_async(context).await?;
 
@@ -41,7 +41,7 @@ pub async fn run_script(
         .run_jobs_async(&RefCell::new(context))
         .await?;
 
-    Ok(result.to_string(context)?.to_std_string()?)
+    Ok(result)
 }
 
 pub async fn run_yield_script<F, Fut>(
