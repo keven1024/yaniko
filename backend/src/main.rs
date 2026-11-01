@@ -7,6 +7,7 @@ mod config;
 mod handler;
 mod layer;
 mod middleware;
+mod models;
 mod route;
 mod utils;
 use layer::with_middleware;
