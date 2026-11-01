@@ -39,16 +39,6 @@ pub async fn handle_http(
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
     let mut response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
     let mut data: serde_json::Value;
-    if !command.body.is_empty() {
-        if command.stream.is_none() {
-            return (
-                status,
-                response_headers,
-                Body::from(render_body(&command).expect("encoding body error")),
-            )
-                .into_response();
-        }
-    }
 
     let (parts, body) = req.into_parts();
     let response_body = handler::parse_body(&parts.headers, body)
@@ -62,6 +52,18 @@ pub async fn handle_http(
         }),
     );
 
+    if !command.body.is_empty() {
+        if command.stream.is_none() {
+            return (
+                status,
+                response_headers,
+                Body::from(render_body(&command).expect("encoding body error")),
+            )
+                .into_response();
+        }
+    }
+
+    // 流式处理
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
         let body: Vec<serde_json::Value> = handler::get_body_chunks(&command.body, &data);
