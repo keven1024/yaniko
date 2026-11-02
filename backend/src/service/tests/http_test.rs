@@ -1,4 +1,4 @@
-use crate::utils::command::parse_http_command;
+use crate::service::parse_http_command;
 
 #[tokio::test]
 async fn happy_path() {
