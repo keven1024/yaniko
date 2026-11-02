@@ -1,6 +1,9 @@
-use crate::handler;
 use crate::middleware::IPInfo;
-use crate::utils::{self, HttpCommand};
+use crate::utils;
+use crate::{
+    handler,
+    service::{self, HttpCommand},
+};
 use async_stream::stream;
 use axum::Extension;
 use axum::body::{Body, Bytes};
@@ -29,7 +32,7 @@ pub async fn handle_http(
 ) -> impl IntoResponse {
     let started_at = Instant::now();
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
-    let mut command = utils::parse_http_command(path.as_ref()).await.unwrap();
+    let mut command = service::parse_http_command(path.as_ref()).await.unwrap();
 
     if !command.delay.is_empty() {
         let delay = handler::calc_delay(&command.body, &command.delay, 0);
