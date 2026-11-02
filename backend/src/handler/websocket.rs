@@ -1,25 +1,20 @@
 use axum::Extension;
-use axum::http::request::Parts;
 use axum::{
     extract::{
-        ConnectInfo, Request,
+        Request,
         ws::{Message, WebSocketUpgrade},
     },
     response::Response,
 };
 use humansize::{BINARY, format_size};
 use json_patch::merge;
-use serde_json::Value::Object;
 use serde_json::{Value, json};
 use std::time::Duration;
-use tokio::{
-    net::unix::SocketAddr,
-    time::{Instant, sleep},
-};
+use tokio::time::{Instant, sleep};
 
 use crate::config::get_config;
 use crate::middleware::IPInfo;
-use crate::utils::WsCommand;
+use crate::service::{WsCommand, parse_ws_command};
 use crate::{handler, utils};
 
 pub async fn handle_websocket(
@@ -43,7 +38,7 @@ pub async fn handle_websocket(
                         if t != "text" {
                             continue;
                         }
-                        if let Ok(cmd) = utils::parse_ws_command(v).await {
+                        if let Ok(cmd) = parse_ws_command(v).await {
                             println!("{:#?}{}", cmd, v);
                             cmd
                         } else {
