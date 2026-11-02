@@ -43,6 +43,13 @@ pub async fn handle_http(
         }),
     );
 
+    // 执行脚本
+    if !command.script.is_empty() {
+        command = service::execute_script_http_command(command, data.clone())
+            .await
+            .unwrap();
+    }
+
     if !command.delay.is_empty() {
         let delay = service::calc_delay(&command.body, &command.delay, 0);
         sleep(Duration::from_secs_f64(delay)).await;
