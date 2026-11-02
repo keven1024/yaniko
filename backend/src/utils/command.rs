@@ -1,12 +1,15 @@
 use crate::utils;
 use axum::http::header::CONTENT_ENCODING;
 use serde::Deserialize;
-use std::{collections::HashMap, error::Error};
+use std::{collections::HashMap, error::Error, future::Future};
 
-fn parse_command<T, F>(path: &str, callback: F) -> Result<T, Box<dyn Error>>
+type CommandError = Box<dyn Error + Send + Sync>;
+
+async fn parse_command<T, F, Fut>(path: &str, callback: F) -> Result<T, CommandError>
 where
     T: Default,
-    F: Fn(T, &str, Vec<&str>) -> Result<T, Box<dyn Error>>,
+    F: Fn(T, String, Vec<String>) -> Fut,
+    Fut: Future<Output = Result<T, CommandError>> + Send,
 {
     let mut result: T = T::default();
 
@@ -14,25 +17,25 @@ where
         let mut parts = utils::split_unescaped(chunk, ':');
         let cmd = parts.next().ok_or("failed to get command value")?; // split always returns at least one element
         let args: Vec<String> = parts.map(utils::clean_unescape).collect::<Result<_, _>>()?;
-        result = callback(result, cmd, args.iter().map(String::as_str).collect())?
+        result = callback(result, cmd.to_owned(), args).await?
     }
     Ok(result)
 }
 
-fn parse_body_cmd(args: Vec<&str>) -> Result<Vec<String>, Box<dyn Error>> {
+fn parse_body_cmd(args: Vec<String>) -> Result<Vec<String>, CommandError> {
     if args.is_empty() {
         return Err("missing body value".into());
     }
-    Ok(args.into_iter().map(str::to_owned).collect())
+    Ok(args)
 }
 
-fn parse_delay_cmd(args: Vec<&str>) -> Result<Vec<f64>, Box<dyn Error>> {
+fn parse_delay_cmd(args: Vec<String>) -> Result<Vec<f64>, CommandError> {
     if args.is_empty() {
         return Err("missing delay value".into());
     }
     Ok(args
         .into_iter()
-        .map(|value| -> Result<f64, Box<dyn Error>> {
+        .map(|value| -> Result<f64, CommandError> {
             let mut delay = value.parse::<f64>()?;
 
             if !delay.is_finite() || delay < 0.0 {
@@ -42,7 +45,7 @@ fn parse_delay_cmd(args: Vec<&str>) -> Result<Vec<f64>, Box<dyn Error>> {
 
             Ok(delay)
         })
-        .collect::<Result<Vec<f64>, Box<dyn Error>>>()?)
+        .collect::<Result<Vec<f64>, CommandError>>()?)
 }
 #[derive(Deserialize, Debug)]
 #[serde(default)]
@@ -69,14 +72,14 @@ impl Default for HttpCommand {
         }
     }
 }
-pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
-    parse_command::<HttpCommand, _>(
+pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError> {
+    parse_command::<HttpCommand, _, _>(
         path,
-        |mut result: HttpCommand, cmd: &str, args: Vec<&str>| {
-            match cmd {
+        |mut result: HttpCommand, cmd: String, args: Vec<String>| async move {
+            match cmd.as_str() {
                 "b" | "body" => result.body = parse_body_cmd(args)?,
                 "c" | "code" => {
-                    if let Some(&code) = args.first() {
+                    if let Some(code) = args.first() {
                         let status = code.parse::<u16>()?;
 
                         if !(200..=599).contains(&status) {
@@ -87,25 +90,27 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
                 }
                 "d" | "delay" => result.delay = parse_delay_cmd(args)?,
                 "e" | "encoding" => {
-                    let mut value: &str = *args.first().ok_or("missing encoding value")?;
-                    vec!["gzip", "deflate", "br", "zstd", "identity", "none"]
-                        .contains(&value)
-                        .ok_or("invalid encoding value")?;
+                    let mut value = args.into_iter().next().ok_or("missing encoding value")?;
+                    if !["gzip", "deflate", "br", "zstd", "identity", "none"]
+                        .contains(&value.as_str())
+                    {
+                        return Err("invalid encoding value".into());
+                    }
                     if value == "none" {
-                        value = "identity";
+                        value = "identity".to_owned();
                     }
                     result
                         .headers
-                        .insert(CONTENT_ENCODING.to_string(), value.to_owned());
-                    result.encoding = value.to_owned()
+                        .insert(CONTENT_ENCODING.to_string(), value.clone());
+                    result.encoding = value
                 }
                 "h" | "header" => {
-                    let k = *args.first().ok_or("missing header key")?;
-                    let v = *args.get(1).ok_or("missing header value")?;
+                    let k = args.first().ok_or("missing header key")?;
+                    let v = args.get(1).ok_or("missing header value")?;
                     if k.is_empty() || v.is_empty() {
                         return Err("header key and value cannot be empty".into());
                     }
-                    result.headers.insert(k.to_string(), v.to_string());
+                    result.headers.insert(k.clone(), v.clone());
                 }
                 "sse" => {
                     result.stream = Some("sse".to_string());
@@ -115,7 +120,7 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
                 }
                 "s" | "script" => {
                     let id = args.first().ok_or("missing script id")?;
-                    let script = crate::models::script::service::get(&id).await?;
+                    let script = crate::models::script::service::get(id).await?;
                     result.script = script.source
                 }
                 _ => {}
@@ -123,6 +128,7 @@ pub fn parse_http_command(path: &str) -> Result<HttpCommand, Box<dyn Error>> {
             Ok(result)
         },
     )
+    .await
 }
 
 #[derive(Deserialize, Debug)]
@@ -141,13 +147,17 @@ impl Default for WsCommand {
     }
 }
 
-pub fn parse_ws_command(path: &str) -> Result<WsCommand, Box<dyn Error>> {
-    parse_command::<WsCommand, _>(path, |mut result: WsCommand, cmd: &str, args: Vec<&str>| {
-        match cmd {
-            "b" | "body" => result.body = parse_body_cmd(args)?,
-            "d" | "delay" => result.delay = parse_delay_cmd(args)?,
-            _ => {}
-        };
-        Ok(result)
-    })
+pub async fn parse_ws_command(path: &str) -> Result<WsCommand, CommandError> {
+    parse_command::<WsCommand, _, _>(
+        path,
+        |mut result: WsCommand, cmd: String, args: Vec<String>| async move {
+            match cmd.as_str() {
+                "b" | "body" => result.body = parse_body_cmd(args)?,
+                "d" | "delay" => result.delay = parse_delay_cmd(args)?,
+                _ => {}
+            };
+            Ok(result)
+        },
+    )
+    .await
 }

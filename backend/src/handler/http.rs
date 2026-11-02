@@ -29,7 +29,7 @@ pub async fn handle_http(
 ) -> impl IntoResponse {
     let started_at = Instant::now();
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
-    let command = utils::parse_http_command(path.as_ref()).unwrap();
+    let mut command = utils::parse_http_command(path.as_ref()).await.unwrap();
 
     if !command.delay.is_empty() {
         let delay = handler::calc_delay(&command.body, &command.delay, 0);
