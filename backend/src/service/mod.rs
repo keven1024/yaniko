@@ -1,6 +1,7 @@
 pub mod echo;
 pub mod http;
 pub mod parse;
+pub mod script;
 pub mod websocket;
 
 pub use echo::*;

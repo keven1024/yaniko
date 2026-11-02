@@ -31,20 +31,11 @@ pub async fn handle_http(
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
     let mut command = service::parse_http_command(path.as_ref()).await.unwrap();
 
-    if !command.delay.is_empty() {
-        let delay = service::calc_delay(&command.body, &command.delay, 0);
-        sleep(Duration::from_secs_f64(delay)).await;
-    }
-
-    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
-    let mut response_headers = HeaderMap::try_from(&command.headers).expect("parse header error");
-    let mut data: serde_json::Value;
-
     let (parts, body) = req.into_parts();
     let response_body = service::parse_body(&parts.headers, body)
         .await
         .expect("parse body error");
-    data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+    let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
     merge(
         &mut data,
         &json!({
@@ -52,6 +43,13 @@ pub async fn handle_http(
         }),
     );
 
+    if !command.delay.is_empty() {
+        let delay = service::calc_delay(&command.body, &command.delay, 0);
+        sleep(Duration::from_secs_f64(delay)).await;
+    }
+    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
+    let mut response_headers: HeaderMap =
+        HeaderMap::try_from(&command.headers).expect("parse header error");
     if !command.body.is_empty() {
         if command.stream.is_none() {
             return (

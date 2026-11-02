@@ -1,7 +1,10 @@
 use crate::utils::{self, CommandError};
 use axum::http::header::CONTENT_ENCODING;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::error::Error;
+
+use super::script::execute_script;
 
 #[derive(Deserialize, Debug)]
 #[serde(default)]
@@ -29,6 +32,18 @@ impl Default for HttpCommand {
     }
 }
 
+pub fn parse_encoding(value: &str) -> Result<String, CommandError> {
+    if !["gzip", "deflate", "br", "zstd", "identity", "none"].contains(&value) {
+        return Err("invalid encoding value".into());
+    }
+
+    Ok(if value == "none" {
+        "identity".to_owned()
+    } else {
+        value.to_owned()
+    })
+}
+
 pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError> {
     utils::parse_command::<HttpCommand, _, _>(
         path,
@@ -47,15 +62,8 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                 }
                 "d" | "delay" => result.delay = utils::parse_delay_cmd(args)?,
                 "e" | "encoding" => {
-                    let mut value = args.into_iter().next().ok_or("missing encoding value")?;
-                    if !["gzip", "deflate", "br", "zstd", "identity", "none"]
-                        .contains(&value.as_str())
-                    {
-                        return Err("invalid encoding value".into());
-                    }
-                    if value == "none" {
-                        value = "identity".to_owned();
-                    }
+                    let value = args.into_iter().next().ok_or("missing encoding value")?;
+                    let value = parse_encoding(&value)?;
                     result
                         .headers
                         .insert(CONTENT_ENCODING.to_string(), value.clone());
@@ -86,4 +94,41 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
         },
     )
     .await
+}
+
+pub async fn execute_script_http_command<P>(
+    mut command: HttpCommand,
+    props: P,
+) -> Result<HttpCommand, Box<dyn Error + Send + Sync>>
+where
+    P: Serialize + Send + 'static,
+{
+    if command.script.is_empty() {
+        return Ok(command);
+    }
+    let result: HttpCommand = execute_script(command.script.clone(), props).await?;
+
+    if !result.body.is_empty() {
+        command.body = result.body;
+    }
+
+    if !result.delay.is_empty() {
+        command.delay = result.delay;
+    }
+
+    if (200..=599).contains(&result.status) {
+        command.status = result.status;
+    }
+
+    if !result.headers.is_empty() {
+        command.headers = result.headers;
+    }
+
+    let encoding = parse_encoding(&result.encoding)?;
+    command
+        .headers
+        .insert(CONTENT_ENCODING.to_string(), encoding.clone());
+    command.encoding = encoding;
+
+    Ok(command)
 }
