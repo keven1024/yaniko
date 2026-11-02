@@ -1,9 +1,6 @@
 use crate::middleware::IPInfo;
+use crate::service::{self, HttpCommand};
 use crate::utils;
-use crate::{
-    handler,
-    service::{self, HttpCommand},
-};
 use async_stream::stream;
 use axum::Extension;
 use axum::body::{Body, Bytes};
@@ -35,7 +32,7 @@ pub async fn handle_http(
     let mut command = service::parse_http_command(path.as_ref()).await.unwrap();
 
     if !command.delay.is_empty() {
-        let delay = handler::calc_delay(&command.body, &command.delay, 0);
+        let delay = service::calc_delay(&command.body, &command.delay, 0);
         sleep(Duration::from_secs_f64(delay)).await;
     }
 
@@ -44,10 +41,10 @@ pub async fn handle_http(
     let mut data: serde_json::Value;
 
     let (parts, body) = req.into_parts();
-    let response_body = handler::parse_body(&parts.headers, body)
+    let response_body = service::parse_body(&parts.headers, body)
         .await
         .expect("parse body error");
-    data = handler::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+    data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
     merge(
         &mut data,
         &json!({
@@ -69,14 +66,14 @@ pub async fn handle_http(
     // 流式处理
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
-        let body: Vec<serde_json::Value> = handler::get_body_chunks(&command.body, &data);
+        let body: Vec<serde_json::Value> = service::get_body_chunks(&command.body, &data);
         match command.stream.as_deref() {
             Some("sse") => {
                 response_headers.remove(CONTENT_ENCODING);
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = handler::calc_delay(&command.body,&command.delay,index);
+                             let delay = service::calc_delay(&command.body,&command.delay,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
                         match chunk{
@@ -104,7 +101,7 @@ pub async fn handle_http(
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = handler::calc_delay(&command.body,&command.delay,index);
+                             let delay = service::calc_delay(&command.body,&command.delay,index);
                              sleep(Duration::from_secs_f64(delay)).await;
                         }
                         yield Ok::<Bytes, Infallible>(Bytes::from(utils::get_compress_json(&command.encoding, chunk).expect("encoding body error")));

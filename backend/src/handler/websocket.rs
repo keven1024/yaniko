@@ -15,7 +15,7 @@ use tokio::time::{Instant, sleep};
 use crate::config::get_config;
 use crate::middleware::IPInfo;
 use crate::service::{WsCommand, parse_ws_command};
-use crate::{handler, utils};
+use crate::{service, utils};
 
 pub async fn handle_websocket(
     ws: WebSocketUpgrade,
@@ -27,7 +27,7 @@ pub async fn handle_websocket(
     ws.max_message_size(cfg.max_body_size)
         .on_upgrade(move |mut socket| async move {
             let (parts, _) = req.into_parts();
-            let mut data = handler::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+            let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
             let _ = socket.send(Message::Text(data.to_string().into())).await;
 
             while let Some(Ok(message)) = socket.recv().await {
@@ -58,10 +58,10 @@ pub async fn handle_websocket(
                 };
 
                 if !command.delay.is_empty() {
-                    let delay = handler::calc_delay(&command.body, &command.delay, 0);
+                    let delay = service::calc_delay(&command.body, &command.delay, 0);
                     sleep(Duration::from_secs_f64(delay)).await;
                 }
-                data = handler::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+                data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
                 merge(
                     &mut data,
                     &json!({
@@ -72,11 +72,11 @@ pub async fn handle_websocket(
                     let _ = socket.send(Message::Text(data.to_string().into())).await;
                 } else {
                     let body: Vec<serde_json::Value> =
-                        handler::get_body_chunks(&command.body, &data);
+                        service::get_body_chunks(&command.body, &data);
                     println!("ceshi{:?}", body);
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                            let delay = handler::calc_delay(&command.body, &command.delay, index);
+                            let delay = service::calc_delay(&command.body, &command.delay, index);
                             sleep(Duration::from_secs_f64(delay)).await;
                         }
                         let _ = socket.send(Message::Text(chunk.to_string().into())).await;

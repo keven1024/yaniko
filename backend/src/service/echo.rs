@@ -3,7 +3,9 @@ use std::time::Duration;
 use axum::http::request::Parts;
 use serde_json::{Value, json};
 
-use crate::{config::get_config, handler, utils};
+use crate::{config::get_config, utils};
+
+use super::parse::{parse_headers, parse_params};
 
 pub fn get_echo_data(parts: &Parts, ip: &str, duration: Duration) -> Value {
     let cfg = get_config();
@@ -23,8 +25,8 @@ pub fn get_echo_data(parts: &Parts, ip: &str, duration: Duration) -> Value {
                 .unwrap_or("")
         ),
         "path": uri.path().to_string(),
-        "params": handler::parse_params(uri.query().unwrap_or_default()),
-        "headers": handler::parse_headers(&headers),
+        "params": parse_params(uri.query().unwrap_or_default()),
+        "headers": parse_headers(&headers),
         "ip": utils::get_ip_info(ip).unwrap_or(serde_json::Value::Null),
         "duration": utils::format_duration(duration)
     })
