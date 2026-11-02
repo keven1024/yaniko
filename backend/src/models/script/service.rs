@@ -12,7 +12,7 @@ pub fn get_script_id() -> String {
 }
 
 /// 根据脚本 ID 获取脚本。
-pub async fn get(id: &str) -> Result<Entity, Box<dyn Error>> {
+pub async fn get(id: &str) -> Result<Entity, Box<dyn Error + Send + Sync>> {
     let mut connection = get_redis()?;
     let Some(value) = connection
         .get::<_, Option<String>>(format!("{}:{}", MODEL_NAME, id))
