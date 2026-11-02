@@ -1,7 +1,7 @@
 use crate::utils::{self, CommandError};
 use axum::http::header::CONTENT_ENCODING;
 use serde::Deserialize;
-use std::{collections::HashMap, error::Error};
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug)]
 #[serde(default)]
