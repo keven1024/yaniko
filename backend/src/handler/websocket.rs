@@ -43,7 +43,7 @@ pub async fn handle_websocket(
                         if t != "text" {
                             continue;
                         }
-                        if let Ok(cmd) = utils::parse_ws_command(v) {
+                        if let Ok(cmd) = utils::parse_ws_command(v).await {
                             println!("{:#?}{}", cmd, v);
                             cmd
                         } else {
