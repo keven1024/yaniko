@@ -4,8 +4,9 @@ import { cn } from "cn";
 import { Field, FieldDescription, FieldError as FieldErrorMessage } from "@/components/ui/field";
 import { FormLabel } from "./label";
 
+type label = ReactNode | ComponentType<{ rules?: RegisterOptions }>
 type LabelProps = {
-  label?: ReactNode;
+  label?: label;
   description?: ReactNode;
   rules?: RegisterOptions;
   error?: FieldError;
@@ -15,11 +16,18 @@ type LabelProps = {
 
 export type WithLabelProps<P> = P & LabelProps;
 
+function renderLabel(Label: label, rules?: RegisterOptions) {
+  if (typeof Label === "function") {
+    return <Label rules={rules} />;
+  }
+  return <FormLabel label={Label} rules={rules} />;
+}
+
 function withLabel<P extends object>(Component: ComponentType<P>) {
   return function LabeledComponent({ label, rules, description, error, invalid, fieldClassName, ...props }: WithLabelProps<P>) {
     return (
       <Field data-invalid={invalid || undefined} className={cn("min-w-0", fieldClassName)}>
-        <FormLabel label={label} rules={rules} />
+        {renderLabel(label, rules)}
         <Component {...({ ...props, invalid } as P)} />
         {description && <FieldDescription>{description}</FieldDescription>}
         <FieldErrorMessage errors={error ? [error] : []} />
