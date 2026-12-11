@@ -5,7 +5,7 @@ import HookForm from "@/components/field/hook-form";
 import FormButton from "@/components/field/form-button";
 import { InputField, type InputFieldProps } from "@/components/field/input-field";
 import { type SelectFieldOption } from "@/components/field/select-field";
-import { type MonacoFieldProps } from "@/components/field/monaco-field";
+import { type MonacoWithSelectFieldProps } from "@/components/field/monaco-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { parseCommand, splitUnescaped } from "@/utils/command";
 import showDialog from "@/utils/show-dialog";
@@ -13,13 +13,13 @@ import showDialog from "@/utils/show-dialog";
 type CommandFormField = {
   com: ComponentType<any>;
   key: string;
-  label?: ReactNode;
+  label?: InputFieldProps["label"];
   placeholder?: string;
   description?: ReactNode;
   rules?: InputFieldProps["rules"];
   className?: string;
-  options?: SelectFieldOption[] | MonacoFieldProps["options"];
-  height?: MonacoFieldProps["height"];
+  options?: SelectFieldOption[] | MonacoWithSelectFieldProps["options"];
+  height?: MonacoWithSelectFieldProps["height"];
 };
 
 type CommandFormValues = Record<string, any>;

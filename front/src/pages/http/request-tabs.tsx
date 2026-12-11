@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useLatest } from "react-use";
 import { CommandView, type CommandOptions } from "@/components/command-view";
-import { InputField, KeyValueField, MonacoField, SelectField } from "@/components/field";
+import { InputField, KeyValueField, MonacoField, MonacoWithSelectField, SelectField } from "@/components/field";
 import type { KeyValueItem } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
@@ -65,7 +65,7 @@ const cmdOptions: CommandOptions[] = [
   {
     label: "body",
     prefix: ["b", "body"],
-    Fields: [{ com: MonacoField, key: "value", label: "Body", options: ["json", "javascript", "html", "css", "plaintext"], height: "260px" }],
+    Fields: [{ com: MonacoWithSelectField, key: "value", label: "Body", options: ["json", "javascript", "html", "css", "plaintext"], height: "260px" }],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
     desc: "Set the response body, for example b:{\"ok\":true}.",

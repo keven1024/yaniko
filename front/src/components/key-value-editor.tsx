@@ -46,7 +46,7 @@ function parseRows(raw: string): KeyValueItem[] {
   if (!raw) return [];
 
   return raw.split(/\r?\n/).map((line) => {
-    const [,activeVal,contentVal] = line.match(/^(\s*\/\/)?(.*)$/) || [];
+    const [, activeVal, contentVal] = line.match(/^(\s*\/\/)?(.*)$/) || [];
     const active = !activeVal
     const content = active ? line : contentVal;
     const separatorIndex = content.indexOf(":");
@@ -122,7 +122,7 @@ export function KeyValueEditor({
 
         <TabsContent value="raw" className="pt-2">
           <MonacoControl
-          language="javascript"
+            language="javascript"
             value={serializeRows(state)}
             onChange={(value) => handleChange(parseRows(value))}
           />
