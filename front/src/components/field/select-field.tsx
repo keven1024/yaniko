@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { cn } from "cn";
 import type { FieldError, RegisterOptions } from "react-hook-form";
 import {
   Select,
@@ -34,6 +35,7 @@ type SelectControlProps<T extends string = string> = {
   options: SelectFieldOption<T>[];
   children?: (props: SelectRenderProps<T>) => ReactNode;
   className?: string;
+  triggerClassName?: string;
   disabled?: boolean;
   required?: boolean;
   rules?: RegisterOptions;
@@ -55,6 +57,7 @@ function SelectControl(props: SelectControlProps) {
     label,
     rules,
     className,
+    triggerClassName,
     description,
     error,
     invalid,
@@ -79,7 +82,7 @@ function SelectControl(props: SelectControlProps) {
           {...rest}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          className="h-9 w-full rounded-xl"
+          className={cn("h-9 w-full rounded-xl", triggerClassName)}
         >
           {renderValue({ value, placeholder, options })}
         </SelectTrigger>

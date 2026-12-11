@@ -112,7 +112,7 @@ export function KeyValueEditor({
             type="button"
             variant="outline"
             size="sm"
-            className="mt-3"
+            className="mt-2 rounded-lg"
             onClick={() => handleChange([...state, {}])}
           >
             <Plus />
@@ -150,44 +150,47 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
   }
   return <Table>
     <TableHeader>
-      <TableRow>
-        <TableHead className="w-7" />
-        <TableHead>Key</TableHead>
-        <TableHead>Value</TableHead>
-        <TableHead className="w-10 text-right">Action</TableHead>
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="h-8 w-7" />
+        <TableHead className="h-8 text-xs text-muted-foreground">Key</TableHead>
+        <TableHead className="h-8 text-xs text-muted-foreground">Value</TableHead>
+        <TableHead className="h-8 w-9" />
       </TableRow>
     </TableHeader>
     <TableBody>
       {value.map((row, index) => (
         <TableRow key={index}>
-          <TableCell>
+          <TableCell className="py-1">
             <Checkbox
               checked={row.active !== false}
               onCheckedChange={(checked) => updateRow(index, "active", checked === true)}
               aria-label={`Select row ${index + 1}`}
             />
           </TableCell>
-          <TableCell>
+          <TableCell className="py-1">
             <Input
               value={row.key ?? ""}
               onChange={(event) => updateRow(index, "key", event.target.value)}
               placeholder="Key"
               aria-label={`Key ${index + 1}`}
+              className="h-8 rounded-md font-mono text-xs"
             />
           </TableCell>
-          <TableCell>
+          <TableCell className="py-1">
             <Input
               value={row.value ?? ""}
               onChange={(event) => updateRow(index, "value", event.target.value)}
               placeholder="Value"
               aria-label={`Value ${index + 1}`}
+              className="h-8 rounded-md font-mono text-xs"
             />
           </TableCell>
-          <TableCell className="text-right">
+          <TableCell className="py-1 text-right">
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="icon-sm"
+              className="rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               onClick={() => onChange(value.filter((_, rowIndex) => rowIndex !== index))}
               aria-label={`Delete row ${index + 1}`}
               title="Delete"
