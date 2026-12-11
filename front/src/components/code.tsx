@@ -1,24 +1,39 @@
-import { useAsync } from "react-use";
-import { codeToHtml, type BundledLanguage } from "shiki";
+import { useHighlightedCode } from "@/hooks/use-highlighted-code";
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockLine,
+  CodeBlockTitle,
+} from "@/components/ui/code-block";
 
 type CodeProps = {
   value: string;
-  lang: BundledLanguage;
+  language: string;
+  title?: string;
 };
 
-export default function Code({ value, lang }: CodeProps) {
-  const { value: html } = useAsync(
-    () => codeToHtml(value, { lang, themes: { 
-    light: 'min-light',
-    dark: 'nord',
-  } }),
-    [lang, value],
-  );
+export default function Code({ value, language, title = "Code" }: CodeProps) {
+  const lines = useHighlightedCode(value, language);
 
   return (
-    <div
-      className=" overflow-auto [&_pre]:rounded-xl bg-muted/60 [&_pre]:p-3 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:font-mono [&_pre]:text-xs [&_pre]:leading-5"
-      dangerouslySetInnerHTML={{ __html: html ?? '' }}
-    />
+    <CodeBlock size="sm">
+      <CodeBlockHeader>
+        <CodeBlockTitle>
+          {title}
+          {language !== "text" && (
+            <span className="ms-2 font-mono text-xs font-normal uppercase text-muted-foreground">{language}</span>
+          )}
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton value={value} />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent wrap lineNumbers className="max-h-80">
+        {lines.map((line, index) => <CodeBlockLine key={index}>{line}</CodeBlockLine>)}
+      </CodeBlockContent>
+    </CodeBlock>
   );
 }

@@ -7,7 +7,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@/components/ui/code-block";
 
 export type HttpResponse = {
   response: globalThis.Response;
@@ -19,6 +18,10 @@ export type HttpResponse = {
 type ResponseProps = {
   data: HttpResponse[];
 };
+
+function detectLanguage(body: string) {
+  return body.trimStart().startsWith("{") ? "json" : "text";
+}
 
 function formatJson(value: string) {
   try {
@@ -99,17 +102,7 @@ export default function Response({ data }: ResponseProps) {
                         )) : <span className="text-muted-foreground">No response headers</span>}
                       </div>
                     </div>
-                    <CodeBlock size="sm">
-                      <CodeBlockHeader>
-                        <CodeBlockTitle>
-                          Body
-                        </CodeBlockTitle>
-                        <CodeBlockActions>
-                          <CodeBlockCopyButton value={item.body} />
-                        </CodeBlockActions>
-                      </CodeBlockHeader>
-                      <CodeBlockContent lineNumbers>{item.body}</CodeBlockContent>
-                    </CodeBlock>
+                    <Code value={formatJson(item.body)} language={detectLanguage(item.body)} title="Body" />
                   </div>
                 </AccordionContent>
               </AccordionItem>
