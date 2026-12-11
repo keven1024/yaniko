@@ -31,7 +31,9 @@ static CONFIG: LazyLock<ArcSwap<APPConfig>> =
     LazyLock::new(|| ArcSwap::from_pointee(load_config()));
 
 pub fn load_config() -> APPConfig {
-    dotenv().expect("load .env error");
+    if let Err(err) = dotenv() {
+        println!("load .env err:{err}");
+    }
     let cfg = Config::builder()
         // config.toml / config.yaml 等
         .set_default("host", "127.0.0.1")
