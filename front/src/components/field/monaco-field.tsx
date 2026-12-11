@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
-import Editor, { type EditorProps } from "@monaco-editor/react";
+import type { EditorProps } from "@monaco-editor/react";
 import type { FieldError, RegisterOptions } from "react-hook-form";
 import { Field, FieldDescription, FieldError as FieldErrorMessage } from "@/components/ui/field";
+import Monaco from "@/components/monaco";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormLabel } from "./label";
 import withHookForm, { type WithHookFormProps } from "./with-hook-form";
@@ -50,26 +51,8 @@ export function MonacoControl({
           </Select>
         )}
       </div>
-      <div
-        data-invalid={invalid || undefined}
-        className={`overflow-hidden rounded-xl border bg-background ${invalid ? "border-destructive" : "border-input"} ${className ?? ""}`}
-      >
-        <Editor
-          {...props}
-          language={language}
-          value={value ?? ""}
-          height={height}
-          onChange={(nextValue) => onChange?.(nextValue ?? "")}
-          options={{
-            automaticLayout: true,
-            fontSize: 12,
-            minimap: { enabled: false },
-            padding: { top: 12, bottom: 12 },
-            scrollBeyondLastLine: false,
-            wordWrap: "on",
-            ...editorOptions,
-          }}
-        />
+      <div data-invalid={invalid || undefined}>
+        <Monaco {...props} value={value} onChange={onChange} language={language} height={height} className={`${invalid ? "border-destructive" : "border-input"} ${className ?? ""}`} options={editorOptions} />
       </div>
       {description && <FieldDescription>{description}</FieldDescription>}
       <FieldErrorMessage errors={error ? [error] : []} />
