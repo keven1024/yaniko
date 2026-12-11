@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from "react";
 import { cn } from "cn";
-import type { FieldError, RegisterOptions } from "react-hook-form";
 import {
   Select,
   SelectContent,
@@ -8,9 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Field, FieldDescription, FieldError as FieldErrorMessage } from "@/components/ui/field";
-import { FormLabel } from "./label";
 import withHookForm, { type WithHookFormProps } from "./with-hook-form";
+import withLabel, { type WithLabelProps } from "./with-label";
 
 export type SelectFieldOption<T extends string = string> = {
   label?: ReactNode;
@@ -29,8 +27,6 @@ type SelectControlProps<T extends string = string> = {
   onChange?: (value: T) => void;
   onBlur?: () => void;
   ref?: Ref<HTMLButtonElement>;
-  label?: ReactNode;
-  description?: ReactNode;
   placeholder?: string;
   options: SelectFieldOption<T>[];
   children?: (props: SelectRenderProps<T>) => ReactNode;
@@ -38,8 +34,6 @@ type SelectControlProps<T extends string = string> = {
   triggerClassName?: string;
   disabled?: boolean;
   required?: boolean;
-  rules?: RegisterOptions;
-  error?: FieldError;
   invalid?: boolean;
 };
 
@@ -54,12 +48,8 @@ function SelectControl(props: SelectControlProps) {
     children = defaultRender,
     placeholder,
     options,
-    label,
-    rules,
     className,
     triggerClassName,
-    description,
-    error,
     invalid,
     disabled,
     required,
@@ -68,8 +58,6 @@ function SelectControl(props: SelectControlProps) {
   const renderValue = children as (props: SelectRenderProps<string>) => ReactNode;
 
   return (
-    <Field data-invalid={invalid || undefined} className={className}>
-      <FormLabel label={label} rules={rules} />
       <Select
         name={rest.name}
         value={value}
@@ -94,11 +82,8 @@ function SelectControl(props: SelectControlProps) {
           ))}
         </SelectContent>
       </Select>
-      {description && <FieldDescription>{description}</FieldDescription>}
-      <FieldErrorMessage errors={error ? [error] : []} />
-    </Field>
   );
 }
 
-export type SelectFieldProps = WithHookFormProps<SelectControlProps>;
-export const SelectField = withHookForm<SelectControlProps>(SelectControl);
+export type SelectFieldProps = WithHookFormProps<WithLabelProps<SelectControlProps>>;
+export const SelectField = withHookForm<WithLabelProps<SelectControlProps>>(withLabel(SelectControl));

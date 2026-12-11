@@ -4,4 +4,5 @@ export { TextareaField, type TextareaFieldProps } from "./textarea-field";
 export { MonacoField, type MonacoFieldProps } from "./monaco-field";
 export { KeyValueField, type KeyValueFieldProps } from "./key-value-field";
 export { FormLabel } from "./label";
+export { default as withLabel, type WithLabelProps } from "./with-label";
 export { default as withHookForm } from "./with-hook-form";
