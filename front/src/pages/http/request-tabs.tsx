@@ -65,7 +65,7 @@ const cmdOptions: CommandOptions[] = [
   {
     label: "body",
     prefix: ["b", "body"],
-    Fields: [{ com: InputField, key: "value", label: "Body", placeholder: "{\"ok\":true}" }],
+    Fields: [{ com: MonacoField, key: "value", label: "Body", options: ["json", "javascript", "html", "css", "plaintext"], height: "260px" }],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
     desc: "Set the response body, for example b:{\"ok\":true}.",

@@ -1,23 +1,25 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import HookForm from "@/components/field/hook-form";
 import FormButton from "@/components/field/form-button";
 import { InputField, type InputFieldProps } from "@/components/field/input-field";
-import { SelectField, type SelectFieldOption } from "@/components/field/select-field";
+import { type SelectFieldOption } from "@/components/field/select-field";
+import { type MonacoFieldProps } from "@/components/field/monaco-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { parseCommand, splitUnescaped } from "@/utils/command";
 import showDialog from "@/utils/show-dialog";
 
 type CommandFormField = {
-  com: typeof InputField | typeof SelectField;
+  com: ComponentType<any>;
   key: string;
   label?: ReactNode;
   placeholder?: string;
   description?: ReactNode;
   rules?: InputFieldProps["rules"];
   className?: string;
-  options?: SelectFieldOption[];
+  options?: SelectFieldOption[] | MonacoFieldProps["options"];
+  height?: MonacoFieldProps["height"];
 };
 
 type CommandFormValues = Record<string, any>;
@@ -68,13 +70,7 @@ function CommandDialogForm({
               <TabsTrigger value="raw">Raw</TabsTrigger>
             </TabsList>
             <TabsContent value="form" className="space-y-4 pt-2">
-              {(Fields ?? []).map(({ com: Component, key, options, ...rest }) => (
-                Component === SelectField ? (
-                  <SelectField key={key} name={key} options={options ?? []} {...rest} />
-                ) : (
-                  <InputField key={key} name={key} {...rest} />
-                )
-              ))}
+              {(Fields ?? []).map(({ com: Com, key, ...rest }) => <Com key={key} name={key} {...rest} />)}
             </TabsContent>
             <TabsContent value="raw" className="pt-2">
               <InputField name="raw" autoFocus className="font-mono text-xs" />
