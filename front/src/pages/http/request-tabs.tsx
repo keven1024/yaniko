@@ -169,60 +169,65 @@ export default function RequestTabs() {
   const tabs = [
     {
       key: "command",
+      label: "Commands",
       com: (
-        <div>
-          <h2 className="text-sm font-semibold">Commands in URL</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Click an existing tag to edit its command.</p>
-          <CommandView
-            value={decodeUrl(pathname)}
-            options={cmdOptions}
-            onChange={(nextPath) => {
-              const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
-              nextUrl.pathname = encodeUrl(nextPath);
-              setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
-            }}
-          />
-        </div>
+        <CommandView
+          value={decodeUrl(pathname)}
+          options={cmdOptions}
+          onChange={(nextPath) => {
+            const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
+            nextUrl.pathname = encodeUrl(nextPath);
+            setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
+          }}
+        />
       ),
     },
     {
       key: "params",
+      label: "Params",
       com: (
         <KeyValueField
           name="params"
-          label="Query parameters"
           placeholder={'page: 1\nlimit: 20'}
-          description="Use one key:value pair per line."
         />
       ),
     },
     {
       key: "header",
+      label: "Headers",
       com: (
         <KeyValueField
           name="headers"
-          label="Request headers"
           placeholder={'Accept: application/json\nX-Request-Id: demo'}
-          description="Use one key:value pair per line."
         />
       ),
     },
     {
       key: "body",
-      com: <MonacoField name="requestBody" label="Request body" language="json" defaultLanguage="json" />,
+      label: "Body",
+      com: <MonacoField name="requestBody" language="json" defaultLanguage="json" height="260px" className="rounded-lg" />,
     },
   ];
 
   return (
-    <Tabs defaultValue="command" className="mt-6">
-      <TabsList className="grid w-full grid-cols-4">
-        {tabs.map(({ key }) => (
-          <TabsTrigger key={key} value={key}>{key}</TabsTrigger>
+    <Tabs defaultValue="command" className="gap-0">
+      <TabsList
+        variant="line"
+        className="h-10 w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 pt-1"
+      >
+        {tabs.map(({ key, label }) => (
+          <TabsTrigger
+            key={key}
+            value={key}
+            className="flex-none px-2.5 pb-2 pt-1 text-xs text-muted-foreground group-data-horizontal/tabs:after:bottom-0 dark:text-muted-foreground"
+          >
+            {label}
+          </TabsTrigger>
         ))}
       </TabsList>
 
       {tabs.map(({ key, com }) => (
-        <TabsContent key={key} value={key} className={key === "command" ? "mt-5 grid gap-4" : "mt-5"}>
+        <TabsContent key={key} value={key} className="p-4">
           {com}
         </TabsContent>
       ))}
