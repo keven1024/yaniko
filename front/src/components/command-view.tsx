@@ -149,11 +149,11 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
         {parsedCommands.length > 0 ? parsedCommands.map((command) => {
           const commandValue = [command.command, ...command.args].join(":");
           return (
-            <span key={`${commandValue}-${command.index}`} className="inline-flex max-w-full items-center rounded-md border border-border bg-muted font-mono text-[11px] text-foreground">
+            <span key={`${commandValue}-${command.index}`} className="inline-flex max-w-full items-center rounded-md border border-border bg-muted font-mono text-xs text-foreground">
               <button
                 type="button"
                 onClick={() => showCommandEditor(command)}
-                className="max-w-md truncate rounded-l-md py-1 pl-2 pr-1 transition-colors hover:bg-primary/10"
+                className="max-w-md truncate rounded-l-md py-0.5 pl-2 pr-1 transition-colors hover:bg-primary/10"
                 title="Edit command"
               >
                 <span className="truncate">{commandValue}</span>
@@ -170,11 +170,11 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
             </span>
           );
         }) : (
-          <span className="text-[11px] text-muted-foreground">No commands in the URL.</span>
+          <span className="text-xs text-muted-foreground">No commands in the URL.</span>
         )}
       </div>
       <div className="mt-3 space-y-1.5">
-        <p className="text-[11px] text-muted-foreground">Insert command</p>
+        <p className="text-xs text-muted-foreground">Insert command</p>
         <div className="flex flex-wrap gap-1.5">
           {options.map((option) => (
             <button
@@ -186,7 +186,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
                 args: [],
                 index: null,
               })}
-              className="inline-flex items-center rounded-md border border-dashed border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary hover:bg-primary/10 hover:text-foreground"
+              className="inline-flex items-center rounded-md border border-dashed border-border px-2 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:bg-primary/10 hover:text-foreground"
             >
               + {option.label}
             </button>

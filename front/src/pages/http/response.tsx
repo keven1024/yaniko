@@ -50,7 +50,7 @@ export default function Response({ data }: ResponseProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4">
-        <span className="text-xs font-medium">Response</span>
+        <span className="text-sm font-medium">Response</span>
         {latest ? (
           <span className="flex items-center gap-1.5 font-mono text-xs">
             <span className={`font-medium ${statusTone(latest.response.status)}`}>{latest.response.status}</span>
@@ -62,7 +62,7 @@ export default function Response({ data }: ResponseProps) {
           <span className="text-xs text-muted-foreground">No requests yet</span>
         )}
         {data.length > 0 && (
-          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{data.length} run{data.length > 1 ? "s" : ""}</span>
+          <span className="ml-auto font-mono text-xs text-muted-foreground">{data.length} run{data.length > 1 ? "s" : ""}</span>
         )}
       </div>
 
@@ -75,23 +75,23 @@ export default function Response({ data }: ResponseProps) {
                 value={String(index)}
                 className="border-b last:border-b-0 data-open:bg-transparent"
               >
-                <AccordionTrigger className="items-center gap-3 px-4 py-2.5 hover:no-underline [&_[data-slot=accordion-trigger-icon]]:size-3.5">
+                <AccordionTrigger className="items-center gap-3 px-4 py-2 hover:no-underline [&_[data-slot=accordion-trigger-icon]]:size-3.5">
                   <span className="flex min-w-0 flex-1 items-center gap-3">
                     <span className={`shrink-0 font-mono text-xs font-medium ${statusTone(item.response.status)}`}>
                       {item.response.status}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{item.response.statusText || "OK"}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{formatDuration(item.duration)}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground/70">{item.time}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{formatDuration(item.duration)}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground/70">{item.time}</span>
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="px-4">
                   <div className="space-y-3 pb-1">
                     <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-                      <span className="text-[11px] leading-5 text-muted-foreground">URL</span>
-                      <span className="break-all font-mono text-[11px] leading-5">{item.response.url}</span>
-                      <span className="text-[11px] leading-5 text-muted-foreground">Headers</span>
-                      <div className="space-y-0.5 font-mono text-[11px] leading-5">
+                      <span className="text-xs leading-5 text-muted-foreground">URL</span>
+                      <span className="break-all font-mono text-xs leading-5">{item.response.url}</span>
+                      <span className="text-xs leading-5 text-muted-foreground">Headers</span>
+                      <div className="space-y-0.5 font-mono text-xs leading-5">
                         {[...item.response.headers].length > 0 ? [...item.response.headers].map(([name, headerValue]) => (
                           <div key={name} className="break-all">
                             <span className="text-muted-foreground">{name}:</span> {headerValue}
@@ -99,7 +99,7 @@ export default function Response({ data }: ResponseProps) {
                         )) : <span className="text-muted-foreground">No response headers</span>}
                       </div>
                     </div>
-                    <CodeBlock>
+                    <CodeBlock size="sm">
                       <CodeBlockHeader>
                         <CodeBlockTitle>
                           Body
