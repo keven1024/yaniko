@@ -3,5 +3,5 @@
 url: http://localhost:5101
 token: replace-this-with-a-random-secret-at-least-32-characters-long
 
-redis:
-  url: redis://127.0.0.1:6379/
+database:
+  url: sqlite://data.db?mode=rwc

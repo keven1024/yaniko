@@ -24,6 +24,7 @@ pub struct Model {
     pub session_id: String,
     #[sea_orm(indexed)]
     pub method: String,
+    #[sea_orm(indexed)]
     pub protocol: Protocol,
     #[sea_orm(indexed)]
     pub status: u16,

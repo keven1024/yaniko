@@ -42,4 +42,3 @@ brotli = "9.0.0"
 maxminddb = "0.32.0"
 json-patch = "4.2.0"
 infer = "0.22.0"
-redis = { version = "2.0.0-rc.2" , features = ["tokio-comp"] }
