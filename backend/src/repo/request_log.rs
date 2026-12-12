@@ -6,12 +6,12 @@ use sea_orm::{
 
 use crate::{
     domain::request_log::Model,
-    schema::request_log::{ActiveModel, Entity, Model as EntityModel, Protocol},
+    schema::{request_interaction, request_log},
     utils::get_db,
 };
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {
-    ActiveModel {
+    request_log::ActiveModel {
         session_id: Set(model.session_id),
         method: Set(model.method),
         protocol: Set(model.protocol.into()),
@@ -28,8 +28,8 @@ pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>>
 }
 
 pub async fn get_by_id(id: i64) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
-    Ok(Entity::find_by_id(id)
-        .find_with_related(crate::schema::request_interaction::Entity)
+    Ok(request_log::Entity::find_by_id(id)
+        .find_with_related(request_interaction::Entity)
         .all(&get_db()?)
         .await?
         .into_iter()
@@ -46,13 +46,13 @@ pub async fn list(
     offset: u64,
     limit: u64,
 ) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
-    Entity::find()
+    request_log::Entity::find()
         .filter(where_condition)
-        .order_by_desc(crate::schema::request_log::Column::CreatedAt)
+        .order_by_desc(request_log::Column::CreatedAt)
         .offset(offset)
         .limit(limit)
         .all(&get_db()?)
         .await
-        .map(|models: Vec<EntityModel>| models.into_iter().map(Into::into).collect())
+        .map(|models| models.into_iter().map(Into::into).collect())
         .map_err(Into::into)
 }
