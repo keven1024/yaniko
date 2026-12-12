@@ -33,14 +33,14 @@ pub async fn handle_http(
     let mut command = service::parse_http_command(path.as_ref()).await.unwrap();
 
     let (parts, body) = req.into_parts();
-    let response_body = service::parse_body(&parts.headers, body)
+    let request_body_info = service::parse_body(&parts.headers, body)
         .await
         .expect("parse body error");
     let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
     merge(
         &mut data,
         &json!({
-            "body":response_body
+            "body":request_body_info
         }),
     );
 
@@ -62,15 +62,10 @@ pub async fn handle_http(
         .entry(CONTENT_TYPE)
         .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
 
-    if !command.body.is_empty() {
-        if command.stream.is_none() {
-            return (
-                status,
-                response_headers,
-                Body::from(render_body(&command).expect("encoding body error")),
-            )
-                .into_response();
-        }
+    if command.stream.is_none() && !command.body.is_empty() {
+        let body_str = get_random_body_str(&command.body);
+        let body = render_body(&body_str, &command.encoding).expect("encoding body error");
+        return (status, response_headers, Body::from(body)).into_response();
     }
 
     // 流式处理
@@ -138,15 +133,15 @@ pub async fn handle_http(
         .into_response();
 }
 
-fn render_body(command: &HttpCommand) -> Result<Vec<u8>, Box<dyn Error>> {
-    let body_str = {
-        let mut rng = rand::rng();
-        command.body.choose(&mut rng).cloned().unwrap_or_default()
-    };
-    let body_json = serde_json::from_str::<serde_json::Value>(&body_str);
-    if body_json.is_ok() {
-        utils::get_compress_json(&command.encoding, json!(body_json.unwrap()))
+fn get_random_body_str(body: &[String]) -> String {
+    let mut rng = rand::rng();
+    body.choose(&mut rng).cloned().unwrap_or_default()
+}
+
+fn render_body(body_str: &str, encoding: &str) -> Result<Vec<u8>, Box<dyn Error>> {
+    if let Ok(body_json) = serde_json::from_str::<serde_json::Value>(body_str) {
+        utils::get_compress_json(encoding, body_json)
     } else {
-        utils::get_compress_str(&command.encoding, &body_str)
+        utils::get_compress_str(encoding, body_str)
     }
 }
