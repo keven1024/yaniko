@@ -5,25 +5,16 @@ use axum::{
 };
 use serde_json::json;
 
-use crate::{
-    middleware::cookie::UserInfo,
-    models::script::{Entity, service},
-};
+use crate::{middleware::cookie::UserInfo, repo::script};
 
 /// 保存脚本并返回脚本 ID。
 pub async fn handle_script(Extension(user_info): Extension<UserInfo>, source: String) -> Response {
-    let id = service::get_script_id();
-    let entity = Entity {
-        session_id: user_info.session_id,
-        source,
-    };
-
-    match service::set(&id, &entity).await {
-        Ok(()) => (
+    match script::create(&user_info.session_id, &source).await {
+        Ok(script) => (
             StatusCode::OK,
             Json(json!({
                 "success": true,
-                "id": id,
+                "id": script.id,
             })),
         )
             .into_response(),
