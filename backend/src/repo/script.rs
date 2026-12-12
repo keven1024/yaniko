@@ -12,7 +12,7 @@ pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Err
         id: Set(nanoid::nanoid!(10)),
         session_id: Set(session_id.to_owned()),
         source: Set(source.to_owned()),
-        created_at: Set(chrono::Utc::now()),
+        ..Default::default()
     }
     .insert(&get_db()?)
     .await
@@ -20,8 +20,7 @@ pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Err
 }
 
 pub async fn get_by_id(id: &str) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
-    Entity::find()
-        .find_by_id(id)
+    Entity::find_by_id(id)
         .one(&get_db()?)
         .await
         .map_err(Into::into)

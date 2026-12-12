@@ -11,6 +11,7 @@ pub struct Model {
     pub session_id: String,
     pub source: String,
     #[sea_orm(indexed)]
+    #[sea_orm(default_expr = "Expr::current_timestamp()")]
     pub created_at: DateTimeUtc,
 }
 

@@ -33,6 +33,7 @@ pub struct Model {
     pub ip: String,
     pub metadata: Json,
     #[sea_orm(indexed)]
+    #[sea_orm(default_expr = "Expr::current_timestamp()")]
     pub created_at: DateTimeUtc,
 }
 
