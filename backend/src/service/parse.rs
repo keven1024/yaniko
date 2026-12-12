@@ -2,7 +2,7 @@ use crate::config::get_config;
 use crate::utils;
 use axum::body::HttpBody;
 use axum::body::{Body, to_bytes};
-use axum::http::header::CONTENT_TYPE;
+use axum::http::header::{CONTENT_ENCODING, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
 use humansize::{BINARY, format_size};
 use rand::prelude::IndexedRandom;
@@ -69,10 +69,17 @@ pub async fn parse_body(
         None => {}
     };
     let bytes = to_bytes(body, cfg.max_body_size).await?;
+    let bytes = match headers.get(CONTENT_ENCODING) {
+        Some(encoding) => utils::get_decompress_byte(encoding.to_str()?, bytes.to_vec())?,
+        None => bytes.to_vec(),
+    };
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
         (mime::APPLICATION, subtype) if subtype.as_str().starts_with("grpc") => {
-            json!({ "type": "grpc", "content": utils::parse_grpc_body(&bytes)? })
+            let grpc_encoding = headers
+                .get("grpc-encoding")
+                .and_then(|value| value.to_str().ok());
+            json!({ "type": "grpc", "content": utils::parse_grpc_body(&bytes, grpc_encoding)? })
         }
         (mime::APPLICATION, mime::JSON) => json!({
             "type": "json".to_owned(),
@@ -86,7 +93,7 @@ pub async fn parse_body(
 
         (mime::MULTIPART, mime::FORM_DATA) => json!({
             "type": "multipart".to_owned(),
-            "content": json!(utils::parse_multipart_body(mime_type, bytes).await?),
+            "content": json!(utils::parse_multipart_body(mime_type, bytes.into()).await?),
         }),
         (mime::APPLICATION, mime::WWW_FORM_URLENCODED) => json!({
             "type": "form".to_owned(),

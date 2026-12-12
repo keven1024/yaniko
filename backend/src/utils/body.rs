@@ -79,7 +79,7 @@ pub fn parse_urlencoded_body(bytes: &[u8]) -> serde_json::Value {
     json!(content)
 }
 
-pub fn parse_grpc_body(bytes: &[u8]) -> Result<Value, Box<dyn Error>> {
+pub fn parse_grpc_body(bytes: &[u8], grpc_encoding: Option<&str>) -> Result<Value, Box<dyn Error>> {
     let mut messages = Vec::new();
     let mut offset = 0;
 
@@ -99,10 +99,19 @@ pub fn parse_grpc_body(bytes: &[u8]) -> Result<Value, Box<dyn Error>> {
         if end > bytes.len() {
             return Err("Incomplete gRPC message payload".into());
         }
+        let payload = &bytes[offset..end];
+        let payload = if compressed {
+            utils::get_decompress_byte(
+                grpc_encoding.ok_or("Compressed gRPC message is missing grpc-encoding")?,
+                payload.to_vec(),
+            )?
+        } else {
+            payload.to_vec()
+        };
 
         messages.push(json!({
             "compressed": compressed,
-            "fields": if compressed { Value::Null } else { parse_protobuf_fields(&bytes[offset..end])? },
+            "fields": parse_protobuf_fields(&payload)?,
         }));
         offset = end;
     }
