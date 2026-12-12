@@ -31,7 +31,7 @@ pub struct Model {
     #[sea_orm(indexed)]
     pub path: String,
     pub ip: String,
-    pub metadata: Json,
+    pub payload: Json,
     #[sea_orm(indexed)]
     #[sea_orm(default_expr = "Expr::current_timestamp()")]
     pub created_at: DateTimeUtc,
