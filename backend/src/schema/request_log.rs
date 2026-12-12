@@ -1,0 +1,38 @@
+use sea_orm::entity::prelude::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, EnumIter, DeriveActiveEnum, Serialize, Deserialize)]
+#[sea_orm(rs_type = "String", db_type = "String(StringLen::N(16))")]
+pub enum Protocol {
+    #[sea_orm(string_value = "http")]
+    Http,
+    #[sea_orm(string_value = "sse")]
+    Sse,
+    #[sea_orm(string_value = "websocket")]
+    WebSocket,
+    #[sea_orm(string_value = "grpc")]
+    Grpc,
+}
+
+#[sea_orm::model]
+#[derive(Clone, Debug, PartialEq, DeriveEntityModel, Serialize, Deserialize)]
+#[sea_orm(table_name = "request_log")]
+pub struct Model {
+    #[sea_orm(primary_key)]
+    pub id: i64,
+    #[sea_orm(indexed)]
+    pub session_id: String,
+    #[sea_orm(indexed)]
+    pub method: String,
+    pub protocol: Protocol,
+    #[sea_orm(indexed)]
+    pub status: u16,
+    #[sea_orm(indexed)]
+    pub path: String,
+    pub ip: String,
+    pub metadata: Json,
+    #[sea_orm(indexed)]
+    pub created_at: DateTimeUtc,
+}
+
+impl ActiveModelBehavior for ActiveModel {}
