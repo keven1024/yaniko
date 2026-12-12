@@ -6,7 +6,8 @@ use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
 use axum::http::HeaderMap;
-use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH};
+use axum::http::HeaderValue;
+use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::{
     http::StatusCode,
     response::{
@@ -57,6 +58,10 @@ pub async fn handle_http(
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
     let mut response_headers: HeaderMap =
         HeaderMap::try_from(&command.headers).expect("parse header error");
+    response_headers
+        .entry(CONTENT_TYPE)
+        .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
+
     if !command.body.is_empty() {
         if command.stream.is_none() {
             return (
