@@ -1,7 +1,7 @@
 use sea_orm::entity::prelude::{DateTimeUtc, Uuid};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Model {
     pub id: Uuid,
     pub request_log_id: Uuid,
@@ -10,8 +10,9 @@ pub struct Model {
     pub created_at: DateTimeUtc,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Direction {
+    #[default]
     Inbound,
     Outbound,
 }

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::request_interaction::entity::Model as InteractionModel;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Model {
     pub id: Uuid,
     pub session_id: String,
@@ -18,8 +18,9 @@ pub struct Model {
     pub created_at: DateTimeUtc,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Protocol {
+    #[default]
     Http,
     Sse,
     WebSocket,
