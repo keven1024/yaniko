@@ -4,6 +4,7 @@ use tracing::info;
 use tracing_subscriber;
 
 mod config;
+mod domain;
 mod handler;
 mod layer;
 mod middleware;
