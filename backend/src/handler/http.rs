@@ -1,13 +1,15 @@
-use crate::middleware::IPInfo;
-use crate::service::{self, HttpCommand};
+use crate::domain::request_log::{Model as RequestLog, Protocol};
+use crate::middleware::{IPInfo, cookie::UserInfo};
+use crate::repo::request_log;
+use crate::service::{self};
 use crate::utils;
 use async_stream::stream;
 use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
-use axum::http::HeaderMap;
 use axum::http::HeaderValue;
 use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
+use axum::http::{HeaderMap, request::Parts};
 use axum::{
     http::StatusCode,
     response::{
@@ -24,7 +26,7 @@ use std::{convert::Infallible, time::Duration};
 use tokio::time::{Instant, sleep};
 
 pub async fn handle_http(
-    // Extension(_user_info): Extension<UserInfo>,
+    Extension(user_info): Extension<UserInfo>,
     Extension(ip_info): Extension<IPInfo>,
     req: Request,
 ) -> impl IntoResponse {
@@ -65,6 +67,15 @@ pub async fn handle_http(
     if command.stream.is_none() && !command.body.is_empty() {
         let body_str = get_random_body_str(&command.body);
         let body = render_body(&body_str, &command.encoding).expect("encoding body error");
+        save_request_log(
+            &user_info,
+            &ip_info,
+            &parts,
+            status,
+            request_body_info.clone(),
+        )
+        .await;
+
         return (status, response_headers, Body::from(body)).into_response();
     }
 
@@ -75,6 +86,14 @@ pub async fn handle_http(
         match command.stream.as_deref() {
             Some("sse") => {
                 response_headers.remove(CONTENT_ENCODING);
+                save_request_log(
+                    &user_info,
+                    &ip_info,
+                    &parts,
+                    status,
+                    request_body_info.clone(),
+                )
+                .await;
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
@@ -103,6 +122,14 @@ pub async fn handle_http(
                     .into_response();
             }
             Some("stream") => {
+                save_request_log(
+                    &user_info,
+                    &ip_info,
+                    &parts,
+                    status,
+                    request_body_info.clone(),
+                )
+                .await;
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
@@ -117,20 +144,44 @@ pub async fn handle_http(
             _ => {}
         }
     }
-    return (
-        status,
-        response_headers,
-        Body::from(
-            utils::get_compress_json(
-                &command.encoding,
-                json!({
-                    "success":true,"data":data
-                }),
-            )
-            .expect("encoding body error"),
-        ),
-    )
-        .into_response();
+
+    let response_payload = json!({
+        "success": true,
+        "data": data,
+    });
+    let body_str = serde_json::to_string(&response_payload).expect("serialize response body error");
+    let body = render_body(&body_str, &command.encoding).expect("encoding body error");
+    save_request_log(&user_info, &ip_info, &parts, status, request_body_info).await;
+
+    (status, response_headers, Body::from(body)).into_response()
+}
+
+async fn save_request_log(
+    user_info: &UserInfo,
+    ip_info: &IPInfo,
+    parts: &Parts,
+    status: StatusCode,
+    body_info: serde_json::Value,
+) {
+    if let Err(error) = request_log::create(RequestLog {
+        id: 0,
+        session_id: user_info.session_id.clone(),
+        method: parts.method.to_string(),
+        protocol: Protocol::Http,
+        status: status.as_u16(),
+        path: parts.uri.path().to_owned(),
+        ip: ip_info.ip.clone(),
+        payload: json!({
+            "header": service::parse_headers(&parts.headers),
+            "body": body_info,
+        }),
+        interactions: Vec::new(),
+        created_at: Default::default(),
+    })
+    .await
+    {
+        tracing::warn!(%error, "failed to save request log");
+    }
 }
 
 fn get_random_body_str(body: &[String]) -> String {
