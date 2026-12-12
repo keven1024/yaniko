@@ -1,7 +1,8 @@
 use crate::config::get_config;
 use crate::utils;
+use axum::body::HttpBody;
 use axum::body::{Body, to_bytes};
-use axum::http::header::{CONTENT_LENGTH, CONTENT_TYPE};
+use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderMap, HeaderValue};
 use humansize::{BINARY, format_size};
 use rand::prelude::IndexedRandom;
@@ -53,23 +54,20 @@ pub async fn parse_body(
     headers: &HeaderMap<HeaderValue>,
     body: Body,
 ) -> Result<Value, Box<dyn Error>> {
-    let (content_type, content_length) =
-        match (headers.get(CONTENT_TYPE), headers.get(CONTENT_LENGTH)) {
-            (Some(content_type), Some(content_length)) => (content_type, content_length),
-            _ => return Ok(Value::Null),
-        };
-
     let cfg = get_config();
+    let Some(content_type) = headers.get(CONTENT_TYPE) else {
+        return Ok(Value::Null);
+    };
     let mime_type: mime::Mime = content_type.to_str()?.parse()?;
 
-    let body_size = content_length
-        .to_str()
-        .ok()
-        .and_then(|value| value.parse::<usize>().ok());
-
-    if body_size.is_some_and(|size| size > cfg.max_body_size) {
-        return Err("Request body exceeds the maximum allowed size".into());
-    }
+    match body.size_hint().exact() {
+        Some(size) => {
+            if (size > u64::try_from(cfg.max_body_size).expect("parse config max_body_size err")) {
+                return Err("Request body exceeds the maximum allowed size".into());
+            }
+        }
+        None => {}
+    };
     let bytes = to_bytes(body, cfg.max_body_size).await?;
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
