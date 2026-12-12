@@ -1,4 +1,7 @@
-use crate::utils::{self, CommandError};
+use crate::{
+    repo::script,
+    utils::{self, CommandError},
+};
 use axum::http::header::CONTENT_ENCODING;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -85,7 +88,7 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                 }
                 "s" | "script" => {
                     let id = args.first().ok_or("missing script id")?;
-                    let script = crate::models::script::service::get(id).await?;
+                    let script = script::get_by_id(id).await?.ok_or("script not found")?;
                     result.script = script.source
                 }
                 _ => {}

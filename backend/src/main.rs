@@ -7,7 +7,7 @@ mod config;
 mod handler;
 mod layer;
 mod middleware;
-mod models;
+mod repo;
 mod route;
 mod schema;
 mod service;
