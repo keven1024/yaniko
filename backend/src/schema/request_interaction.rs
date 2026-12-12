@@ -23,6 +23,8 @@ pub struct Model {
     #[sea_orm(indexed)]
     #[sea_orm(default_expr = "Expr::current_timestamp()")]
     pub created_at: DateTimeUtc,
+    #[sea_orm(belongs_to, from = "request_log_id", to = "id")]
+    pub request_log: BelongsTo<super::request_log::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -35,6 +35,8 @@ pub struct Model {
     #[sea_orm(indexed)]
     #[sea_orm(default_expr = "Expr::current_timestamp()")]
     pub created_at: DateTimeUtc,
+    #[sea_orm(has_many)]
+    pub interactions: HasMany<super::request_interaction::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}
