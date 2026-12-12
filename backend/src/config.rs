@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::sync::LazyLock;
 
 #[derive(Validate, Deserialize)]
-pub struct RedisConfig {
+pub struct DatabaseConfig {
     #[garde(url)]
     pub url: String,
 }
@@ -20,7 +20,7 @@ pub struct APPConfig {
     #[garde(url)]
     pub url: String,
     #[garde(dive)]
-    pub redis: RedisConfig,
+    pub database: DatabaseConfig,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
     #[garde(length(min = 32))]
