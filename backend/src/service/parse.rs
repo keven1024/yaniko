@@ -71,6 +71,9 @@ pub async fn parse_body(
     let bytes = to_bytes(body, cfg.max_body_size).await?;
 
     Ok(match (mime_type.type_(), mime_type.subtype()) {
+        (mime::APPLICATION, subtype) if subtype.as_str().starts_with("grpc") => {
+            json!({ "type": "grpc", "content": utils::parse_grpc_body(&bytes)? })
+        }
         (mime::APPLICATION, mime::JSON) => json!({
             "type": "json".to_owned(),
             "content": serde_json::from_slice::<serde_json::Value>(&bytes)

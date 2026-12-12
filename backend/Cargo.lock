@@ -488,6 +488,7 @@ dependencies = [
  "multer",
  "nanoid",
  "percent-encoding",
+ "protobuf-forensic-core",
  "rand 0.10.3",
  "redis",
  "regex",
@@ -2945,6 +2946,12 @@ dependencies = [
  "version_check",
  "yansi",
 ]
+
+[[package]]
+name = "protobuf-forensic-core"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a34445604acc1d91ef462b27b5b42771cbae086054e7a9c4ad3f6dc91b6f569f"
 
 [[package]]
 name = "quick-xml"

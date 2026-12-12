@@ -78,3 +78,73 @@ pub fn parse_urlencoded_body(bytes: &[u8]) -> serde_json::Value {
 
     json!(content)
 }
+
+pub fn parse_grpc_body(bytes: &[u8]) -> Result<Value, Box<dyn Error>> {
+    let mut messages = Vec::new();
+    let mut offset = 0;
+
+    while offset < bytes.len() {
+        if bytes.len() - offset < 5 {
+            return Err("Incomplete gRPC message header".into());
+        }
+
+        let compressed = match bytes[offset] {
+            0 => false,
+            1 => true,
+            _ => return Err("Invalid gRPC compression flag".into()),
+        };
+        let length = u32::from_be_bytes(bytes[offset + 1..offset + 5].try_into()?) as usize;
+        offset += 5;
+        let end = offset + length;
+        if end > bytes.len() {
+            return Err("Incomplete gRPC message payload".into());
+        }
+
+        messages.push(json!({
+            "compressed": compressed,
+            "fields": if compressed { Value::Null } else { parse_protobuf_fields(&bytes[offset..end])? },
+        }));
+        offset = end;
+    }
+
+    Ok(json!({ "messages": messages }))
+}
+
+fn parse_protobuf_fields(bytes: &[u8]) -> Result<Value, Box<dyn Error>> {
+    use protobuf_forensic_core::{Field, FieldValue, LenInterp, WireType};
+
+    fn convert_fields(fields: &[Field]) -> Value {
+        json!(
+            fields
+                .iter()
+                .map(|field| {
+                    let value = match &field.value {
+                        FieldValue::Varint(value) => json!(value),
+                        FieldValue::I64(value) => json!(value),
+                        FieldValue::I32(value) => json!(value),
+                        FieldValue::Len(value) => match &value.interp {
+                            LenInterp::Message(fields) => convert_fields(fields),
+                            LenInterp::Text(text) => json!(text),
+                            LenInterp::Bytes => json!({ "bytes": value.raw.len() }),
+                        },
+                        FieldValue::Group(fields) => convert_fields(fields),
+                    };
+                    json!({
+                        "number": field.number,
+                        "wire_type": match field.wire_type {
+                            WireType::Varint => "varint",
+                            WireType::I64 => "fixed64",
+                            WireType::Len => "length-delimited",
+                            WireType::StartGroup => "start-group",
+                            WireType::EndGroup => "end-group",
+                            WireType::I32 => "fixed32",
+                        },
+                        "value": value,
+                    })
+                })
+                .collect::<Vec<_>>()
+        )
+    }
+
+    Ok(convert_fields(&protobuf_forensic_core::decode(bytes)?))
+}
