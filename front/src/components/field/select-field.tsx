@@ -68,7 +68,7 @@ function SelectControl(props: SelectControlProps) {
           {...rest}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          className={cn("h-9 w-full rounded-xl", className)}
+          className={cn("h-9! w-full rounded-xl", className)}
         >
           {renderValue({ value, placeholder, options })}
         </SelectTrigger>

@@ -24,7 +24,7 @@ function renderLabel(Label: label, rules?: RegisterOptions) {
 function withLabel<P extends object>(Component: ComponentType<P>) {
   return function LabeledComponent({ label, rules, description, error, invalid, ...props }: WithLabelProps<P>) {
     return (
-      <Field data-invalid={invalid || undefined}>
+      <Field className="w-auto" data-invalid={invalid || undefined}>
         {renderLabel(label, rules)}
         <Component {...({ ...props, invalid } as P)} />
         {description && <FieldDescription>{description}</FieldDescription>}
