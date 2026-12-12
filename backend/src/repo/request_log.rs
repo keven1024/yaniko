@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
@@ -27,7 +28,7 @@ pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>>
     .map_err(Into::into)
 }
 
-pub async fn get_by_id(id: i64) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
+pub async fn get_by_id(id: Uuid) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
     Ok(request_log::Entity::find_by_id(id)
         .find_with_related(request_interaction::Entity)
         .all(&get_db()?)

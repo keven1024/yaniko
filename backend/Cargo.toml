@@ -34,7 +34,7 @@ boa_engine = "0.22.0"
 boa_runtime = "0.22.0"
 futures-concurrency = "7.7.1"
 futures-lite = "2.6.1"
-sea-orm = { version = "2.0.4", features = [ "sqlx-sqlite", "sqlx-postgres","runtime-tokio-rustls","schema-sync","entity-registry", "macros" ] }
+sea-orm = { version = "2.0.4", features = [ "sqlx-sqlite", "sqlx-postgres","runtime-tokio-rustls","schema-sync","entity-registry", "macros", "with-uuid" ] }
 dotenvy = "0.15.7"
 zstd = "0.14.0"
 flate2 = "1.1.10"

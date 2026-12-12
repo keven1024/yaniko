@@ -17,7 +17,7 @@ pub struct Model {
     #[sea_orm(primary_key)]
     pub id: i64,
     #[sea_orm(indexed)]
-    pub request_log_id: i64,
+    pub request_log_id: Uuid,
     pub direction: Direction,
     pub payload: Json,
     #[sea_orm(indexed)]
