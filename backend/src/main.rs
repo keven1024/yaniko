@@ -9,6 +9,7 @@ mod layer;
 mod middleware;
 mod models;
 mod route;
+mod schema;
 mod service;
 mod utils;
 use layer::with_middleware;

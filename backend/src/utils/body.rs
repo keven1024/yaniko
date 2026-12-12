@@ -80,6 +80,7 @@ pub fn parse_urlencoded_body(bytes: &[u8]) -> serde_json::Value {
 }
 
 pub fn parse_grpc_body(bytes: &[u8], grpc_encoding: Option<&str>) -> Result<Value, Box<dyn Error>> {
+    let max_body_size = get_config().max_body_size;
     let mut messages = Vec::new();
     let mut offset = 0;
 
@@ -93,7 +94,11 @@ pub fn parse_grpc_body(bytes: &[u8], grpc_encoding: Option<&str>) -> Result<Valu
             1 => true,
             _ => return Err("Invalid gRPC compression flag".into()),
         };
+        // 校验gRPC frame 声明的 payload 长度
         let length = u32::from_be_bytes(bytes[offset + 1..offset + 5].try_into()?) as usize;
+        if length > max_body_size {
+            return Err("gRPC message exceeds the maximum allowed size".into());
+        }
         offset += 5;
         let end = offset + length;
         if end > bytes.len() {

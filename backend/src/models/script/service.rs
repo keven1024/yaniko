@@ -4,7 +4,8 @@ use redis::AsyncCommands;
 
 use crate::utils::get_redis;
 
-use super::entity::{Entity, MODEL_NAME};
+use super::Script;
+use super::entity::MODEL_NAME;
 
 /// 生成 10 位脚本 ID。
 pub fn get_script_id() -> String {
@@ -12,7 +13,7 @@ pub fn get_script_id() -> String {
 }
 
 /// 根据脚本 ID 获取脚本。
-pub async fn get(id: &str) -> Result<Entity, Box<dyn Error + Send + Sync>> {
+pub async fn get(id: &str) -> Result<Script, Box<dyn Error + Send + Sync>> {
     let mut connection = get_redis()?;
     let Some(value) = connection
         .get::<_, Option<String>>(format!("{}:{}", MODEL_NAME, id))
@@ -25,7 +26,7 @@ pub async fn get(id: &str) -> Result<Entity, Box<dyn Error + Send + Sync>> {
 }
 
 /// 保存脚本，使用脚本 ID 作为 Redis key。
-pub async fn set(id: &str, value: &Entity) -> Result<(), Box<dyn Error>> {
+pub async fn set(id: &str, value: &Script) -> Result<(), Box<dyn Error>> {
     let mut connection = get_redis()?;
     let json = serde_json::to_string(&value)?;
     let _: () = connection
