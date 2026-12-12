@@ -164,7 +164,6 @@ async fn save_request_log(
     body_info: serde_json::Value,
 ) {
     if let Err(error) = request_log::create(RequestLog {
-        id: 0,
         session_id: user_info.session_id.clone(),
         method: parts.method.to_string(),
         protocol: Protocol::Http,
@@ -175,8 +174,7 @@ async fn save_request_log(
             "header": service::parse_headers(&parts.headers),
             "body": body_info,
         }),
-        interactions: Vec::new(),
-        created_at: Default::default(),
+        ..Default::default()
     })
     .await
     {

@@ -1,10 +1,10 @@
-use sea_orm::entity::prelude::DateTimeUtc;
+use sea_orm::entity::prelude::{DateTimeUtc, Uuid};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Model {
-    pub id: i64,
-    pub request_log_id: i64,
+    pub id: Uuid,
+    pub request_log_id: Uuid,
     pub direction: Direction,
     pub payload: serde_json::Value,
     pub created_at: DateTimeUtc,

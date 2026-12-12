@@ -1,11 +1,11 @@
-use sea_orm::entity::prelude::DateTimeUtc;
+use sea_orm::entity::prelude::{DateTimeUtc, Uuid};
 use serde::{Deserialize, Serialize};
 
 use crate::domain::request_interaction::entity::Model as InteractionModel;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Model {
-    pub id: i64,
+    pub id: Uuid,
     pub session_id: String,
     pub method: String,
     pub protocol: Protocol,
