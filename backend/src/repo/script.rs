@@ -8,7 +8,6 @@ use crate::{domain::script::Model, schema::script, utils::get_db};
 
 pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
     script::ActiveModel {
-        id: Set(nanoid::nanoid!(10)),
         session_id: Set(session_id.to_owned()),
         source: Set(source.to_owned()),
         ..Default::default()
