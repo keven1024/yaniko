@@ -72,8 +72,7 @@ export default function Http() {
             name="method"
             defaultValue="GET"
             options={methods}
-            className="w-[104px] shrink-0"
-            triggerClassName="rounded-lg font-mono text-xs font-medium"
+            className="w-[104px] shrink-0 rounded-lg font-mono text-xs font-medium"
           />
           <div className="min-w-0 flex-1">
             <InputField

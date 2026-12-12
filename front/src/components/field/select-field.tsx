@@ -31,7 +31,6 @@ type SelectControlProps<T extends string = string> = {
   options: SelectFieldOption<T>[];
   children?: (props: SelectRenderProps<T>) => ReactNode;
   className?: string;
-  triggerClassName?: string;
   disabled?: boolean;
   required?: boolean;
   invalid?: boolean;
@@ -49,7 +48,6 @@ function SelectControl(props: SelectControlProps) {
     placeholder,
     options,
     className,
-    triggerClassName,
     invalid,
     disabled,
     required,
@@ -70,7 +68,7 @@ function SelectControl(props: SelectControlProps) {
           {...rest}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          className={cn("h-9 w-full rounded-xl", triggerClassName)}
+          className={cn("h-9 w-full rounded-xl", className)}
         >
           {renderValue({ value, placeholder, options })}
         </SelectTrigger>
