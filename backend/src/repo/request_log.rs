@@ -14,15 +14,12 @@ use crate::{
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {
     request_log::ActiveModel {
-        id: if model.id.is_nil() {
-            sea_orm::NotSet
-        } else {
-            Set(model.id)
-        },
         session_id: Set(model.session_id),
         method: Set(model.method),
         protocol: Set(model.protocol.into()),
         status: Set(model.status),
+        outcome: Set(model.outcome.map(Into::into)),
+        duration: Set(model.duration),
         path: Set(model.path),
         ip: Set(model.ip),
         payload: Set(model.payload),
@@ -32,6 +29,27 @@ pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>>
     .await
     .map(Into::into)
     .map_err(Into::into)
+}
+
+pub async fn update(
+    model: Model,
+    where_condition: Condition,
+) -> Result<(), Box<dyn Error + Send + Sync>> {
+    if model.duration.is_none() && model.outcome.is_none() {
+        return Ok(());
+    }
+    request_log::Entity::update_many()
+        .set(request_log::ActiveModel {
+            duration: model.duration.map_or(sea_orm::NotSet, |v| Set(Some(v))),
+            outcome: model
+                .outcome
+                .map_or(sea_orm::NotSet, |v| Set(Some(v.into()))),
+            ..Default::default()
+        })
+        .filter(where_condition)
+        .exec(&get_db()?)
+        .await?;
+    Ok(())
 }
 
 pub async fn get_by_id(

@@ -1,4 +1,5 @@
-use super::entity::{Model, Protocol};
+use super::entity::{Model, Outcome, Protocol};
+use crate::schema::request_log::Outcome as DbOutcome;
 
 impl From<crate::schema::request_log::Model> for Model {
     fn from(model: crate::schema::request_log::Model) -> Self {
@@ -8,11 +9,33 @@ impl From<crate::schema::request_log::Model> for Model {
             method: model.method,
             protocol: model.protocol.into(),
             status: model.status,
+            outcome: model.outcome.map(Into::into),
+            duration: model.duration,
             path: model.path,
             ip: model.ip,
             payload: model.payload,
             interactions: Vec::new(),
             created_at: model.created_at,
+        }
+    }
+}
+
+impl From<DbOutcome> for Outcome {
+    fn from(outcome: DbOutcome) -> Self {
+        match outcome {
+            DbOutcome::Completed => Self::Completed,
+            DbOutcome::Aborted => Self::Aborted,
+            DbOutcome::Failed => Self::Failed,
+        }
+    }
+}
+
+impl From<Outcome> for DbOutcome {
+    fn from(outcome: Outcome) -> Self {
+        match outcome {
+            Outcome::Completed => Self::Completed,
+            Outcome::Aborted => Self::Aborted,
+            Outcome::Failed => Self::Failed,
         }
     }
 }

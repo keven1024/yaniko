@@ -15,6 +15,18 @@ pub enum Protocol {
     Grpc,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, EnumIter, DeriveActiveEnum, Serialize, Deserialize)]
+#[sea_orm(rs_type = "String", db_type = "String(StringLen::N(16))")]
+#[serde(rename_all = "lowercase")]
+pub enum Outcome {
+    #[sea_orm(string_value = "completed")]
+    Completed,
+    #[sea_orm(string_value = "aborted")]
+    Aborted,
+    #[sea_orm(string_value = "failed")]
+    Failed,
+}
+
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "request_log")]
@@ -29,6 +41,10 @@ pub struct Model {
     pub protocol: Protocol,
     #[sea_orm(indexed)]
     pub status: u16,
+    #[sea_orm(indexed)]
+    pub outcome: Option<Outcome>,
+    /// 服务端处理耗时（毫秒），进行中或未记录时为 None。
+    pub duration: Option<f64>,
     #[sea_orm(indexed)]
     pub path: String,
     pub ip: String,

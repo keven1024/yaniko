@@ -1,8 +1,9 @@
 use crate::domain::request_interaction::{Direction, Model as Interaction};
-use crate::domain::request_log::{Model as RequestLog, Protocol};
+use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
 use crate::handler::response;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{request_interaction, request_log};
+use crate::schema::request_log::Column;
 use crate::service;
 use crate::utils;
 use async_stream::stream;
@@ -21,11 +22,46 @@ use axum::{
 use json_patch::merge;
 use percent_encoding::percent_decode_str;
 use rand::prelude::IndexedRandom;
+use sea_orm::{ColumnTrait, Condition};
 use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
-use std::{convert::Infallible, time::Duration};
+use std::time::Duration;
 use tokio::time::{Instant, sleep};
 use uuid::Uuid;
+
+struct RequestGuard {
+    id: OnceLock<Uuid>,
+    started_at: Instant,
+}
+
+impl RequestGuard {
+    fn finish(&self, outcome: Outcome) -> impl Future<Output = ()> + 'static {
+        let id = self.id.get().copied();
+        let duration = self.started_at.elapsed().as_secs_f64() * 1000.0;
+        async move {
+            let Some(id) = id else { return };
+            let log = RequestLog {
+                outcome: Some(outcome),
+                duration: Some(duration),
+                ..Default::default()
+            };
+            let condition = Condition::all()
+                .add(Column::Id.eq(id))
+                .add(Column::Outcome.is_null());
+            if let Err(error) = request_log::update(log, condition).await {
+                tracing::warn!(%error, %id, "failed to update request log");
+            }
+        }
+    }
+}
+
+impl Drop for RequestGuard {
+    fn drop(&mut self) {
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(self.finish(Outcome::Failed));
+        }
+    }
+}
 
 pub async fn handle_http(
     Extension(user_info): Extension<UserInfo>,
@@ -55,10 +91,7 @@ pub async fn handle_http(
             .unwrap();
     }
 
-    if !command.delay.is_empty() {
-        let delay = service::calc_delay(&command.body, &command.delay, 0);
-        sleep(Duration::from_secs_f64(delay)).await;
-    }
+    let delay = service::calc_delay(&command.body, &command.delay, 0);
     let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
     let mut response_headers: HeaderMap =
         HeaderMap::try_from(&command.headers).expect("parse header error");
@@ -69,12 +102,14 @@ pub async fn handle_http(
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
     }
-    let request_log_id = Uuid::new_v4();
-    // 只有主日志写入成功，流才会拿到关联 ID。
-    let saved_id = Arc::new(OnceLock::new());
+    // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
+    let guard = Arc::new(RequestGuard {
+        id: OnceLock::new(),
+        started_at,
+    });
     let (response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
-            let saved_id = saved_id.clone();
+            let guard = guard.clone();
             let body = service::get_body_chunks(&command.body, &data);
             let response_body = json!({"type": kind, "content": body});
             let response = if kind == "sse" {
@@ -88,11 +123,14 @@ pub async fn handle_http(
                             Value::Object(obj) => Event::default().json_data(obj),
                             _ => Ok::<Event, axum::Error>(Event::default().data(chunk.to_string())),
                         };
-                        if event.is_ok() {
-                            log_response_chunk(saved_id.get(), index, chunk).await;
+                        if event.is_err() {
+                            yield event;
+                            return;
                         }
+                        log_response_chunk(guard.id.get().copied(), index, chunk).await;
                         yield event;
                     }
+                    guard.finish(Outcome::Completed).await;
                 };
                 (
                     status,
@@ -111,10 +149,16 @@ pub async fn handle_http(
                             sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
                         }
                         let bytes = utils::get_compress_json(&command.encoding, &chunk)
-                            .expect("encoding body error");
-                        log_response_chunk(saved_id.get(), index, chunk).await;
-                        yield Ok::<Bytes, Infallible>(Bytes::from(bytes));
+                            .map(Bytes::from)
+                            .map_err(|error| std::io::Error::other(error.to_string()));
+                        if bytes.is_err() {
+                            yield bytes;
+                            return;
+                        }
+                        log_response_chunk(guard.id.get().copied(), index, chunk).await;
+                        yield bytes;
                     }
+                    guard.finish(Outcome::Completed).await;
                 };
                 (status, response_headers, Body::from_stream(body_stream)).into_response()
             };
@@ -139,7 +183,6 @@ pub async fn handle_http(
     };
 
     match request_log::create(RequestLog {
-        id: request_log_id,
         session_id: user_info.session_id.clone(),
         method: parts.method.to_string(),
         protocol: if request_body_info["type"] == "grpc" {
@@ -167,26 +210,35 @@ pub async fn handle_http(
     .await
     {
         Ok(log) => {
-            let _ = saved_id.set(log.id);
+            let _ = guard.id.set(log.id);
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
+    }
+    if delay > 0.0 {
+        sleep(Duration::from_secs_f64(delay)).await;
+    }
+    if !matches!(command.stream.as_deref(), Some("sse" | "stream"))
+        || parts.method == axum::http::Method::HEAD
+        || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED)
+    {
+        guard.finish(Outcome::Completed).await;
     }
     response
 }
 
-async fn log_response_chunk(id: Option<&Uuid>, index: usize, chunk: Value) {
-    let Some(&request_log_id) = id else {
+async fn log_response_chunk(id: Option<Uuid>, index: usize, chunk: Value) {
+    let Some(id) = id else {
         return;
     };
     if let Err(error) = request_interaction::create(Interaction {
-        request_log_id,
+        request_log_id: id,
         direction: Direction::Outbound,
         payload: json!({"index": index, "content": chunk}),
         ..Default::default()
     })
     .await
     {
-        tracing::warn!(%error, %request_log_id, index, "failed to save request interaction");
+        tracing::warn!(%error, request_log_id = %id, index, "failed to save request interaction");
     }
 }
 
