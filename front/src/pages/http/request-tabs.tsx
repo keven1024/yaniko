@@ -108,6 +108,19 @@ const cmdOptions: CommandOptions[] = [
   },
 ];
 
+const commandPrefixes = new Set(cmdOptions.flatMap(({ prefix }) => prefix));
+
+function tabIndicator(content: boolean | number) {
+  if (content === true) {
+    return (
+      <span className="size-1.5 rounded-full bg-green-500">
+        <span className="sr-only">Has content</span>
+      </span>
+    );
+  }
+  return typeof content === "number" && content > 0 ? <span className="text-xs tabular-nums optional:75">{content}</span> : null;
+}
+
 function isSelectedParam(item: KeyValueItem) {
   return item.active !== false;
 }
@@ -125,8 +138,10 @@ function serializeParams(params: KeyValueItem[]) {
 
 export default function RequestTabs() {
   const { control, setValue } = useFormContext<RequestFormValues>();
-  const url = useWatch({ control, name: "url" }) ?? "";
-  const params = useWatch({ control, name: "params" });
+  const [url = "", params, headers, requestBody] = useWatch({
+    control,
+    name: ["url", "params", "headers", "requestBody"],
+  });
   const paramsRef = useLatest(params);
   const syncingUrlToParamsRef = useRef(false);
 
@@ -144,8 +159,7 @@ export default function RequestTabs() {
     [currentSearch],
   );
 
-  // URL -> form params. This effect is intentionally one-way: it only runs
-  // when the URL changes, so editing params cannot be immediately overwritten.
+  // 只在 URL 的查询参数变化时更新 Params，避免覆盖用户正在编辑的内容。
   useEffect(() => {
     if (paramsRef.current && serializeParams(paramsRef.current) === currentSearch) return;
 
@@ -153,15 +167,17 @@ export default function RequestTabs() {
     setValue("params", searchParamItems, { shouldDirty: false });
   }, [currentSearch, paramsRef, searchParamItems, setValue]);
 
-  // Form params -> URL. The serialized query is the loop breaker.
+  // 编辑 Params 后，把勾选的参数写回 URL。
   useEffect(() => {
     if (!params) return;
+    // 如果这次更新来自 URL，就跳过回写，避免用旧的 Params 覆盖新 URL。
     if (syncingUrlToParamsRef.current) {
       syncingUrlToParamsRef.current = false;
       return;
     }
 
     const nextSearch = serializeParams(params);
+    // 拼出的查询字符串和 URL 里的一样，就不用再更新了。
     if (nextSearch === currentSearch) return;
 
     const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
@@ -169,13 +185,15 @@ export default function RequestTabs() {
     setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
   }, [currentSearch, params, setValue, url]);
 
+  const path = decodeUrl(pathname);
   const tabs = [
     {
       key: "command",
       label: "Commands",
+      getContentIndicator: () => splitUnescaped(path, "/").filter((part) => commandPrefixes.has(splitUnescaped(part, ":")[0])).length,
       com: (
         <CommandView
-          value={decodeUrl(pathname)}
+          value={path}
           options={cmdOptions}
           onChange={(nextPath) => {
             const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
@@ -188,16 +206,19 @@ export default function RequestTabs() {
     {
       key: "params",
       label: "Params",
+      getContentIndicator: () => params?.filter(({ active, key, value }) => active !== false && (key?.trim() || value?.trim())).length ?? 0,
       com: <KeyValueField name="params" placeholder={"page: 1\nlimit: 20"} />,
     },
     {
       key: "header",
       label: "Headers",
+      getContentIndicator: () => headers?.filter(({ active, key }) => active !== false && key?.trim()).length ?? 0,
       com: <KeyValueField name="headers" placeholder={"Accept: application/json\nX-Request-Id: demo"} />,
     },
     {
       key: "body",
       label: "Body",
+      getContentIndicator: () => Boolean(requestBody?.trim()),
       com: <MonacoField name="requestBody" language="json" height="260px" className="rounded-lg" />,
     },
   ];
@@ -205,13 +226,14 @@ export default function RequestTabs() {
   return (
     <Tabs defaultValue="command" className="gap-0">
       <TabsList className="w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 group-data-horizontal/tabs:h-10">
-        {tabs.map(({ key, label }) => (
+        {tabs.map(({ key, label, getContentIndicator }) => (
           <TabsTrigger
             key={key}
             value={key}
             className="h-7 flex-none px-2.5 text-xs text-muted-foreground data-active:bg-secondary! data-active:text-secondary-foreground! data-active:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]!"
           >
             {label}
+            {tabIndicator(getContentIndicator())}
           </TabsTrigger>
         ))}
       </TabsList>
