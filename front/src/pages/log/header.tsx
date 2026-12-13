@@ -1,15 +1,13 @@
-import type { ReactTable } from "@tanstack/react-table";
 import { Search } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
 import type { DateTimeRange } from "@/components/date-time-range-picker";
 import { DateTimeRangeField, MultiSelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
 import { Input } from "@/components/ui/input";
-import type { features } from "./columns";
 import { statusFilters } from "./status-filters";
-import type { RequestLog } from "./types";
 
 export type LogFilters = {
+  search: string;
   method: string[];
   status: string[];
   proto: string[];
@@ -17,7 +15,6 @@ export type LogFilters = {
 };
 
 type HeaderProps = {
-  table: Pick<ReactTable<typeof features, RequestLog>, "Subscribe" | "setGlobalFilter">;
   form: UseFormReturn<LogFilters>;
 };
 
@@ -28,23 +25,18 @@ const protoFilters = [
   { value: "grpc", label: "gRPC" },
 ];
 
-export default function Header({ table, form }: HeaderProps) {
+export default function Header({ form }: HeaderProps) {
   return (
     <HookForm form={form}>
       <div className="flex items-center gap-2">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <table.Subscribe selector={({ globalFilter }) => globalFilter}>
-            {(value) => (
-              <Input
-                value={typeof value === "string" ? value : ""}
-                onChange={({ target }) => table.setGlobalFilter(target.value)}
-                placeholder="Search path, method or status…"
-                aria-label="Search request logs"
-                className="h-8 rounded-lg pl-9"
-              />
-            )}
-          </table.Subscribe>
+          <Input
+            {...form.register("search")}
+            placeholder="Search path, method or status…"
+            aria-label="Search request logs"
+            className="h-8 rounded-lg pl-9"
+          />
         </div>
         <DateTimeRangeField name="dateTimeRange" className="h-8 rounded-lg" align="end" />
       </div>
