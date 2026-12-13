@@ -9,51 +9,48 @@ export type SelectFieldOption<T extends string = string> = {
   value: T;
 };
 
-type SelectRenderProps<T extends string> = {
-  value: T;
+type SelectRenderProps = {
+  value: string;
   placeholder?: string;
-  options: SelectFieldOption<T>[];
+  options: SelectFieldOption[];
 };
 
-type SelectControlProps<T extends string = string> = {
-  name?: string;
-  value: T;
-  onChange?: (value: T) => void;
+type SelectControlProps = SelectRenderProps & {
+  onChange?: (value: string) => void;
   onBlur?: () => void;
   ref?: Ref<HTMLButtonElement>;
-  placeholder?: string;
-  options: SelectFieldOption<T>[];
-  children?: (props: SelectRenderProps<T>) => ReactNode;
+  children?: (props: SelectRenderProps) => ReactNode;
   className?: string;
   disabled?: boolean;
-  required?: boolean;
   invalid?: boolean;
 };
 
-function defaultRender<T extends string>({ placeholder }: SelectRenderProps<T>) {
+function defaultRender({ placeholder }: SelectRenderProps) {
   return <SelectValue placeholder={placeholder} />;
 }
 
-function SelectControl(props: SelectControlProps) {
-  const { value, onChange, children = defaultRender, placeholder, options, className, invalid, disabled, required, ...rest } = props || {};
-  const renderValue = children as (props: SelectRenderProps<string>) => ReactNode;
-
+function SelectControl({
+  value,
+  onChange,
+  onBlur,
+  ref,
+  children = defaultRender,
+  placeholder,
+  options,
+  className,
+  invalid,
+  disabled,
+}: SelectControlProps) {
   return (
-    <Select
-      name={rest.name}
-      value={value}
-      onValueChange={(nextValue) => onChange?.(String(nextValue ?? "") as typeof value)}
-      disabled={disabled}
-      required={required}
-    >
+    <Select value={value} onValueChange={(next) => onChange?.(next ?? "")} disabled={disabled}>
       <SelectTrigger
-        id={rest.name}
-        {...rest}
+        ref={ref}
+        onBlur={onBlur}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         className={cn("h-9! w-full rounded-xl", className)}
       >
-        {renderValue({ value, placeholder, options })}
+        {children({ value, placeholder, options })}
       </SelectTrigger>
       <SelectContent>
         {options?.map(({ label: optionLabel, value: optionValue }) => (
