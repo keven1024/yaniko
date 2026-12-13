@@ -1,0 +1,11 @@
+pre-commit:
+  parallel: true
+  commands:
+    frontend:
+      glob: "front/**/*.{js,jsx,ts,tsx,json,css,html,md}"
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+    backend:
+      glob: "backend/**/*.rs"
+      run: rustfmt --edition 2024 --config skip_children=true {staged_files}
+      stage_fixed: true

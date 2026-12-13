@@ -8,22 +8,16 @@
     "dev:backend": "cd backend && bacon run --headless",
     "test": "concurrently -n backend -c green 'pnpm:test:backend'",
     "test:backend": "cd backend && cargo test",
-    "lint": "concurrently -n front,backend -c orange,green 'pnpm:lint:front' 'pnpm:lint:backend'",
-    "lint:front": "lint-staged --config .lintstaged.front.json",
-    "lint:backend": "lint-staged --config .lintstaged.backend.json",
-    "prepare": "husky"
+    "fmt": "lefthook run pre-commit",
+    "prepare": "lefthook install"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "lint-staged": {
-    "backend/**/*.rs": "rustfmt --edition 2024",
-    "front/**/*.{js,jsx,ts,tsx}": "pnpm --dir front exec oxlint --fix"
-  },
   "type": "module",
   "devDependencies": {
-    "concurrently": "^10.0.5",
-    "husky": "^9.1.7",
-    "lint-staged": "^17.5.0"
+    "concurrently": "^10.1.0",
+    "lefthook": "^2.3.2",
+    "prettier": "^3.10.2"
   }
 }
