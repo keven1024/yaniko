@@ -4,7 +4,7 @@ import Code from "@/components/code";
 import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { RequestLog } from "./types";
+import type { LogMessage, RequestLog } from "./types";
 
 type LogDetailProps = {
   entry: RequestLog | null;
@@ -12,11 +12,7 @@ type LogDetailProps = {
 };
 
 export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
-  const headers = Object.entries(entry?.payload?.header ?? {});
-  const body = entry?.payload?.body;
-  // Binary bodies only carry metadata (mime_type/size/ext), so fall back to the whole object.
-  const bodyValue = body && "content" in body ? body.content : body;
-  const bodyLanguage = body?.type === "text" ? "text" : "json";
+  const { request, respond } = entry?.payload || {};
 
   return (
     <Sheet open={Boolean(entry)} onOpenChange={onOpenChange}>
@@ -48,34 +44,50 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
                 <dd className="font-mono tabular-nums">{dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")}</dd>
               </dl>
 
-              <section className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Request headers</h2>
-                {headers.length > 0 ? (
-                  <ul className="space-y-1 rounded-xl border bg-muted/30 p-3 font-mono text-xs">
-                    {headers.map(([name, value]) => (
-                      <li key={name} className="break-all">
-                        <span className="text-muted-foreground">{name}:</span> {value}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No request headers.</p>
-                )}
-              </section>
-
-              <section className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Request body</h2>
-                {body?.type ? (
-                  <Code value={formatJson(bodyValue)} language={bodyLanguage} title={`${body.type} body`} />
-                ) : (
-                  <p className="text-xs text-muted-foreground">No request body.</p>
-                )}
-              </section>
+              <MessageDetail label="Request" {...request} />
+              {respond && <MessageDetail label="Response" {...respond} />}
             </div>
           </>
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function MessageDetail({ label, header, body }: LogMessage & { label: string }) {
+  const headers = Object.entries(header ?? {});
+  const bodyValue = body && "content" in body ? body.content : body;
+
+  return (
+    <>
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label} headers</h2>
+        {headers.length > 0 ? (
+          <ul className="space-y-1 rounded-xl border bg-muted/30 p-3 font-mono text-xs">
+            {headers.map(([name, value]) => (
+              <li key={name} className="break-all">
+                <span className="text-muted-foreground">{name}:</span> {value}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label} body</h2>
+        {body?.type ? (
+          <Code
+            value={body.type === "text" ? String(bodyValue) : formatJson(bodyValue)}
+            language={body.type === "text" ? "text" : "json"}
+            title={`${body.type} body`}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">No {label.toLowerCase()} body.</p>
+        )}
+      </section>
+    </>
   );
 }
 

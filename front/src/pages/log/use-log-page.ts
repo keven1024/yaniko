@@ -6,12 +6,14 @@ async function fetchLogs(url: string) {
   const response = await fetch(url);
   const result = (await response.json()) as {
     success: boolean;
-    data: RequestLog[];
-    page: { total: number; offset: number; limit: number };
+    data: {
+      data: RequestLog[];
+      page: { total: number; offset: number; limit: number };
+    };
     msg?: string;
   };
   if (!response.ok || !result.success) throw new Error(result.msg ?? "Failed to load request logs");
-  return result;
+  return result.data;
 }
 
 export function useLogLists(query: string, pageSize: number) {

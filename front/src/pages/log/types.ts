@@ -1,3 +1,8 @@
+export type LogMessage = {
+  header?: Record<string, string>;
+  body?: { type?: string; content?: unknown } | null;
+};
+
 export type RequestLog = {
   id: string;
   method: string;
@@ -5,9 +10,6 @@ export type RequestLog = {
   status: number;
   path: string;
   ip: string;
-  payload: {
-    header?: Record<string, string>;
-    body?: { type?: string; content?: unknown } | null;
-  } | null;
+  payload: { request: LogMessage; respond: LogMessage } | null;
   created_at: number;
 };
