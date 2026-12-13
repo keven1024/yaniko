@@ -12,8 +12,7 @@ pub struct Model {
     pub session_id: String,
     pub source: String,
     #[sea_orm(indexed)]
-    #[sea_orm(default_expr = "Expr::current_timestamp()")]
-    pub created_at: DateTimeUtc,
+    pub created_at: i64,
 }
 
 #[async_trait::async_trait]
@@ -24,6 +23,9 @@ impl ActiveModelBehavior for ActiveModel {
     {
         if insert && self.id.is_not_set() {
             self.id = Set(nanoid::nanoid!(10));
+        }
+        if insert && self.created_at.is_not_set() {
+            self.created_at = Set(ChronoUtc::now().timestamp_millis());
         }
         Ok(self)
     }

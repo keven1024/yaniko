@@ -1,4 +1,4 @@
-use sea_orm::entity::prelude::{DateTimeUtc, Uuid};
+use sea_orm::entity::prelude::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::domain::request_interaction::entity::Model as InteractionModel;
@@ -15,7 +15,7 @@ pub struct Model {
     pub payload: serde_json::Value,
     #[serde(default)]
     pub interactions: Vec<InteractionModel>,
-    pub created_at: DateTimeUtc,
+    pub created_at: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

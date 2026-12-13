@@ -34,8 +34,7 @@ pub struct Model {
     pub ip: String,
     pub payload: Json,
     #[sea_orm(indexed)]
-    #[sea_orm(default_expr = "Expr::current_timestamp()")]
-    pub created_at: DateTimeUtc,
+    pub created_at: i64,
     #[sea_orm(has_many)]
     pub interactions: HasMany<super::request_interaction::Entity>,
 }
@@ -48,6 +47,9 @@ impl ActiveModelBehavior for ActiveModel {
     {
         if insert && self.id.is_not_set() {
             self.id = Set(Uuid::new_v4());
+        }
+        if insert && self.created_at.is_not_set() {
+            self.created_at = Set(ChronoUtc::now().timestamp_millis());
         }
         Ok(self)
     }

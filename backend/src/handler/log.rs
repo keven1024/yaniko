@@ -7,7 +7,6 @@ use axum_extra::extract::Query;
 use garde::Validate;
 use sea_orm::{
     ColumnTrait, Condition, ExprTrait, Order,
-    entity::prelude::DateTimeUtc,
     sea_query::{Alias, Expr, Func, LikeExpr},
 };
 use serde::Deserialize;
@@ -48,9 +47,9 @@ pub struct ListQuery {
     #[garde(ip)]
     ip: Option<String>,
     #[garde(skip)]
-    start_time: Option<DateTimeUtc>,
+    start_time: Option<i64>,
     #[garde(skip)]
-    end_time: Option<DateTimeUtc>,
+    end_time: Option<i64>,
 }
 
 pub async fn handle_log_list(
@@ -74,6 +73,27 @@ pub async fn handle_log_list(
     }
     if !query.status.is_empty() {
         condition = condition.add(Column::Status.is_in(query.status));
+    }
+    if let Some(search) = query.search {
+        let pattern = format!(
+            "%{}%",
+            search
+                .to_lowercase()
+                .replace('!', "!!")
+                .replace('%', "!%")
+                .replace('_', "!_")
+        );
+        let pattern = LikeExpr::new(pattern).escape('!');
+        condition = condition.add(
+            Condition::any()
+                .add(Expr::expr(Func::lower(Expr::col(Column::Method))).like(pattern.clone()))
+                .add(Expr::expr(Func::lower(Expr::col(Column::Path))).like(pattern.clone()))
+                .add(
+                    Expr::col(Column::Status)
+                        .cast_as(Alias::new("text"))
+                        .like(pattern),
+                ),
+        );
     }
     if let Some(ip) = query.ip {
         condition = condition.add(Column::Ip.eq(ip));
