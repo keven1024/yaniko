@@ -9,5 +9,5 @@ export type RequestLog = {
     header?: Record<string, string>;
     body?: { type?: string; content?: unknown } | null;
   } | null;
-  created_at: string;
+  created_at: number;
 };

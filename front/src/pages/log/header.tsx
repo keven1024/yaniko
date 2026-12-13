@@ -1,5 +1,6 @@
-import { Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { DateTimeRangeField, InputField, MultiSelectField } from "@/components/field";
+import AsyncButton from "@/components/async-button";
 import { statusFilters } from "./status-filters";
 
 const protoFilters = [
@@ -9,7 +10,7 @@ const protoFilters = [
   { value: "grpc", label: "gRPC" },
 ];
 
-export default function Header() {
+export default function Header({ mutate }: { mutate: () => Promise<unknown> }) {
   return (
     <>
       <div className="flex items-center gap-2">
@@ -18,6 +19,19 @@ export default function Header() {
           <InputField name="search" placeholder="Search path, method or status…" aria-label="Search request logs" className="h-8 rounded-lg pl-9" />
         </div>
         <DateTimeRangeField name="dateTimeRange" className="h-8 rounded-lg" align="end" />
+        <AsyncButton
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-8 rounded-lg"
+          aria-label="Refresh logs"
+          title="Refresh logs"
+          onClick={async () => {
+            await mutate();
+          }}
+        >
+          <RefreshCw />
+        </AsyncButton>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <MultiSelectField

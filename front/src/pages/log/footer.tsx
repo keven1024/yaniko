@@ -9,16 +9,17 @@ const pageSizeItems = ["10", "20", "50", "100"].map((size) => ({ value: size, la
 
 type FooterProps = {
   table: LogTable;
-  page: ReturnType<typeof useLogLists>;
+  result: ReturnType<typeof useLogLists>;
 };
 
-export default function Footer({ table, page }: FooterProps) {
-  const { rowCount, offset, pageIndex, setPage, isLoading, error } = page;
+export default function Footer({ table, result }: FooterProps) {
+  const { page, pageIndex, setPage, isLoading, error } = result;
+  const { total = 0, offset = 0 } = page ?? {};
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
       <div className="font-mono tabular-nums">
-        {rowCount === 0 ? "0 requests" : `${offset + 1}–${offset + table.getRowModel().rows.length} of ${rowCount} requests`}
+        {total === 0 ? "0 requests" : `${offset + 1}–${offset + table.getRowModel().rows.length} of ${total} requests`}
       </div>
       <div className="flex items-center gap-1.5">
         <SelectField name="pageSize" options={pageSizeItems} className="h-7! w-28! rounded-lg text-xs" aria-label="Rows per page">

@@ -80,8 +80,16 @@ export type LogTable = ReactTable<typeof features, RequestLog>;
 export default function Log() {
   const [selected, setSelected] = useState<RequestLog | null>(null);
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
+  const [now] = useState(() => dayjs().startOf("minute"));
   const form = useForm<LogForm>({
-    defaultValues: { search: "", method: [], status: [], proto: [], dateTimeRange: {}, pageSize: "20" },
+    defaultValues: {
+      search: "",
+      method: [],
+      status: [],
+      proto: [],
+      dateTimeRange: { from: now.subtract(1, "hour").toDate(), to: now.toDate() },
+      pageSize: "20",
+    },
   });
   const [search, method, status, proto, { from, to }, size] = useWatch({
     control: form.control,
@@ -92,25 +100,25 @@ export default function Log() {
   method.forEach((value) => params.append("method", value));
   status.forEach((value) => params.append("status", value));
   proto.forEach((value) => params.append("protocol", value));
-  if (from) params.set("start_time", from.toISOString());
-  if (to) params.set("end_time", new Date(to.getTime() + 59_999).toISOString());
+  if (from) params.set("start_time", String(from.getTime()));
+  if (to) params.set("end_time", String(to.getTime() + 59_999));
   const filtered = params.size > 0;
   params.set("sort", sorting[0].id);
   params.set("desc", String(sorting[0].desc));
 
-  const page = useLogLists(params.toString(), Number(size || 20));
-  const { logs, rowCount, isLoading, error, pageIndex, pageSize } = page;
+  const result = useLogLists(params.toString(), Number(size || 20));
+  const { data = [], page, isLoading, error, pageIndex, pageSize, mutate } = result;
   const table = useTable({
     features,
     columns,
-    data: logs,
+    data,
     getRowId: (row) => row.id,
     manualSorting: true,
     enableMultiSort: false,
     enableSortingRemoval: false,
     onSortingChange: setSorting,
     manualPagination: true,
-    rowCount,
+    rowCount: page?.total ?? 0,
     state: { sorting, pagination: { pageIndex, pageSize } },
   });
   const rows = table.getRowModel().rows;
@@ -119,7 +127,7 @@ export default function Log() {
     <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <HookForm form={form}>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
-          <Header />
+          <Header mutate={mutate} />
 
           <div className="overflow-hidden rounded-xl border bg-background">
             <Table>
@@ -161,7 +169,7 @@ export default function Log() {
             </Table>
           </div>
 
-          <Footer table={table} page={page} />
+          <Footer table={table} result={result} />
         </div>
       </HookForm>
 

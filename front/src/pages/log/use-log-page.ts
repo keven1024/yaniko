@@ -4,14 +4,14 @@ import type { RequestLog } from "./types";
 
 async function fetchLogs(url: string) {
   const response = await fetch(url);
-  const { success, data, page, msg } = (await response.json()) as {
+  const result = (await response.json()) as {
     success: boolean;
     data: RequestLog[];
     page: { total: number; offset: number; limit: number };
     msg?: string;
   };
-  if (!response.ok || !success) throw new Error(msg ?? "Failed to load request logs");
-  return { logs: data, total: page.total };
+  if (!response.ok || !result.success) throw new Error(result.msg ?? "Failed to load request logs");
+  return result;
 }
 
 export function useLogLists(query: string, pageSize: number) {
@@ -19,17 +19,14 @@ export function useLogLists(query: string, pageSize: number) {
   const [{ pageIndex, key }, setPage] = useState({ pageIndex: 0, key: url });
   if (key !== url) setPage({ pageIndex: 0, key: url });
 
-  const offset = pageIndex * pageSize;
-  const { data, isLoading, error } = useSWR(`${url}&offset=${offset}`, fetchLogs);
-  const { logs = [], total: rowCount = 0 } = data ?? {};
+  const { data, isLoading, mutate, error } = useSWR(`${url}&offset=${pageIndex * pageSize}`, fetchLogs);
   return {
-    logs,
-    rowCount,
+    ...data,
     isLoading,
+    mutate,
     error,
     pageIndex,
     pageSize,
-    offset,
     setPage: (pageIndex: number) => setPage({ pageIndex, key }),
   };
 }
