@@ -72,7 +72,8 @@ pub async fn handle_http(
             &ip_info,
             &parts,
             status,
-            request_body_info.clone(),
+            request_body_info,
+            None,
         )
         .await;
 
@@ -91,7 +92,8 @@ pub async fn handle_http(
                     &ip_info,
                     &parts,
                     status,
-                    request_body_info.clone(),
+                    request_body_info,
+                    Some(Protocol::Sse),
                 )
                 .await;
                 let body_stream = stream! {
@@ -127,7 +129,8 @@ pub async fn handle_http(
                     &ip_info,
                     &parts,
                     status,
-                    request_body_info.clone(),
+                    request_body_info,
+                    None,
                 )
                 .await;
                 let body_stream = stream! {
@@ -151,7 +154,15 @@ pub async fn handle_http(
     });
     let body_str = serde_json::to_string(&response_payload).expect("serialize response body error");
     let body = render_body(&body_str, &command.encoding).expect("encoding body error");
-    save_request_log(&user_info, &ip_info, &parts, status, request_body_info).await;
+    save_request_log(
+        &user_info,
+        &ip_info,
+        &parts,
+        status,
+        request_body_info,
+        None,
+    )
+    .await;
 
     (status, response_headers, Body::from(body)).into_response()
 }
@@ -162,11 +173,16 @@ async fn save_request_log(
     parts: &Parts,
     status: StatusCode,
     body_info: serde_json::Value,
+    protocol: Option<Protocol>,
 ) {
     if let Err(error) = request_log::create(RequestLog {
         session_id: user_info.session_id.clone(),
         method: parts.method.to_string(),
-        protocol: Protocol::Http,
+        protocol: if body_info["type"] == "grpc" {
+            Protocol::Grpc
+        } else {
+            protocol.unwrap_or_default()
+        },
         status: status.as_u16(),
         path: parts.uri.path().to_owned(),
         ip: ip_info.ip.clone(),
