@@ -2,7 +2,8 @@ use std::error::Error;
 
 use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
-    ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    ActiveModelTrait, Condition, EntityTrait, Order, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set,
 };
 
 use crate::{
@@ -44,16 +45,20 @@ pub async fn get_by_id(id: Uuid) -> Result<Option<Model>, Box<dyn Error + Send +
 
 pub async fn list(
     where_condition: Condition,
+    sort: request_log::Column,
+    order: Order,
     offset: u64,
     limit: u64,
-) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
-    request_log::Entity::find()
-        .filter(where_condition)
-        .order_by_desc(request_log::Column::CreatedAt)
+) -> Result<(Vec<Model>, u64), Box<dyn Error + Send + Sync>> {
+    let db = get_db()?;
+    let query = request_log::Entity::find().filter(where_condition);
+    let total = query.clone().count(&db).await?;
+    let logs = query
+        .order_by(sort, order)
+        .order_by_desc(request_log::Column::Id)
         .offset(offset)
         .limit(limit)
-        .all(&get_db()?)
-        .await
-        .map(|models| models.into_iter().map(Into::into).collect())
-        .map_err(Into::into)
+        .all(&db)
+        .await?;
+    Ok((logs.into_iter().map(Into::into).collect(), total))
 }
