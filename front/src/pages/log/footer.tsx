@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/field";
 import type { features } from "./columns";
 import type { RequestLog } from "./types";
-import type { useLogPage } from "./use-log-page";
+import type { useLogLists } from "./use-log-page";
 
 const pageSizeItems = ["10", "20", "50", "100"].map((size) => ({ value: size, label: `${size} / page` }));
 
 type FooterProps = {
   table: Table<typeof features, RequestLog>;
-  page: ReturnType<typeof useLogPage>;
+  page: ReturnType<typeof useLogLists>;
 };
 
 export default function Footer({ table, page }: FooterProps) {

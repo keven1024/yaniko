@@ -1,22 +1,6 @@
 import { Search } from "lucide-react";
-import type { UseFormReturn } from "react-hook-form";
-import type { DateTimeRange } from "@/components/date-time-range-picker";
-import { DateTimeRangeField, MultiSelectField } from "@/components/field";
-import HookForm from "@/components/field/hook-form";
-import { Input } from "@/components/ui/input";
+import { DateTimeRangeField, InputField, MultiSelectField } from "@/components/field";
 import { statusFilters } from "./status-filters";
-
-export type LogFilters = {
-  search: string;
-  method: string[];
-  status: string[];
-  proto: string[];
-  dateTimeRange: DateTimeRange;
-};
-
-type HeaderProps = {
-  form: UseFormReturn<LogFilters>;
-};
 
 const protoFilters = [
   { value: "http", label: "HTTP" },
@@ -25,18 +9,13 @@ const protoFilters = [
   { value: "grpc", label: "gRPC" },
 ];
 
-export default function Header({ form }: HeaderProps) {
+export default function Header() {
   return (
-    <HookForm form={form}>
+    <>
       <div className="flex items-center gap-2">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            {...form.register("search")}
-            placeholder="Search path, method or status…"
-            aria-label="Search request logs"
-            className="h-8 rounded-lg pl-9"
-          />
+          <InputField name="search" placeholder="Search path, method or status…" aria-label="Search request logs" className="h-8 rounded-lg pl-9" />
         </div>
         <DateTimeRangeField name="dateTimeRange" className="h-8 rounded-lg" align="end" />
       </div>
@@ -50,6 +29,6 @@ export default function Header({ form }: HeaderProps) {
         <MultiSelectField name="status" options={statusFilters} placeholder="All statuses" className="min-h-8 w-52 rounded-lg" />
         <MultiSelectField name="proto" options={protoFilters} placeholder="All protocols" className="min-h-8 w-40 rounded-lg" />
       </div>
-    </HookForm>
+    </>
   );
 }

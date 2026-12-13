@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Inbox } from "lucide-react";
-import { useLogPage } from "./use-log-page";
+import { useLogLists } from "./use-log-page";
 import { useTable, type SortingState } from "@tanstack/react-table";
 import { useForm, useWatch } from "react-hook-form";
 import type { DateTimeRange } from "@/components/date-time-range-picker";
@@ -45,7 +45,7 @@ export default function Log() {
   params.set("sort", sorting[0].id);
   params.set("desc", String(sorting[0].desc));
 
-  const page = useLogPage(params.toString(), Number(size || 20));
+  const page = useLogLists(params.toString(), Number(size || 20));
   const { logs, rowCount, isLoading, error, pageIndex, pageSize } = page;
   const table = useTable({
     features,
