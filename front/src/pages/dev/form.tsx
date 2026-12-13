@@ -29,10 +29,10 @@ type DevFormValues = {
 const methodOptions = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ value, label: value }));
 
 const tagOptions = [
-  { value: "react", label: "React" },
-  { value: "typescript", label: "TypeScript" },
-  { value: "tailwind", label: "Tailwind CSS" },
-  { value: "base-ui", label: "Base UI" },
+  { value: "react", label: "React", desc: "Build interfaces with reusable components." },
+  { value: "typescript", label: "TypeScript", desc: "Add static types to JavaScript." },
+  { value: "tailwind", label: "Tailwind CSS", desc: "Style elements with utility classes." },
+  { value: "base-ui", label: "Base UI", desc: "Accessible React components without preset styles." },
   { value: "vite", label: "Vite" },
 ];
 
