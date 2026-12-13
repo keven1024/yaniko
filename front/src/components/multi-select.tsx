@@ -95,7 +95,7 @@ export function MultiSelect<T extends string = string>({
                   <Item size="xs" className="p-0">
                     <ItemContent>
                       <ItemTitle className="whitespace-nowrap">{label ?? item}</ItemTitle>
-                      <ItemDescription>{desc}</ItemDescription>
+                      <ItemDescription className="text-xs">{desc}</ItemDescription>
                     </ItemContent>
                   </Item>
                 )}
