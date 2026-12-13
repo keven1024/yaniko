@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import withHookForm, { type WithHookFormProps } from "./with-hook-form";
-import withLabel from "./with-label";
+import withLabel, { type WithLabelProps } from "./with-label";
 
 type TextareaControlProps = ComponentProps<typeof Textarea> & { invalid?: boolean };
 
@@ -10,5 +10,5 @@ function TextareaControl({ invalid, ...props }: TextareaControlProps) {
 }
 
 const LabeledTextarea = withLabel(TextareaControl);
-export type TextareaFieldProps = WithHookFormProps<TextareaControlProps>;
-export const TextareaField = withHookForm<TextareaControlProps>(LabeledTextarea);
+export type TextareaFieldProps = WithHookFormProps<WithLabelProps<TextareaControlProps>>;
+export const TextareaField = withHookForm<WithLabelProps<TextareaControlProps>>(LabeledTextarea);
