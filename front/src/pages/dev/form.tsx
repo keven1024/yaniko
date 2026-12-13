@@ -1,5 +1,14 @@
 import showDialog from "@/utils/show-dialog";
-import { DateTimeRangeField, InputField, KeyValueField, MonacoField, MonacoWithSelectField, SelectField, TextareaField } from "@/components/field";
+import {
+  DateTimeRangeField,
+  InputField,
+  KeyValueField,
+  MonacoField,
+  MonacoWithSelectField,
+  MultiSelectField,
+  SelectField,
+  TextareaField,
+} from "@/components/field";
 import FormButton from "@/components/field/form-button";
 import HookForm from "@/components/field/hook-form";
 import type { DateTimeRange } from "@/components/date-time-range-picker";
@@ -9,6 +18,7 @@ import Code from "@/components/code";
 type DevFormValues = {
   name: string;
   method: string;
+  tags: string[];
   description: string;
   payload: string;
   snippet: string;
@@ -17,6 +27,14 @@ type DevFormValues = {
 };
 
 const methodOptions = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ value, label: value }));
+
+const tagOptions = [
+  { value: "react", label: "React" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "tailwind", label: "Tailwind CSS" },
+  { value: "base-ui", label: "Base UI" },
+  { value: "vite", label: "Vite" },
+];
 
 const initialRange: DateTimeRange = (() => {
   const from = new Date();
@@ -33,6 +51,7 @@ export default function DevForm() {
       defaultValues={{
         name: "",
         method: "GET",
+        tags: [],
         description: "",
         payload: `{\n  "ok": true\n}`,
         snippet: `console.log("hello");`,
@@ -55,6 +74,14 @@ export default function DevForm() {
         />
 
         <SelectField name="method" label="Method" description="Select input with preset options." options={methodOptions} defaultValue="GET" />
+
+        <MultiSelectField
+          name="tags"
+          label="Tags"
+          description="Multiple select with searchable chips."
+          options={tagOptions}
+          placeholder="Pick some tags…"
+        />
 
         <TextareaField name="description" label="Description" placeholder="Describe this request…" description="Multi-line text input." rows={3} />
 

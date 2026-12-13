@@ -1,5 +1,6 @@
 export { InputField, type InputFieldProps } from "./input-field";
 export { SelectField, type SelectFieldOption, type SelectFieldProps } from "./select-field";
+export { MultiSelectField, type MultiSelectFieldOption, type MultiSelectFieldProps } from "./multi-select-field";
 export { TextareaField, type TextareaFieldProps } from "./textarea-field";
 export { MonacoField, MonacoWithSelectField, type MonacoFieldProps, type MonacoWithSelectFieldProps } from "./monaco-field";
 export { KeyValueField, type KeyValueFieldProps } from "./key-value-field";
