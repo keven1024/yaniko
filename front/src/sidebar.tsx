@@ -1,13 +1,12 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router";
-import { Activity, Cable, House } from "lucide-react";
+import { Activity, Cable, House, ScrollText, Terminal } from "lucide-react";
 
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -24,6 +23,7 @@ type SidebarLink = {
 const Menu: SidebarLink[] = [
   { name: "Overview", url: "/", icon: House },
   { name: "HTTP", url: "/http", icon: Activity },
+  ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),
   { name: "WebSocket", url: "/websocket", icon: Cable },
 ];
 
@@ -40,7 +40,7 @@ function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: bool
 }
 
 export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const location = useLocation();
+  const { pathname } = useLocation();
 
   return (
     <Sidebar {...props}>
@@ -50,12 +50,8 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
             Y
           </div> */}
           <div className="min-w-0 transition-[opacity,transform] duration-200 group-data-[collapsible=icon]:-translate-x-2 group-data-[collapsible=icon]:opacity-0">
-            <div className="truncate font-sans text-sm font-semibold tracking-[-0.02em] text-[#2F3437]">
-              Yaniko
-            </div>
-            <p className="truncate pt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[#787774]">
-              API mock &amp; testing workspace
-            </p>
+            <div className="truncate font-sans text-sm font-semibold tracking-[-0.02em] text-[#2F3437]">Yaniko</div>
+            <p className="truncate pt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[#787774]">API mock &amp; testing workspace</p>
           </div>
         </div>
       </SidebarHeader>
@@ -65,11 +61,7 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
           <SidebarGroupContent>
             <SidebarMenu>
               {Menu.map((item) => (
-                <SidebarLinkItem
-                  key={item.name}
-                  data={item}
-                  isActive={location.pathname === item.url}
-                />
+                <SidebarLinkItem key={item.name} data={item} isActive={pathname === item.url || pathname.startsWith(`${item.url}/`)} />
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
