@@ -1,25 +1,23 @@
-import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import HookForm from "@/components/field/hook-form";
 import FormButton from "@/components/field/form-button";
-import { InputField, type InputFieldProps } from "@/components/field/input-field";
+import { InputField } from "@/components/field/input-field";
 import { type SelectFieldOption } from "@/components/field/select-field";
-import { type MonacoWithSelectFieldProps } from "@/components/field/monaco-field";
+import type { MonacoWithSelectField } from "@/components/field/monaco-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { parseCommand, splitUnescaped } from "@/utils/command";
 import showDialog from "@/utils/show-dialog";
 
-type CommandFormField = {
+type CommandFormField = Pick<ComponentProps<typeof InputField>, "label" | "rules"> & {
   com: ComponentType<any>;
   key: string;
-  label?: InputFieldProps["label"];
   placeholder?: string;
   description?: ReactNode;
-  rules?: InputFieldProps["rules"];
   className?: string;
-  options?: SelectFieldOption[] | MonacoWithSelectFieldProps["options"];
-  height?: MonacoWithSelectFieldProps["height"];
+  options?: SelectFieldOption[] | ComponentProps<typeof MonacoWithSelectField>["options"];
+  height?: ComponentProps<typeof MonacoWithSelectField>["height"];
 };
 
 type CommandFormValues = Record<string, any>;
@@ -70,7 +68,9 @@ function CommandDialogForm({
               <TabsTrigger value="raw">Raw</TabsTrigger>
             </TabsList>
             <TabsContent value="form" className="space-y-4 pt-2">
-              {(Fields ?? []).map(({ com: Com, key, ...rest }) => <Com key={key} name={key} {...rest} />)}
+              {(Fields ?? []).map(({ com: Com, key, ...rest }) => (
+                <Com key={key} name={key} {...rest} />
+              ))}
             </TabsContent>
             <TabsContent value="raw" className="pt-2">
               <InputField name="raw" autoFocus className="font-mono text-xs" />
@@ -80,16 +80,16 @@ function CommandDialogForm({
           <InputField name="raw" label="Raw command" autoFocus className="font-mono text-xs" />
         )}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => hide()}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => hide()}>
+            Cancel
+          </Button>
           <FormButton
             type="button"
             disabled={false}
             onClick={async ({ form }) => {
               await form.handleSubmit((data) => {
                 const formValues = data as CommandFormValues;
-                const value = mode === "raw"
-                  ? formValues.raw?.trim() ?? ""
-                  : (formToCmd?.(formValues, command) ?? "").trim();
+                const value = mode === "raw" ? (formValues.raw?.trim() ?? "") : (formToCmd?.(formValues, command) ?? "").trim();
                 if (!value) return;
                 onSubmit(value);
                 hide(value);
@@ -104,12 +104,16 @@ function CommandDialogForm({
   );
 }
 
-export function CommandView({ value, onChange, options = [] }: { value: string; onChange: (value: string) => void, options?: CommandOptions[] }) {
-  const parsedCommands = useMemo(() => parseCommand<ParsedCommand>(value, (result, command, args, index) => {
-    const option = options.find((r) => r?.prefix?.includes(command))
-    if (option) return [...result, { ...option, command, args, index }];
-    return result;
-  }), [options, value]);
+export function CommandView({ value, onChange, options = [] }: { value: string; onChange: (value: string) => void; options?: CommandOptions[] }) {
+  const parsedCommands = useMemo(
+    () =>
+      parseCommand<ParsedCommand>(value, (result, command, args, index) => {
+        const option = options.find((r) => r?.prefix?.includes(command));
+        if (option) return [...result, { ...option, command, args, index }];
+        return result;
+      }),
+    [options, value],
+  );
 
   function showCommandEditor(command: ParsedCommand) {
     const commandValue = [command.command, ...command.args].join(":");
@@ -142,30 +146,35 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
   return (
     <>
       <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-2">
-        {parsedCommands.length > 0 ? parsedCommands.map((command) => {
-          const commandValue = [command.command, ...command.args].join(":");
-          return (
-            <span key={`${commandValue}-${command.index}`} className="inline-flex max-w-full items-center rounded-md border border-border bg-muted font-mono text-xs text-foreground">
-              <button
-                type="button"
-                onClick={() => showCommandEditor(command)}
-                className="max-w-md truncate rounded-l-md py-0.5 pl-2 pr-1 transition-colors hover:bg-primary/10"
-                title="Edit command"
+        {parsedCommands.length > 0 ? (
+          parsedCommands.map((command) => {
+            const commandValue = [command.command, ...command.args].join(":");
+            return (
+              <span
+                key={`${commandValue}-${command.index}`}
+                className="inline-flex max-w-full items-center rounded-md border border-border bg-muted font-mono text-xs text-foreground"
               >
-                <span className="truncate">{commandValue}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => deleteCommand(command.index)}
-                className="rounded-r-md p-1 pr-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                aria-label={`Delete command ${commandValue}`}
-                title="Delete command"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          );
-        }) : (
+                <button
+                  type="button"
+                  onClick={() => showCommandEditor(command)}
+                  className="max-w-md truncate rounded-l-md py-0.5 pl-2 pr-1 transition-colors hover:bg-primary/10"
+                  title="Edit command"
+                >
+                  <span className="truncate">{commandValue}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteCommand(command.index)}
+                  className="rounded-r-md p-1 pr-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete command ${commandValue}`}
+                  title="Delete command"
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            );
+          })
+        ) : (
           <span className="text-xs text-muted-foreground">No commands in the URL.</span>
         )}
       </div>
@@ -176,12 +185,14 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
             <button
               key={option.label}
               type="button"
-              onClick={() => showCommandEditor({
-                ...option,
-                command: option?.prefix?.[0] ?? "",
-                args: [],
-                index: null,
-              })}
+              onClick={() =>
+                showCommandEditor({
+                  ...option,
+                  command: option?.prefix?.[0] ?? "",
+                  args: [],
+                  index: null,
+                })
+              }
               className="inline-flex items-center rounded-md border border-dashed border-border px-2 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:bg-primary/10 hover:text-foreground"
             >
               + {option.label}

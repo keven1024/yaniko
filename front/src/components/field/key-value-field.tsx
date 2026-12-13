@@ -1,6 +1,4 @@
-import { KeyValueEditor, type KeyValueEditorProps } from "@/components/key-value-editor";
-import withHookForm, { type WithHookFormProps } from "./with-hook-form";
+import { KeyValueEditor } from "@/components/key-value-editor";
+import withHookForm from "./with-hook-form";
 
-export type KeyValueFieldProps = WithHookFormProps<KeyValueEditorProps>;
-export const KeyValueField = withHookForm<KeyValueEditorProps>(KeyValueEditor);
-
+export const KeyValueField = withHookForm(KeyValueEditor);

@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { EditorProps } from "@monaco-editor/react";
 import Monaco from "@/components/monaco";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import withHookForm, { type WithHookFormProps } from "./with-hook-form";
-import withLabel, { type WithLabelProps } from "./with-label";
+import withHookForm from "./with-hook-form";
+import withLabel from "./with-label";
 
 type MonacoControlProps = Omit<EditorProps, "className" | "defaultValue" | "onChange" | "value" | "options" | "language" | "defaultLanguage"> & {
   value?: string;
@@ -41,7 +41,11 @@ function MonacoWithSelectControl({ options, ...props }: MonacoWithSelectControlP
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+            {options.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       )}
@@ -50,7 +54,5 @@ function MonacoWithSelectControl({ options, ...props }: MonacoWithSelectControlP
   );
 }
 
-export type MonacoFieldProps = WithHookFormProps<WithLabelProps<MonacoControlProps>>;
-export type MonacoWithSelectFieldProps = WithHookFormProps<WithLabelProps<MonacoWithSelectControlProps>>;
-export const MonacoField = withHookForm<WithLabelProps<MonacoControlProps>>(withLabel(MonacoControl));
-export const MonacoWithSelectField = withHookForm<WithLabelProps<MonacoWithSelectControlProps>>(withLabel(MonacoWithSelectControl));
+export const MonacoField = withHookForm(withLabel(MonacoControl));
+export const MonacoWithSelectField = withHookForm(withLabel(MonacoWithSelectControl));
