@@ -12,10 +12,8 @@ use crate::{middleware::cookie::UserInfo, repo::script, schema::script::Column};
 
 #[derive(Deserialize)]
 pub struct ListQuery {
-    #[serde(default)]
-    offset: u64,
-    #[serde(default)]
-    limit: u64,
+    offset: Option<u64>,
+    limit: Option<u64>,
 }
 
 pub async fn handle_script_list(
@@ -24,8 +22,8 @@ pub async fn handle_script_list(
 ) -> Response {
     match script::list(
         Condition::all().add(Column::SessionId.eq(user_info.session_id)),
-        query.offset,
-        if query.limit == 0 { 20 } else { query.limit },
+        query.offset.unwrap_or_default(),
+        query.limit.filter(|limit| *limit != 0).unwrap_or(20),
     )
     .await
     {
