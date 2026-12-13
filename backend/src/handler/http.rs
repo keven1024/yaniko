@@ -1,5 +1,6 @@
 use crate::domain::request_interaction::{Direction, Model as Interaction};
 use crate::domain::request_log::{Model as RequestLog, Protocol};
+use crate::handler::response;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{request_interaction, request_log};
 use crate::service;
@@ -204,7 +205,7 @@ fn render_response_body(
                 ));
             }
         },
-        None => json!({"success": true, "data": data}),
+        None => response::wrap(true, None, data),
     };
     return Ok((
         utils::get_compress_json(encoding, &content)?,

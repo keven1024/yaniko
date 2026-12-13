@@ -1,9 +1,5 @@
-use axum::{
-    Extension, Json,
-    extract::Path,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use super::response;
+use axum::{Extension, extract::Path, http::StatusCode, response::Response};
 use axum_extra::extract::Query;
 use garde::Validate;
 use sea_orm::{
@@ -59,11 +55,7 @@ pub async fn handle_log_list(
     Query(query): Query<ListQuery>,
 ) -> Response {
     if let Err(error) = query.validate() {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "success": false, "msg": error.to_string() })),
-        )
-            .into_response();
+        return response::error(StatusCode::BAD_REQUEST, error);
     }
 
     let mut condition = Condition::all().add(Column::SessionId.eq(user_info.session_id));
@@ -109,7 +101,7 @@ pub async fn handle_log_list(
 
     let offset = query.offset.unwrap_or_default();
     let limit = query.limit.filter(|limit| *limit != 0).unwrap_or(20);
-    match request_log::list(
+    return match request_log::list(
         condition,
         match query.sort.unwrap_or(Sort::CreatedAt) {
             Sort::CreatedAt => Column::CreatedAt,
@@ -127,18 +119,12 @@ pub async fn handle_log_list(
     )
     .await
     {
-        Ok((logs, total)) => Json(json!({
-            "success": true,
+        Ok((logs, total)) => response::ok(json!({
             "data": logs,
-            "page": { "total": total, "offset": offset, "limit": limit }
-        }))
-        .into_response(),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "success": false, "msg": error.to_string() })),
-        )
-            .into_response(),
-    }
+            "page": { "total": total, "offset": offset, "limit": limit },
+        })),
+        Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    };
 }
 
 pub async fn handle_log_detail(
@@ -146,11 +132,7 @@ pub async fn handle_log_detail(
     Path(id): Path<String>,
 ) -> Response {
     let Ok(id) = Uuid::parse_str(&id) else {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"success": false, "msg": "Invalid log ID"})),
-        )
-            .into_response();
+        return response::error(StatusCode::BAD_REQUEST, "Invalid log ID");
     };
 
     return match request_log::get_by_id(
@@ -159,19 +141,14 @@ pub async fn handle_log_detail(
     )
     .await
     {
-        Ok(Some(log)) => Json(json!({"success": true, "data": log})).into_response(),
-        Ok(None) => (
-            StatusCode::NOT_FOUND,
-            Json(json!({"success": false, "msg": "Log not found"})),
-        )
-            .into_response(),
+        Ok(Some(log)) => response::ok(log),
+        Ok(None) => response::error(StatusCode::NOT_FOUND, "Log not found"),
         Err(error) => {
             tracing::error!(%error, %id, "failed to get request log");
-            (
+            response::error(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"success": false, "msg": "Failed to get request log"})),
+                "Failed to get request log",
             )
-                .into_response()
         }
     };
 }

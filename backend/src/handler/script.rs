@@ -1,9 +1,5 @@
-use axum::{
-    Extension, Json,
-    extract::Query,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use super::response;
+use axum::{Extension, extract::Query, http::StatusCode, response::Response};
 use sea_orm::{ColumnTrait, Condition};
 use serde::Deserialize;
 use serde_json::json;
@@ -20,20 +16,16 @@ pub async fn handle_script_list(
     Extension(user_info): Extension<UserInfo>,
     Query(query): Query<ListQuery>,
 ) -> Response {
-    match script::list(
+    return match script::list(
         Condition::all().add(Column::SessionId.eq(user_info.session_id)),
         query.offset.unwrap_or_default(),
         query.limit.filter(|limit| *limit != 0).unwrap_or(20),
     )
     .await
     {
-        Ok(scripts) => Json(json!({ "success": true, "data": scripts })).into_response(),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "success": false, "msg": error.to_string() })),
-        )
-            .into_response(),
-    }
+        Ok(scripts) => response::ok(scripts),
+        Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    };
 }
 
 /// 保存脚本并返回脚本 ID。
@@ -41,22 +33,8 @@ pub async fn handle_script_create(
     Extension(user_info): Extension<UserInfo>,
     source: String,
 ) -> Response {
-    match script::create(&user_info.session_id, &source).await {
-        Ok(script) => (
-            StatusCode::OK,
-            Json(json!({
-                "success": true,
-                "id": script.id,
-            })),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({
-                "success": false,
-                "msg": error.to_string(),
-            })),
-        )
-            .into_response(),
-    }
+    return match script::create(&user_info.session_id, &source).await {
+        Ok(script) => response::ok(json!({"id": script.id})),
+        Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    };
 }

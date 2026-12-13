@@ -1,19 +1,7 @@
-use axum::{Json, http::StatusCode};
-use serde::Serialize;
+use super::response;
+use axum::response::Response;
+use serde_json::json;
 
-#[derive(Serialize)]
-pub struct HealthResponse {
-    pub status: &'static str,
-    pub message: &'static str,
-}
-
-/// General health endpoint
-pub async fn handle_health() -> (StatusCode, Json<HealthResponse>) {
-    (
-        StatusCode::OK,
-        Json(HealthResponse {
-            status: "ok",
-            message: "healthy",
-        }),
-    )
+pub async fn handle_health() -> Response {
+    return response::ok(json!({"status": "ok", "message": "healthy"}));
 }
