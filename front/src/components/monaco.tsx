@@ -1,9 +1,7 @@
 import Editor, { type EditorProps } from "@monaco-editor/react";
 
-type MonacoProps = Omit<EditorProps, "className" | "defaultValue" | "onChange" | "value"> & {
-  value?: string;
+export type MonacoProps = Omit<EditorProps, "defaultValue" | "onChange"> & {
   onChange?: (value: string) => void;
-  className?: string;
 };
 
 export default function Monaco({ value, onChange, language, height = "220px", className, options, ...props }: MonacoProps) {

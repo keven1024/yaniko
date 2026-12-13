@@ -1,33 +1,18 @@
 import { useState } from "react";
-import type { EditorProps } from "@monaco-editor/react";
-import Monaco from "@/components/monaco";
+import Monaco, { type MonacoProps } from "@/components/monaco";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import withHookForm from "./with-hook-form";
 import withLabel from "./with-label";
 
-type MonacoControlProps = Omit<EditorProps, "className" | "defaultValue" | "onChange" | "value" | "options" | "language" | "defaultLanguage"> & {
-  value?: string;
-  onChange?: (value: string) => void;
+type MonacoControlProps = Omit<MonacoProps, "options" | "defaultLanguage"> & {
   invalid?: boolean;
-  className?: string;
-  editorOptions?: EditorProps["options"];
-  language?: string;
+  editorOptions?: MonacoProps["options"];
 };
 
 type MonacoWithSelectControlProps = Omit<MonacoControlProps, "language"> & { options?: string[] };
 
-export function MonacoControl({ value, onChange, invalid, className, editorOptions, height = "220px", language, ...props }: MonacoControlProps) {
-  return (
-    <Monaco
-      {...props}
-      value={value}
-      onChange={onChange}
-      language={language}
-      height={height}
-      className={`${invalid ? "border-destructive" : "border-input"} ${className ?? ""}`}
-      options={editorOptions}
-    />
-  );
+export function MonacoControl({ invalid, className, editorOptions, ...props }: MonacoControlProps) {
+  return <Monaco {...props} className={`${invalid ? "border-destructive" : "border-input"} ${className ?? ""}`} options={editorOptions} />;
 }
 
 function MonacoWithSelectControl({ options, ...props }: MonacoWithSelectControlProps) {
