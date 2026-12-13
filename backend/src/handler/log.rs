@@ -1,28 +1,27 @@
 use axum::{
     Extension, Json,
-    extract::Query,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use axum_extra::extract::Query;
 use garde::Validate;
-use sea_orm::{ColumnTrait, Condition, entity::prelude::DateTimeUtc};
+use sea_orm::{
+    ColumnTrait, Condition, ExprTrait, Order,
+    entity::prelude::DateTimeUtc,
+    sea_query::{Alias, Expr, Func, LikeExpr},
+};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::{
-    middleware::cookie::UserInfo,
-    repo::request_log,
-    schema::request_log::{Column, Protocol as DbProtocol},
-};
+use crate::{middleware::cookie::UserInfo, repo::request_log, schema::request_log::Column};
 
 #[derive(Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Protocol {
-    Http,
-    Sse,
-    #[serde(rename = "websocket")]
-    WebSocket,
-    Grpc,
+#[serde(rename_all = "snake_case")]
+enum Sort {
+    CreatedAt,
+    Method,
+    Status,
+    Protocol,
 }
 
 #[derive(Deserialize, Validate)]
@@ -31,12 +30,21 @@ pub struct ListQuery {
     offset: Option<u64>,
     #[garde(range(max = 1000))]
     limit: Option<u64>,
-    #[garde(length(max = 32))]
-    method: Option<String>,
+    #[serde(default)]
+    #[garde(inner(length(max = 32)))]
+    method: Vec<String>,
+    #[serde(default)]
+    #[garde(inner(pattern(r"^(http|sse|websocket|grpc)$")))]
+    protocol: Vec<String>,
+    #[serde(default)]
     #[garde(skip)]
-    protocol: Option<Protocol>,
+    status: Vec<u16>,
     #[garde(skip)]
-    status: Option<u16>,
+    search: Option<String>,
+    #[garde(skip)]
+    sort: Option<Sort>,
+    #[garde(skip)]
+    desc: Option<bool>,
     #[garde(ip)]
     ip: Option<String>,
     #[garde(skip)]
@@ -58,19 +66,14 @@ pub async fn handle_log_list(
     }
 
     let mut condition = Condition::all().add(Column::SessionId.eq(user_info.session_id));
-    if let Some(method) = query.method {
-        condition = condition.add(Column::Method.eq(method));
+    if !query.method.is_empty() {
+        condition = condition.add(Column::Method.is_in(query.method));
     }
-    if let Some(protocol) = query.protocol {
-        condition = condition.add(Column::Protocol.eq(match protocol {
-            Protocol::Http => DbProtocol::Http,
-            Protocol::Sse => DbProtocol::Sse,
-            Protocol::WebSocket => DbProtocol::WebSocket,
-            Protocol::Grpc => DbProtocol::Grpc,
-        }));
+    if !query.protocol.is_empty() {
+        condition = condition.add(Column::Protocol.is_in(query.protocol));
     }
-    if let Some(status) = query.status {
-        condition = condition.add(Column::Status.eq(status));
+    if !query.status.is_empty() {
+        condition = condition.add(Column::Status.is_in(query.status));
     }
     if let Some(ip) = query.ip {
         condition = condition.add(Column::Ip.eq(ip));
@@ -82,14 +85,32 @@ pub async fn handle_log_list(
         condition = condition.add(Column::CreatedAt.lte(end_time));
     }
 
+    let offset = query.offset.unwrap_or_default();
+    let limit = query.limit.filter(|limit| *limit != 0).unwrap_or(20);
     match request_log::list(
         condition,
-        query.offset.unwrap_or_default(),
-        query.limit.filter(|limit| *limit != 0).unwrap_or(20),
+        match query.sort.unwrap_or(Sort::CreatedAt) {
+            Sort::CreatedAt => Column::CreatedAt,
+            Sort::Method => Column::Method,
+            Sort::Status => Column::Status,
+            Sort::Protocol => Column::Protocol,
+        },
+        if query.desc.unwrap_or(true) {
+            Order::Desc
+        } else {
+            Order::Asc
+        },
+        offset,
+        limit,
     )
     .await
     {
-        Ok(logs) => Json(json!({ "success": true, "data": logs })).into_response(),
+        Ok((logs, total)) => Json(json!({
+            "success": true,
+            "data": logs,
+            "page": { "total": total, "offset": offset, "limit": limit }
+        }))
+        .into_response(),
         Err(error) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "success": false, "msg": error.to_string() })),
