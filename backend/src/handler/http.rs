@@ -1,15 +1,14 @@
 use crate::domain::request_log::{Model as RequestLog, Protocol};
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::request_log;
-use crate::service::{self};
+use crate::service;
 use crate::utils;
 use async_stream::stream;
 use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
-use axum::http::HeaderValue;
 use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
-use axum::http::{HeaderMap, request::Parts};
+use axum::http::{HeaderMap, HeaderValue};
 use axum::{
     http::StatusCode,
     response::{
@@ -20,8 +19,7 @@ use axum::{
 use json_patch::merge;
 use percent_encoding::percent_decode_str;
 use rand::prelude::IndexedRandom;
-use serde_json::json;
-use std::error::Error;
+use serde_json::{Value, json};
 use std::{convert::Infallible, time::Duration};
 use tokio::time::{Instant, sleep};
 
@@ -64,55 +62,31 @@ pub async fn handle_http(
         .entry(CONTENT_TYPE)
         .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
 
-    if command.stream.is_none() && !command.body.is_empty() {
-        let body_str = get_random_body_str(&command.body);
-        let body = render_body(&body_str, &command.encoding).expect("encoding body error");
-        save_request_log(
-            &user_info,
-            &ip_info,
-            &parts,
-            status,
-            request_body_info,
-            None,
-        )
-        .await;
-
-        return (status, response_headers, Body::from(body)).into_response();
-    }
-
-    // 流式处理
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
-        let body: Vec<serde_json::Value> = service::get_body_chunks(&command.body, &data);
-        match command.stream.as_deref() {
-            Some("sse") => {
+    }
+    let (response, response_body) = match command.stream.as_deref() {
+        Some(kind @ ("sse" | "stream")) => {
+            let body = service::get_body_chunks(&command.body, &data);
+            let response_body = json!({"type": kind, "content": body});
+            let response = if kind == "sse" {
                 response_headers.remove(CONTENT_ENCODING);
-                save_request_log(
-                    &user_info,
-                    &ip_info,
-                    &parts,
-                    status,
-                    request_body_info,
-                    Some(Protocol::Sse),
-                )
-                .await;
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = service::calc_delay(&command.body,&command.delay,index);
-                             sleep(Duration::from_secs_f64(delay)).await;
+                            sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
                         }
-                        match chunk{
-                           serde_json::Value::Object(obj) =>{
+                        match chunk {
+                            Value::Object(obj) => {
                                 yield Event::default().json_data(obj);
                            }
-                            _=>{
+                            _ => {
                                 yield Ok::<Event, axum::Error>(Event::default().data(chunk.to_string()));
                             }
                         }
                     }
                 };
-                return (
+                (
                     status,
                     response_headers,
                     Sse::new(body_stream).keep_alive(
@@ -121,74 +95,60 @@ pub async fn handle_http(
                             .text("keep-alive"),
                     ),
                 )
-                    .into_response();
-            }
-            Some("stream") => {
-                save_request_log(
-                    &user_info,
-                    &ip_info,
-                    &parts,
-                    status,
-                    request_body_info,
-                    None,
-                )
-                .await;
+                    .into_response()
+            } else {
                 let body_stream = stream! {
                     for (index, chunk) in body.into_iter().enumerate() {
                         if index > 0 {
-                             let delay = service::calc_delay(&command.body,&command.delay,index);
-                             sleep(Duration::from_secs_f64(delay)).await;
+                            sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
                         }
                         yield Ok::<Bytes, Infallible>(Bytes::from(utils::get_compress_json(&command.encoding, chunk).expect("encoding body error")));
                     }
                 };
-                return (status, response_headers, Body::from_stream(body_stream)).into_response();
-            }
-            _ => {}
+                (status, response_headers, Body::from_stream(body_stream)).into_response()
+            };
+            (response, response_body)
         }
-    }
+        _ => {
+            let (body, response_body) = render_response_body(
+                command
+                    .body
+                    .choose(&mut rand::rng())
+                    .filter(|_| command.stream.is_none())
+                    .map(String::as_str),
+                data,
+                &command.encoding,
+            )
+            .expect("encoding body error");
+            (
+                (status, response_headers, Body::from(body)).into_response(),
+                response_body,
+            )
+        }
+    };
 
-    let response_payload = json!({
-        "success": true,
-        "data": data,
-    });
-    let body_str = serde_json::to_string(&response_payload).expect("serialize response body error");
-    let body = render_body(&body_str, &command.encoding).expect("encoding body error");
-    save_request_log(
-        &user_info,
-        &ip_info,
-        &parts,
-        status,
-        request_body_info,
-        None,
-    )
-    .await;
-
-    (status, response_headers, Body::from(body)).into_response()
-}
-
-async fn save_request_log(
-    user_info: &UserInfo,
-    ip_info: &IPInfo,
-    parts: &Parts,
-    status: StatusCode,
-    body_info: serde_json::Value,
-    protocol: Option<Protocol>,
-) {
     if let Err(error) = request_log::create(RequestLog {
         session_id: user_info.session_id.clone(),
         method: parts.method.to_string(),
-        protocol: if body_info["type"] == "grpc" {
+        protocol: if request_body_info["type"] == "grpc" {
             Protocol::Grpc
+        } else if command.stream.as_deref() == Some("sse") {
+            Protocol::Sse
         } else {
-            protocol.unwrap_or_default()
+            Protocol::Http
         },
         status: status.as_u16(),
         path: parts.uri.path().to_owned(),
         ip: ip_info.ip.clone(),
         payload: json!({
-            "header": service::parse_headers(&parts.headers),
-            "body": body_info,
+            "request": {
+                "header": service::parse_headers(&parts.headers),
+                "body": request_body_info,
+            },
+            "respond": {
+                "header": service::parse_headers(response.headers()),
+                "body": response_body,
+            },
         }),
         ..Default::default()
     })
@@ -196,17 +156,46 @@ async fn save_request_log(
     {
         tracing::warn!(%error, "failed to save request log");
     }
+    response
 }
 
-fn get_random_body_str(body: &[String]) -> String {
-    let mut rng = rand::rng();
-    body.choose(&mut rng).cloned().unwrap_or_default()
+fn render_response_body(
+    raw: Option<&str>,
+    data: Value,
+    encoding: &str,
+) -> Result<(Vec<u8>, Value), Box<dyn std::error::Error>> {
+    let content = match raw {
+        Some(raw) => match serde_json::from_str::<Value>(raw) {
+            Ok(value) => value,
+            Err(_) => {
+                return Ok((
+                    utils::get_compress_str(encoding, raw)?,
+                    json!({"type": "text", "content": raw}),
+                ));
+            }
+        },
+        None => json!({"success": true, "data": data}),
+    };
+    return Ok((
+        utils::get_compress_byte(encoding, serde_json::to_vec(&content)?)?,
+        json!({"type": "json", "content": content}),
+    ));
 }
 
-fn render_body(body_str: &str, encoding: &str) -> Result<Vec<u8>, Box<dyn Error>> {
-    if let Ok(body_json) = serde_json::from_str::<serde_json::Value>(body_str) {
-        utils::get_compress_json(encoding, body_json)
-    } else {
-        utils::get_compress_str(encoding, body_str)
-    }
-}
+// #[test]
+// fn logged_body_matches_uncompressed_response() {
+//     for (raw, kind, content) in [
+//         (Some("hello"), "text", json!("hello")),
+//         (Some(r#""hello""#), "json", json!("hello")),
+//         (Some(r#"{"ok": true}"#), "json", json!({"ok": true})),
+//         (None, "json", json!({"success": true, "data": {"id": 1}})),
+//     ] {
+//         let (bytes, logged) = render_response_body(raw, json!({"id": 1}), "").unwrap();
+//         assert_eq!(logged, json!({"type": kind, "content": content}));
+//         if kind == "text" {
+//             assert_eq!(bytes, b"hello");
+//         } else {
+//             assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), content);
+//         }
+//     }
+// }
