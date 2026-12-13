@@ -14,6 +14,11 @@ use crate::{
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {
     request_log::ActiveModel {
+        id: if model.id.is_nil() {
+            sea_orm::NotSet
+        } else {
+            Set(model.id)
+        },
         session_id: Set(model.session_id),
         method: Set(model.method),
         protocol: Set(model.protocol.into()),

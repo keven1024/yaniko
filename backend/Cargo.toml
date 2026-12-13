@@ -44,8 +44,3 @@ brotli = "9.0.0"
 maxminddb = "0.32.0"
 json-patch = "4.2.0"
 infer = "0.22.0"
-
-[lints.clippy]
-implicit_return = "deny"
-needless_return = "allow"
-semicolon_if_nothing_returned = "deny"

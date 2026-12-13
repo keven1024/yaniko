@@ -20,3 +20,12 @@ impl From<crate::schema::request_interaction::Direction> for Direction {
         }
     }
 }
+
+impl From<Direction> for crate::schema::request_interaction::Direction {
+    fn from(direction: Direction) -> Self {
+        match direction {
+            Direction::Inbound => Self::Inbound,
+            Direction::Outbound => Self::Outbound,
+        }
+    }
+}

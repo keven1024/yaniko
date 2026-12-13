@@ -61,9 +61,9 @@ fn read_limited(reader: impl Read, limit: usize) -> Result<Vec<u8>, Box<dyn Erro
 
 pub fn get_compress_json(
     encoding: &str,
-    data: serde_json::Value,
+    data: &serde_json::Value,
 ) -> Result<Vec<u8>, Box<dyn Error>> {
-    let raw: Vec<u8> = serde_json::to_vec(&data)?;
+    let raw: Vec<u8> = serde_json::to_vec(data)?;
     get_compress_byte(encoding, raw)
 }
 

@@ -1,6 +1,7 @@
+use crate::domain::request_interaction::{Direction, Model as Interaction};
 use crate::domain::request_log::{Model as RequestLog, Protocol};
 use crate::middleware::{IPInfo, cookie::UserInfo};
-use crate::repo::request_log;
+use crate::repo::{request_interaction, request_log};
 use crate::service;
 use crate::utils;
 use async_stream::stream;
@@ -20,8 +21,10 @@ use json_patch::merge;
 use percent_encoding::percent_decode_str;
 use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
+use std::sync::{Arc, OnceLock};
 use std::{convert::Infallible, time::Duration};
 use tokio::time::{Instant, sleep};
+use uuid::Uuid;
 
 pub async fn handle_http(
     Extension(user_info): Extension<UserInfo>,
@@ -65,8 +68,12 @@ pub async fn handle_http(
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
     }
+    let request_log_id = Uuid::new_v4();
+    // 只有主日志写入成功，流才会拿到关联 ID。
+    let saved_id = Arc::new(OnceLock::new());
     let (response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
+            let saved_id = saved_id.clone();
             let body = service::get_body_chunks(&command.body, &data);
             let response_body = json!({"type": kind, "content": body});
             let response = if kind == "sse" {
@@ -76,14 +83,14 @@ pub async fn handle_http(
                         if index > 0 {
                             sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
                         }
-                        match chunk {
-                            Value::Object(obj) => {
-                                yield Event::default().json_data(obj);
-                           }
-                            _ => {
-                                yield Ok::<Event, axum::Error>(Event::default().data(chunk.to_string()));
-                            }
+                        let event = match &chunk {
+                            Value::Object(obj) => Event::default().json_data(obj),
+                            _ => Ok::<Event, axum::Error>(Event::default().data(chunk.to_string())),
+                        };
+                        if event.is_ok() {
+                            log_response_chunk(saved_id.get(), index, chunk).await;
                         }
+                        yield event;
                     }
                 };
                 (
@@ -102,7 +109,10 @@ pub async fn handle_http(
                         if index > 0 {
                             sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
                         }
-                        yield Ok::<Bytes, Infallible>(Bytes::from(utils::get_compress_json(&command.encoding, chunk).expect("encoding body error")));
+                        let bytes = utils::get_compress_json(&command.encoding, &chunk)
+                            .expect("encoding body error");
+                        log_response_chunk(saved_id.get(), index, chunk).await;
+                        yield Ok::<Bytes, Infallible>(Bytes::from(bytes));
                     }
                 };
                 (status, response_headers, Body::from_stream(body_stream)).into_response()
@@ -127,7 +137,8 @@ pub async fn handle_http(
         }
     };
 
-    if let Err(error) = request_log::create(RequestLog {
+    match request_log::create(RequestLog {
+        id: request_log_id,
         session_id: user_info.session_id.clone(),
         method: parts.method.to_string(),
         protocol: if request_body_info["type"] == "grpc" {
@@ -154,9 +165,28 @@ pub async fn handle_http(
     })
     .await
     {
-        tracing::warn!(%error, "failed to save request log");
+        Ok(log) => {
+            let _ = saved_id.set(log.id);
+        }
+        Err(error) => tracing::warn!(%error, "failed to save request log"),
     }
-    response
+    return response;
+}
+
+async fn log_response_chunk(id: Option<&Uuid>, index: usize, chunk: Value) {
+    let Some(&request_log_id) = id else {
+        return;
+    };
+    if let Err(error) = request_interaction::create(Interaction {
+        request_log_id,
+        direction: Direction::Outbound,
+        payload: json!({"index": index, "content": chunk}),
+        ..Default::default()
+    })
+    .await
+    {
+        tracing::warn!(%error, %request_log_id, index, "failed to save request interaction");
+    }
 }
 
 fn render_response_body(
@@ -177,25 +207,7 @@ fn render_response_body(
         None => json!({"success": true, "data": data}),
     };
     return Ok((
-        utils::get_compress_byte(encoding, serde_json::to_vec(&content)?)?,
+        utils::get_compress_json(encoding, &content)?,
         json!({"type": "json", "content": content}),
     ));
 }
-
-// #[test]
-// fn logged_body_matches_uncompressed_response() {
-//     for (raw, kind, content) in [
-//         (Some("hello"), "text", json!("hello")),
-//         (Some(r#""hello""#), "json", json!("hello")),
-//         (Some(r#"{"ok": true}"#), "json", json!({"ok": true})),
-//         (None, "json", json!({"success": true, "data": {"id": 1}})),
-//     ] {
-//         let (bytes, logged) = render_response_body(raw, json!({"id": 1}), "").unwrap();
-//         assert_eq!(logged, json!({"type": kind, "content": content}));
-//         if kind == "text" {
-//             assert_eq!(bytes, b"hello");
-//         } else {
-//             assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), content);
-//         }
-//     }
-// }
