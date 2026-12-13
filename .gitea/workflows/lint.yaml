@@ -1,0 +1,56 @@
+name: Lint
+
+on:
+    push:
+        branches:
+            - '**'
+
+jobs:
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            front: ${{ steps.filter.outputs.front }}
+            backend: ${{ steps.filter.outputs.backend }}
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+            - uses: dorny/paths-filter@v4
+              id: filter
+              with:
+                  base: ${{ gitea.ref }}
+                  filters: |
+                      front:
+                          - 'front/**'
+                          - 'package.json'
+                          - 'pnpm-lock.yaml'
+                          - 'pnpm-workspace.yaml'
+                          - '.gitea/workflows/lint.yaml'
+                      backend:
+                          - 'backend/**'
+                          - '.gitea/workflows/lint.yaml'
+
+    lint-front:
+        needs: changes
+        if: needs.changes.outputs.front == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: pnpm/setup@v3
+              with:
+                  cache: true
+            - name: Run frontend lint
+              run: pnpm --dir front run lint
+
+    lint-backend:
+        needs: changes
+        if: needs.changes.outputs.backend == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
+            - name: Run Clippy
+              working-directory: backend
+              run: cargo clippy --locked --all-targets
