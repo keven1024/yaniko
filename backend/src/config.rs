@@ -51,7 +51,7 @@ pub fn load_config() -> APPConfig {
         .try_deserialize::<APPConfig>()
         .expect("parse config error");
     config.validate().expect("valid config err");
-    return config;
+    config
 }
 
 pub fn get_config() -> std::sync::Arc<APPConfig> {

@@ -3,8 +3,7 @@ use axum::{Router, routing::get};
 use crate::handler;
 
 pub fn with_router(r: Router) -> Router {
-    return r
-        .route("/health", get(handler::handle_health))
+    r.route("/health", get(handler::handle_health))
         .route(
             "/script",
             get(handler::handle_script_list).post(handler::handle_script_create),
@@ -14,5 +13,5 @@ pub fn with_router(r: Router) -> Router {
         .route("/ws", get(handler::handle_websocket))
         .route("/ws/", get(handler::handle_websocket))
         .route("/ws/{*path}", get(handler::handle_websocket))
-        .fallback(handler::handle_http);
+        .fallback(handler::handle_http)
 }

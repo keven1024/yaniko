@@ -87,7 +87,7 @@ pub async fn handle_websocket(
 }
 
 fn parse_message(message: Message) -> serde_json::Value {
-    return match message {
+    match message {
         Message::Ping(_) => {
             json!({
                 "type":"ping",
@@ -121,5 +121,5 @@ fn parse_message(message: Message) -> serde_json::Value {
                 "text":text.to_string()
             })
         }
-    };
+    }
 }

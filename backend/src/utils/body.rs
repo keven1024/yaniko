@@ -48,7 +48,7 @@ pub async fn parse_multipart_body(
             }));
         }
     }
-    return Ok(content);
+    Ok(content)
 }
 
 pub fn parse_urlencoded_body(bytes: &[u8]) -> serde_json::Value {

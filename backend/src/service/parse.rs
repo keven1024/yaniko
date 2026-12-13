@@ -38,7 +38,7 @@ pub fn parse_params(params: &str) -> Value {
             }
         }
     }
-    return Value::Object(result);
+    Value::Object(result)
 }
 
 pub fn parse_headers(header: &HeaderMap<HeaderValue>) -> HashMap<String, String> {

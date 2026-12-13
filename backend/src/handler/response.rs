@@ -14,13 +14,13 @@ pub fn wrap(success: bool, msg: Option<&str>, data: impl Serialize) -> Value {
     if let Some(msg) = msg {
         body["msg"] = json!(msg);
     }
-    return body;
+    body
 }
 
 pub fn ok(data: impl Serialize) -> Response {
-    return Json(wrap(true, None, data)).into_response();
+    Json(wrap(true, None, data)).into_response()
 }
 
 pub fn error(status: StatusCode, msg: impl ToString) -> Response {
-    return (status, Json(wrap(false, Some(&msg.to_string()), ()))).into_response();
+    (status, Json(wrap(false, Some(&msg.to_string()), ()))).into_response()
 }

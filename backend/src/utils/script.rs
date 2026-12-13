@@ -25,7 +25,7 @@ pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), Box<dyn Error>>
         .job_executor(executor.clone())
         .build()?;
     context.set_runtime_limits(limits);
-    return Ok((executor, context));
+    Ok((executor, context))
 }
 
 pub async fn run_script(
