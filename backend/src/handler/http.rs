@@ -170,7 +170,7 @@ pub async fn handle_http(
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
     }
-    return response;
+    response
 }
 
 async fn log_response_chunk(id: Option<&Uuid>, index: usize, chunk: Value) {

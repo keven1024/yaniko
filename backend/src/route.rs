@@ -1,7 +1,4 @@
-use axum::{
-    Router,
-    routing::{get, post},
-};
+use axum::{Router, routing::get};
 
 use crate::handler;
 
@@ -13,6 +10,7 @@ pub fn with_router(r: Router) -> Router {
             get(handler::handle_script_list).post(handler::handle_script_create),
         )
         .route("/log", get(handler::handle_log_list))
+        .route("/log/{id}", get(handler::handle_log_detail))
         .route("/ws", get(handler::handle_websocket))
         .route("/ws/", get(handler::handle_websocket))
         .route("/ws/{*path}", get(handler::handle_websocket))

@@ -34,9 +34,14 @@ pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>>
     .map_err(Into::into)
 }
 
-pub async fn get_by_id(id: Uuid) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
+pub async fn get_by_id(
+    id: Uuid,
+    where_condition: Condition,
+) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
     Ok(request_log::Entity::find_by_id(id)
+        .filter(where_condition)
         .find_with_related(request_interaction::Entity)
+        .order_by_asc(request_interaction::Column::CreatedAt)
         .all(&get_db()?)
         .await?
         .into_iter()

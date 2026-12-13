@@ -1,5 +1,6 @@
 use axum::{
     Extension, Json,
+    extract::Path,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -11,6 +12,7 @@ use sea_orm::{
 };
 use serde::Deserialize;
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::{middleware::cookie::UserInfo, repo::request_log, schema::request_log::Column};
 
@@ -137,4 +139,39 @@ pub async fn handle_log_list(
         )
             .into_response(),
     }
+}
+
+pub async fn handle_log_detail(
+    Extension(user_info): Extension<UserInfo>,
+    Path(id): Path<String>,
+) -> Response {
+    let Ok(id) = Uuid::parse_str(&id) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"success": false, "msg": "Invalid log ID"})),
+        )
+            .into_response();
+    };
+
+    return match request_log::get_by_id(
+        id,
+        Condition::all().add(Column::SessionId.eq(user_info.session_id)),
+    )
+    .await
+    {
+        Ok(Some(log)) => Json(json!({"success": true, "data": log})).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"success": false, "msg": "Log not found"})),
+        )
+            .into_response(),
+        Err(error) => {
+            tracing::error!(%error, %id, "failed to get request log");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"success": false, "msg": "Failed to get request log"})),
+            )
+                .into_response()
+        }
+    };
 }
