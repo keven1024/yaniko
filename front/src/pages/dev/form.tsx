@@ -1,4 +1,5 @@
 import showDialog from "@/utils/show-dialog";
+import { formatJson } from "@/utils/format";
 import {
   DateTimeRangeField,
   InputField,
@@ -114,7 +115,7 @@ export default function DevForm() {
               form.handleSubmit((values) => {
                 void showDialog({
                   title: "Submitted values",
-                  render: () => <Code value={JSON.stringify(values, null, 2)} language="json" />,
+                  render: () => <Code value={formatJson(values)} language="json" />,
                 });
               })()
             }

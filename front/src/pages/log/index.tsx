@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { Inbox } from "lucide-react";
+import { useLogPage } from "./use-log-page";
+import { useTable, type SortingState } from "@tanstack/react-table";
+import { useForm, useWatch } from "react-hook-form";
+import type { DateTimeRange } from "@/components/date-time-range-picker";
+import HookForm from "@/components/field/hook-form";
+import Header from "./header";
+import Footer from "./footer";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import LogDetail from "./detail";
+import { columns, features } from "./columns";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import type { SortDirection } from "@tanstack/react-table";
+import type { RequestLog } from "./types";
+
+type LogForm = {
+  search: string;
+  method: string[];
+  status: string[];
+  proto: string[];
+  dateTimeRange: DateTimeRange;
+  pageSize: string;
+};
+
+export default function Log() {
+  const [selected, setSelected] = useState<RequestLog | null>(null);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
+  const form = useForm<LogForm>({
+    defaultValues: { search: "", method: [], status: [], proto: [], dateTimeRange: {}, pageSize: "20" },
+  });
+  const [search, method, status, proto, { from, to }, size] = useWatch({
+    control: form.control,
+    name: ["search", "method", "status", "proto", "dateTimeRange", "pageSize"],
+  });
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  method.forEach((value) => params.append("method", value));
+  status.forEach((value) => params.append("status", value));
+  proto.forEach((value) => params.append("protocol", value));
+  if (from) params.set("start_time", from.toISOString());
+  if (to) params.set("end_time", new Date(to.getTime() + 59_999).toISOString());
+  const filtered = params.size > 0;
+  params.set("sort", sorting[0].id);
+  params.set("desc", String(sorting[0].desc));
+
+  const page = useLogPage(params.toString(), Number(size || 20));
+  const { logs, rowCount, isLoading, error, pageIndex, pageSize } = page;
+  const table = useTable({
+    features,
+    columns,
+    data: logs,
+    getRowId: (row) => row.id,
+    manualSorting: true,
+    enableMultiSort: false,
+    enableSortingRemoval: false,
+    onSortingChange: setSorting,
+    manualPagination: true,
+    rowCount,
+    state: { sorting, pagination: { pageIndex, pageSize } },
+  });
+  const rows = table.getRowModel().rows;
+
+  return (
+    <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <HookForm form={form}>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
+          <Header />
+
+          <div className="overflow-hidden rounded-xl border bg-background">
+            <Table>
+              <TableHeader>
+                {table.getHeaderGroups().map((group) => (
+                  <TableRow key={group.id} className="bg-muted/40 hover:bg-muted/40">
+                    {group.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        onClick={header.column.getToggleSortingHandler()}
+                        className={cn("h-9 px-3 text-xs", header.column.getCanSort() && "cursor-pointer select-none")}
+                      >
+                        {header.isPlaceholder ? null : (
+                          <span className="flex items-center gap-1.5">
+                            <table.FlexRender header={header} />
+                            {header.column.getCanSort() && <SortIcon direction={header.column.getIsSorted()} />}
+                          </span>
+                        )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {rows.length > 0 ? (
+                  rows.map((row) => (
+                    <TableRow key={row.id} onClick={() => setSelected(row.original)} className="cursor-pointer">
+                      {row.getAllCells().map((cell) => (
+                        <TableCell key={cell.id} className="px-3 py-2">
+                          <table.FlexRender cell={cell} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <Empty isLoading={isLoading} error={error} filtered={filtered} />
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <Footer table={table} page={page} />
+        </div>
+      </HookForm>
+
+      <LogDetail entry={selected} onOpenChange={(open) => !open && setSelected(null)} />
+    </main>
+  );
+}
+
+function Empty({ isLoading, error, filtered }: { isLoading: boolean; error?: Error; filtered: boolean }) {
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={columns.length} className="h-48">
+        <div className="flex flex-col items-center justify-center gap-2 text-center">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <Inbox className="size-5" />
+          </span>
+          <p className="text-sm font-medium">
+            {isLoading
+              ? "Loading request logs…"
+              : error
+                ? "Could not load request logs"
+                : !filtered
+                  ? "No requests recorded yet"
+                  : "No requests match the filters"}
+          </p>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            {error?.message ??
+              (isLoading
+                ? null
+                : !filtered
+                  ? "Send a request from the HTTP workbench and it will show up here."
+                  : "Adjust the search text or filters to see more results.")}
+          </p>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export function SortIcon({ direction }: { direction: false | SortDirection }) {
+  if (direction === "asc") return <ArrowUp className="size-3.5 text-foreground" />;
+  if (direction === "desc") return <ArrowDown className="size-3.5 text-foreground" />;
+  return <ChevronsUpDown className="size-3.5 text-muted-foreground/60" />;
+}

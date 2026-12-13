@@ -1,12 +1,8 @@
 import prettyMilliseconds from "pretty-ms";
 import { CircleDashed } from "lucide-react";
 import Code from "@/components/code";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { formatJson } from "@/utils/format";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export type HttpResponse = {
   response: globalThis.Response;
@@ -21,14 +17,6 @@ type ResponseProps = {
 
 function detectLanguage(body: string) {
   return body.trimStart().startsWith("{") ? "json" : "text";
-}
-
-function formatJson(value: string) {
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2);
-  } catch {
-    return value;
-  }
 }
 
 function statusTone(status: number) {
@@ -65,7 +53,9 @@ export default function Response({ data }: ResponseProps) {
           <span className="text-xs text-muted-foreground">No requests yet</span>
         )}
         {data.length > 0 && (
-          <span className="ml-auto font-mono text-xs text-muted-foreground">{data.length} run{data.length > 1 ? "s" : ""}</span>
+          <span className="ml-auto font-mono text-xs text-muted-foreground">
+            {data.length} run{data.length > 1 ? "s" : ""}
+          </span>
         )}
       </div>
 
@@ -73,16 +63,10 @@ export default function Response({ data }: ResponseProps) {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <Accordion multiple defaultValue={["0"]} className="rounded-none border-0">
             {responses.map((item, index) => (
-              <AccordionItem
-                key={index}
-                value={String(index)}
-                className="border-b last:border-b-0 data-open:bg-transparent"
-              >
+              <AccordionItem key={index} value={String(index)} className="border-b last:border-b-0 data-open:bg-transparent">
                 <AccordionTrigger className="items-center gap-3 px-4 py-2 hover:no-underline [&_[data-slot=accordion-trigger-icon]]:size-3.5">
                   <span className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className={`shrink-0 font-mono text-xs font-medium ${statusTone(item.response.status)}`}>
-                      {item.response.status}
-                    </span>
+                    <span className={`shrink-0 font-mono text-xs font-medium ${statusTone(item.response.status)}`}>{item.response.status}</span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{item.response.statusText || "OK"}</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">{formatDuration(item.duration)}</span>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground/70">{item.time}</span>
@@ -95,11 +79,15 @@ export default function Response({ data }: ResponseProps) {
                       <span className="break-all font-mono text-xs leading-5">{item.response.url}</span>
                       <span className="text-xs leading-5 text-muted-foreground">Headers</span>
                       <div className="space-y-0.5 font-mono text-xs leading-5">
-                        {[...item.response.headers].length > 0 ? [...item.response.headers].map(([name, headerValue]) => (
-                          <div key={name} className="break-all">
-                            <span className="text-muted-foreground">{name}:</span> {headerValue}
-                          </div>
-                        )) : <span className="text-muted-foreground">No response headers</span>}
+                        {[...item.response.headers].length > 0 ? (
+                          [...item.response.headers].map(([name, headerValue]) => (
+                            <div key={name} className="break-all">
+                              <span className="text-muted-foreground">{name}:</span> {headerValue}
+                            </div>
+                          ))
+                        ) : (
+                          <span className="text-muted-foreground">No response headers</span>
+                        )}
                       </div>
                     </div>
                     <Code value={formatJson(item.body)} language={detectLanguage(item.body)} title="Body" />
