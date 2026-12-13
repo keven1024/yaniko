@@ -204,12 +204,12 @@ export default function RequestTabs() {
 
   return (
     <Tabs defaultValue="command" className="gap-0">
-      <TabsList variant="line" className="h-10 w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 pt-1">
+      <TabsList className="w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 group-data-horizontal/tabs:h-10">
         {tabs.map(({ key, label }) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="flex-none px-2.5 pb-2 pt-1 text-xs text-muted-foreground group-data-horizontal/tabs:after:bottom-0 dark:text-muted-foreground"
+            className="h-7 flex-none px-2.5 text-xs text-muted-foreground data-active:bg-secondary! data-active:text-secondary-foreground! data-active:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]!"
           >
             {label}
           </TabsTrigger>
