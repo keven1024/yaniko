@@ -23,8 +23,9 @@ type SidebarLink = {
 const Menu: SidebarLink[] = [
   { name: "Overview", url: "/", icon: House },
   { name: "HTTP", url: "/http", icon: Activity },
-  ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),
   { name: "WebSocket", url: "/websocket", icon: Cable },
+  { name: "Log", url: "/log", icon: ScrollText },
+  ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),
 ];
 
 function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: boolean }) {
