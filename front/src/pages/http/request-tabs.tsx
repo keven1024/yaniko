@@ -18,20 +18,20 @@ const cmdOptions: CommandOptions[] = [
   {
     label: "status",
     prefix: ["c", "code"],
-    Fields: [{
-      com: InputField,
-      key: "value",
-      label: "Status code",
-      rules: {
-        required: "Status code is required",
-        validate: (value) => {
-          const status = Number(value);
-          return Number.isInteger(status) && status >= 200 && status <= 599
-            ? true
-            : "Status code must be between 200 and 599";
+    Fields: [
+      {
+        com: InputField,
+        key: "value",
+        label: "Status code",
+        rules: {
+          required: "Status code is required",
+          validate: (value) => {
+            const status = Number(value);
+            return Number.isInteger(status) && status >= 200 && status <= 599 ? true : "Status code must be between 200 and 599";
+          },
         },
       },
-    }],
+    ],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
     desc: "Set the response status code, for example c:201.",
@@ -65,10 +65,12 @@ const cmdOptions: CommandOptions[] = [
   {
     label: "body",
     prefix: ["b", "body"],
-    Fields: [{ com: MonacoWithSelectField, key: "value", label: "Body", options: ["json", "javascript", "html", "css", "plaintext"], height: "260px" }],
+    Fields: [
+      { com: MonacoWithSelectField, key: "value", label: "Body", options: ["json", "javascript", "html", "css", "plaintext"], height: "260px" },
+    ],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
-    desc: "Set the response body, for example b:{\"ok\":true}.",
+    desc: 'Set the response body, for example b:{"ok":true}.',
   },
   {
     label: "delay",
@@ -81,13 +83,15 @@ const cmdOptions: CommandOptions[] = [
   {
     label: "encoding",
     prefix: ["e", "encoding"],
-    Fields: [{
-      com: SelectField,
-      key: "value",
-      label: "Encoding",
-      options: ["gzip", "deflate", "br", "zstd", "identity", "none"].map((value) => ({ value, label: value })),
-      rules: { required: "Encoding is required" },
-    }],
+    Fields: [
+      {
+        com: SelectField,
+        key: "value",
+        label: "Encoding",
+        options: ["gzip", "deflate", "br", "zstd", "identity", "none"].map((value) => ({ value, label: value })),
+        rules: { required: "Encoding is required" },
+      },
+    ],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
     desc: "Set the response encoding, for example e:gzip.",
@@ -165,7 +169,6 @@ export default function RequestTabs() {
     setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
   }, [currentSearch, params, setValue, url]);
 
-
   const tabs = [
     {
       key: "command",
@@ -185,36 +188,23 @@ export default function RequestTabs() {
     {
       key: "params",
       label: "Params",
-      com: (
-        <KeyValueField
-          name="params"
-          placeholder={'page: 1\nlimit: 20'}
-        />
-      ),
+      com: <KeyValueField name="params" placeholder={"page: 1\nlimit: 20"} />,
     },
     {
       key: "header",
       label: "Headers",
-      com: (
-        <KeyValueField
-          name="headers"
-          placeholder={'Accept: application/json\nX-Request-Id: demo'}
-        />
-      ),
+      com: <KeyValueField name="headers" placeholder={"Accept: application/json\nX-Request-Id: demo"} />,
     },
     {
       key: "body",
       label: "Body",
-      com: <MonacoField name="requestBody" language="json" defaultLanguage="json" height="260px" className="rounded-lg" />,
+      com: <MonacoField name="requestBody" language="json" height="260px" className="rounded-lg" />,
     },
   ];
 
   return (
     <Tabs defaultValue="command" className="gap-0">
-      <TabsList
-        variant="line"
-        className="h-10 w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 pt-1"
-      >
+      <TabsList variant="line" className="h-10 w-full shrink-0 justify-start gap-1 rounded-none border-b bg-transparent px-3 pt-1">
         {tabs.map(({ key, label }) => (
           <TabsTrigger
             key={key}
