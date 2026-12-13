@@ -36,22 +36,11 @@ function formatDuration(duration: number) {
 
 export default function Response({ data }: ResponseProps) {
   const responses = [...data].reverse();
-  const latest = responses[0];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4">
         <span className="text-sm font-medium">Response</span>
-        {latest ? (
-          <span className="flex items-center gap-1.5 font-mono text-xs">
-            <span className={`font-medium ${statusTone(latest.response.status)}`}>{latest.response.status}</span>
-            <span className="text-muted-foreground">{latest.response.statusText}</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">{formatDuration(latest.duration)}</span>
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">No requests yet</span>
-        )}
         {data.length > 0 && (
           <span className="ml-auto font-mono text-xs text-muted-foreground">
             {data.length} run{data.length > 1 ? "s" : ""}
