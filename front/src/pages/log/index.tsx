@@ -1,7 +1,16 @@
 import { useState } from "react";
-import { Inbox } from "lucide-react";
+import dayjs from "dayjs";
+import {
+  createColumnHelper,
+  rowPaginationFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+  type SortDirection,
+  type SortingState,
+  type Table as ReactTable,
+} from "@tanstack/react-table";
 import { useLogLists } from "./use-log-page";
-import { useTable, type SortingState } from "@tanstack/react-table";
 import { useForm, useWatch } from "react-hook-form";
 import type { DateTimeRange } from "@/components/date-time-range-picker";
 import HookForm from "@/components/field/hook-form";
@@ -9,10 +18,8 @@ import Header from "./header";
 import Footer from "./footer";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import LogDetail from "./detail";
-import { columns, features } from "./columns";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import type { SortDirection } from "@tanstack/react-table";
+import LogDetail, { StatusPill } from "./detail";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react";
 import type { RequestLog } from "./types";
 
 type LogForm = {
@@ -23,6 +30,52 @@ type LogForm = {
   dateTimeRange: DateTimeRange;
   pageSize: string;
 };
+
+const features = tableFeatures({
+  rowSortingFeature,
+  rowPaginationFeature,
+});
+
+const helper = createColumnHelper<typeof features, RequestLog>();
+
+const columns = helper.columns([
+  helper.accessor("created_at", {
+    header: "Time",
+    cell: ({ getValue }) => (
+      <span className="font-mono text-xs tabular-nums text-muted-foreground" title={dayjs(getValue()).format("YYYY-MM-DD HH:mm:ss.SSS")}>
+        {dayjs(getValue()).format("HH:mm:ss.SSS")}
+      </span>
+    ),
+  }),
+  helper.accessor("method", {
+    header: "Method",
+    cell: ({ getValue }) => <span className="font-mono text-xs font-semibold">{getValue()}</span>,
+  }),
+  helper.accessor("status", {
+    header: "Status",
+    cell: ({ getValue }) => <StatusPill status={getValue()} />,
+  }),
+  helper.accessor("path", {
+    header: "Path",
+    enableSorting: false,
+    cell: ({ getValue }) => (
+      <span className="block max-w-[32rem] truncate font-mono text-xs" title={getValue()}>
+        {getValue()}
+      </span>
+    ),
+  }),
+  helper.accessor("ip", {
+    header: "IP",
+    enableSorting: false,
+    cell: ({ getValue }) => <span className="block font-mono text-xs text-muted-foreground">{getValue()}</span>,
+  }),
+  helper.accessor("protocol", {
+    header: "Protocol",
+    cell: ({ getValue }) => <span className="block text-xs uppercase text-muted-foreground">{getValue()}</span>,
+  }),
+]);
+
+export type LogTable = ReactTable<typeof features, RequestLog>;
 
 export default function Log() {
   const [selected, setSelected] = useState<RequestLog | null>(null);

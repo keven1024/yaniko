@@ -1,16 +1,14 @@
-import type { Table } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/field";
-import type { features } from "./columns";
-import type { RequestLog } from "./types";
+import type { LogTable } from "./index";
 import type { useLogLists } from "./use-log-page";
 
 const pageSizeItems = ["10", "20", "50", "100"].map((size) => ({ value: size, label: `${size} / page` }));
 
 type FooterProps = {
-  table: Table<typeof features, RequestLog>;
+  table: LogTable;
   page: ReturnType<typeof useLogLists>;
 };
 
