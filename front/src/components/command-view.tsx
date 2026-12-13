@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CodeXml, ListChecks, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import HookForm from "@/components/field/hook-form";
 import FormButton from "@/components/field/form-button";
@@ -63,9 +63,15 @@ function CommandDialogForm({
       <div className="space-y-4">
         {hasFields ? (
           <Tabs value={mode} onValueChange={(value) => setMode(value as "form" | "raw")}>
-            <TabsList className="w-full">
-              <TabsTrigger value="form">Form</TabsTrigger>
-              <TabsTrigger value="raw">Raw</TabsTrigger>
+            <TabsList className="ml-auto" aria-label="Input mode">
+              <TabsTrigger value="form">
+                <ListChecks aria-hidden />
+                Form
+              </TabsTrigger>
+              <TabsTrigger value="raw">
+                <CodeXml aria-hidden />
+                Raw
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="form" className="space-y-4 pt-2">
               {(Fields ?? []).map(({ com: Com, key, ...rest }) => (
