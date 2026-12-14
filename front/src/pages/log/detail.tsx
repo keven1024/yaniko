@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import Code from "@/components/code";
 import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
@@ -30,23 +31,10 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
               </SheetDescription>
             </SheetHeader>
 
-            <div className="space-y-6 p-6">
-              <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-2 text-xs">
-                <dt className="text-muted-foreground">Path</dt>
-                <dd className="break-all font-mono">{entry.path}</dd>
-                <dt className="text-muted-foreground">Status</dt>
-                <dd>{entry.status}</dd>
-                <dt className="text-muted-foreground">Protocol</dt>
-                <dd className="uppercase">{entry.protocol}</dd>
-                <dt className="text-muted-foreground">IP</dt>
-                <dd className="font-mono">{entry.ip}</dd>
-                <dt className="text-muted-foreground">Time</dt>
-                <dd className="font-mono tabular-nums">{dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")}</dd>
-              </dl>
-
+            <Accordion multiple defaultValue={["Request", "Response"]} className="shrink-0 rounded-none border-0">
               <MessageDetail label="Request" {...request} />
               {respond && <MessageDetail label="Response" {...respond} />}
-            </div>
+            </Accordion>
           </>
         )}
       </SheetContent>
@@ -59,35 +47,38 @@ function MessageDetail({ label, header, body }: LogMessage & { label: string }) 
   const bodyValue = body && "content" in body ? body.content : body;
 
   return (
-    <>
-      <section className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label} headers</h2>
-        {headers.length > 0 ? (
-          <ul className="space-y-1 rounded-xl border bg-muted/30 p-3 font-mono text-xs">
-            {headers.map(([name, value]) => (
-              <li key={name} className="break-all">
-                <span className="text-muted-foreground">{name}:</span> {value}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>
-        )}
-      </section>
+    <AccordionItem value={label} className="data-open:bg-transparent">
+      <AccordionTrigger>{label}</AccordionTrigger>
+      <AccordionContent className="space-y-6">
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Headers</h2>
+          {headers.length > 0 ? (
+            <ul className="space-y-1 rounded-xl border bg-muted/30 p-3 font-mono text-xs">
+              {headers.map(([name, value]) => (
+                <li key={name} className="break-all">
+                  <span className="text-muted-foreground">{name}:</span> {value}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>
+          )}
+        </section>
 
-      <section className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label} body</h2>
-        {body?.type ? (
-          <Code
-            value={body.type === "text" ? String(bodyValue) : formatJson(bodyValue)}
-            language={body.type === "text" ? "text" : "json"}
-            title={`${body.type} body`}
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground">No {label.toLowerCase()} body.</p>
-        )}
-      </section>
-    </>
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Body</h2>
+          {body?.type ? (
+            <Code
+              value={body.type === "text" ? String(bodyValue) : formatJson(bodyValue)}
+              language={body.type === "text" ? "text" : "json"}
+              title={`${body.type} body`}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">No {label.toLowerCase()} body.</p>
+          )}
+        </section>
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 

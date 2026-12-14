@@ -1,5 +1,6 @@
 import { useState } from "react";
 import dayjs from "dayjs";
+import prettyMilliseconds from "pretty-ms";
 import {
   createColumnHelper,
   rowPaginationFeature,
@@ -16,10 +17,11 @@ import type { DateTimeRange } from "@/components/date-time-range-picker";
 import HookForm from "@/components/field/hook-form";
 import Header from "./header";
 import Footer from "./footer";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import LogDetail, { StatusPill } from "./detail";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck, CircleSlash, CircleX, Inbox, Minus } from "lucide-react";
 import type { RequestLog } from "./types";
 
 type LogForm = {
@@ -55,6 +57,47 @@ const columns = helper.columns([
     header: "Status",
     cell: ({ getValue }) => <StatusPill status={getValue()} />,
   }),
+  helper.accessor("protocol", {
+    header: "Protocol",
+    cell: ({ getValue }) => <span className="block text-xs uppercase text-muted-foreground">{getValue()}</span>,
+  }),
+  helper.accessor("duration", {
+    header: "Duration",
+    enableSorting: false,
+    cell: ({ getValue }) => {
+      const duration = getValue();
+      return (
+        <span className="font-mono text-xs tabular-nums">
+          {duration == null ? "—" : prettyMilliseconds(duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+        </span>
+      );
+    },
+  }),
+  helper.accessor("outcome", {
+    header: () => <span className="w-full text-center">Outcome</span>,
+    enableSorting: false,
+    cell: ({ getValue }) => {
+      const {
+        icon: Icon,
+        label,
+        color,
+      } = {
+        completed: { icon: CircleCheck, label: "Completed", color: "text-emerald-600 dark:text-emerald-400" },
+        aborted: { icon: CircleSlash, label: "Aborted", color: "text-amber-600 dark:text-amber-400" },
+        failed: { icon: CircleX, label: "Failed", color: "text-amber-600 dark:text-amber-400" },
+        unknown: { icon: Minus, label: "No outcome recorded", color: "text-muted-foreground" },
+      }[getValue() ?? "unknown"];
+
+      return (
+        <Tooltip>
+          <TooltipTrigger render={<span role="img" tabIndex={0} />} aria-label={label} className="mx-auto block w-fit">
+            <Icon className={cn("size-4", color)} />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      );
+    },
+  }),
   helper.accessor("path", {
     header: "Path",
     enableSorting: false,
@@ -68,10 +111,6 @@ const columns = helper.columns([
     header: "IP",
     enableSorting: false,
     cell: ({ getValue }) => <span className="block font-mono text-xs text-muted-foreground">{getValue()}</span>,
-  }),
-  helper.accessor("protocol", {
-    header: "Protocol",
-    cell: ({ getValue }) => <span className="block text-xs uppercase text-muted-foreground">{getValue()}</span>,
   }),
 ]);
 
