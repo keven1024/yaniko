@@ -1,0 +1,34 @@
+use std::error::Error;
+
+use sea_orm::{
+    ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+};
+
+use crate::{domain::prefix::Model, schema::prefix, utils::get_db};
+
+pub async fn create(session_id: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
+    prefix::ActiveModel {
+        session_id: Set(session_id.to_owned()),
+        ..Default::default()
+    }
+    .insert(&get_db()?)
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+pub async fn list(
+    where_condition: Condition,
+    offset: u64,
+    limit: u64,
+) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
+    prefix::Entity::find()
+        .filter(where_condition)
+        .order_by_desc(prefix::Column::CreatedAt)
+        .offset(offset)
+        .limit(limit)
+        .all(&get_db()?)
+        .await
+        .map(|models| models.into_iter().map(Into::into).collect())
+        .map_err(Into::into)
+}
