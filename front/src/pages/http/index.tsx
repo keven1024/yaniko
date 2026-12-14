@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLogLists } from "../log/use-log-page";
-import { Send } from "lucide-react";
-import FormButton from "@/components/field/form-button";
+import { Send, Square } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
 import { requestInit, type HttpFormValues } from "./request-init";
@@ -22,22 +22,26 @@ export default function Http() {
   const [start] = useState(Date.now);
   const { data = [], mutate, error, isLoading } = useLogLists(`start_time=${start}`, 100);
 
-  async function send() {
-    await form.handleSubmit(async (values) => {
-      try {
-        const response = await fetch(encodeUrl(values.url), requestInit(values));
-        await response.body?.pipeTo(new WritableStream());
-      } catch (error) {
-        toast.add({
-          title: "Request failed",
-          description: error instanceof Error ? error.message : "The request could not be sent.",
-          type: "error",
-        });
-      } finally {
-        void mutate();
-      }
-    })();
-  }
+  const [controller, setController] = useState<AbortController | null>(null);
+
+  const send = form.handleSubmit(async (values) => {
+    const request = new AbortController();
+    setController(request);
+    try {
+      const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal: request.signal });
+      await response.body?.pipeTo(new WritableStream());
+    } catch (error) {
+      if (request.signal.aborted) return;
+      toast.add({
+        title: "Request failed",
+        description: error instanceof Error ? error.message : "The request could not be sent.",
+        type: "error",
+      });
+    } finally {
+      setController(null);
+      void mutate();
+    }
+  });
 
   return (
     <HookForm form={form}>
@@ -52,16 +56,16 @@ export default function Http() {
               className="h-9 rounded-lg font-mono text-xs"
             />
           </div>
-          <FormButton
+          <Button
             type="button"
             size="lg"
-            disabled={false}
-            onClick={send}
-            className="shrink-0 rounded-lg bg-foreground px-4 text-background hover:bg-foreground/85"
+            variant={controller ? "secondary" : "default"}
+            onClick={controller ? () => controller.abort() : send}
+            className={`w-25 rounded-lg ${controller ? "" : "bg-foreground text-background hover:bg-foreground/85"}`}
           >
-            <Send />
-            Send
-          </FormButton>
+            {controller ? <Square /> : <Send />}
+            {controller ? "Cancel" : "Send"}
+          </Button>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
