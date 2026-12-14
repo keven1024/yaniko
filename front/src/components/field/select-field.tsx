@@ -1,5 +1,4 @@
-import type { ReactNode, Ref } from "react";
-import { cn } from "cn";
+import type { ComponentProps, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import withHookForm from "./with-hook-form";
 import withLabel from "./with-label";
@@ -15,41 +14,21 @@ type SelectRenderProps = {
   options: SelectFieldOption[];
 };
 
-type SelectControlProps = SelectRenderProps & {
-  onChange?: (value: string) => void;
-  onBlur?: () => void;
-  ref?: Ref<HTMLButtonElement>;
-  children?: (props: SelectRenderProps) => ReactNode;
-  className?: string;
-  disabled?: boolean;
-  invalid?: boolean;
-};
+type SelectControlProps = SelectRenderProps &
+  Omit<ComponentProps<typeof SelectTrigger>, "value" | "onChange" | "children"> & {
+    onChange?: (value: string) => void;
+    children?: (props: SelectRenderProps) => ReactNode;
+    invalid?: boolean;
+  };
 
 function defaultRender({ placeholder }: SelectRenderProps) {
   return <SelectValue placeholder={placeholder} />;
 }
 
-function SelectControl({
-  value,
-  onChange,
-  onBlur,
-  ref,
-  children = defaultRender,
-  placeholder,
-  options,
-  className,
-  invalid,
-  disabled,
-}: SelectControlProps) {
+function SelectControl({ value, onChange, children = defaultRender, placeholder, options, invalid, ...props }: SelectControlProps) {
   return (
-    <Select value={value} onValueChange={(next) => onChange?.(next ?? "")} disabled={disabled}>
-      <SelectTrigger
-        ref={ref}
-        onBlur={onBlur}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        className={cn("h-9! w-full rounded-xl", className)}
-      >
+    <Select value={value} onValueChange={(next) => onChange?.(next ?? "")} disabled={props.disabled}>
+      <SelectTrigger {...props} aria-invalid={invalid || undefined}>
         {children({ value, placeholder, options })}
       </SelectTrigger>
       <SelectContent>
