@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useLatest } from "react-use";
 import { CommandView, type CommandOptions } from "@/components/command-view";
-import { InputField, KeyValueField, MonacoField, MonacoWithSelectField, SelectField } from "@/components/field";
+import { InputField, KeyValueField, MonacoWithSelectField, SelectField } from "@/components/field";
 import type { KeyValueItem } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 import { decodeUrl, encodeUrl } from "@/utils/url";
+import RequestBody, { type RequestBodyValues } from "./request-body";
 
 type RequestFormValues = {
   url?: string;
   params?: KeyValueItem[];
   headers?: KeyValueItem[];
+  body: RequestBodyValues;
 };
 
 const cmdOptions: CommandOptions[] = [
@@ -138,9 +140,9 @@ function serializeParams(params: KeyValueItem[]) {
 
 export default function RequestTabs() {
   const { control, setValue } = useFormContext<RequestFormValues>();
-  const [url = "", params, headers, requestBody] = useWatch({
+  const [url = "", params, headers, body] = useWatch({
     control,
-    name: ["url", "params", "headers", "requestBody"],
+    name: ["url", "params", "headers", "body"],
   });
   const paramsRef = useLatest(params);
   const syncingUrlToParamsRef = useRef(false);
@@ -218,8 +220,8 @@ export default function RequestTabs() {
     {
       key: "body",
       label: "Body",
-      getContentIndicator: () => Boolean(requestBody?.trim()),
-      com: <MonacoField name="requestBody" language="json" height="260px" className="rounded-lg" />,
+      getContentIndicator: () => (body?.type ?? "none") !== "none",
+      com: <RequestBody />,
     },
   ];
 

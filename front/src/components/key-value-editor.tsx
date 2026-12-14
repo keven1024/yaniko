@@ -64,7 +64,7 @@ function serializeRows(rows: KeyValueItem[]): string {
     .join("\n");
 }
 
-export function KeyValueEditor({ value, onChange, label, description, placeholder, className, onDiff = defaultOnDiff }: KeyValueEditorProps) {
+export function KeyValueEditor({ value, onChange, label, description, onDiff = defaultOnDiff }: KeyValueEditorProps) {
   const [mode, setMode] = useState<"form" | "raw">("form");
   const [state, setState] = useState<KeyValueItem[]>(() => value ?? []);
 

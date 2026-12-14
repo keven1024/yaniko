@@ -6,6 +6,7 @@ import FormButton from "@/components/field/form-button";
 import { InputField, SelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
 import type { KeyValueItem } from "@/components/key-value-editor";
+import type { RequestBodyValues } from "./request-body";
 import RequestTabs from "./request-tabs";
 import Response, { type HttpResponse } from "./response";
 import { toast } from "@/components/ui/toast";
@@ -15,13 +16,7 @@ type HttpFormValues = {
   method: string;
   url: string;
   headers: KeyValueItem[];
-  body: {
-    active: 'formdata' | 'binary' | 'urlencoded' | 'raw';
-    formdata: FormData;
-    binary: Blob;
-    urlencoded: string;
-    raw: string;
-  };
+  body: RequestBodyValues;
 };
 
 const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/b:{'a'\\:1}/d:1?a=1&b=2";
@@ -41,19 +36,21 @@ export default function Http() {
       const startedAt = performance.now();
       try {
         const response = await fetch(encodeUrl(url), {
-          method, headers: headers
-            ?.filter((item): item is KeyValueItem & { key: string } =>
-              item.active !== false && typeof item.key === "string" && item.key !== ""
-            )
-            .map(({ key, value }) => [key, value ?? ""]),
+          method,
+          headers: headers
+            ?.filter((item): item is KeyValueItem & { key: string } => item.active !== false && typeof item.key === "string" && item.key !== "")
+            .map<[string, string]>(({ key, value }) => [key, value ?? ""]),
         });
         const body = await response.text();
-        setData((s) => [...s, {
-          response,
-          duration: performance.now() - startedAt,
-          time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
-          body,
-        }]);
+        setData((s) => [
+          ...s,
+          {
+            response,
+            duration: performance.now() - startedAt,
+            time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+            body,
+          },
+        ]);
       } catch (error) {
         toast.add({
           title: "Request failed",
@@ -68,12 +65,7 @@ export default function Http() {
     <HookForm form={form}>
       <main className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-          <SelectField
-            name="method"
-            defaultValue="GET"
-            options={methods}
-            className="w-26! shrink-0 rounded-lg font-mono text-xs font-medium"
-          />
+          <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-xl font-mono text-xs font-medium" />
           <div className="min-w-0 flex-1">
             <InputField
               name="url"
@@ -89,7 +81,8 @@ export default function Http() {
             onClick={send}
             className="shrink-0 rounded-lg bg-foreground px-4 text-background hover:bg-foreground/85"
           >
-            <Send />Send
+            <Send />
+            Send
           </FormButton>
         </header>
 
