@@ -2,8 +2,10 @@ import dayjs from "dayjs";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import Code from "@/components/code";
+import { CodeBlockCopyButton } from "@/components/ui/code-block";
 import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { LogMessage, RequestLog } from "./types";
 
@@ -53,13 +55,28 @@ function MessageDetail({ label, header, body }: LogMessage & { label: string }) 
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Headers</h2>
           {headers.length > 0 ? (
-            <ul className="space-y-1 rounded-xl border bg-muted/30 p-3 font-mono text-xs">
-              {headers.map(([name, value]) => (
-                <li key={name} className="break-all">
-                  <span className="text-muted-foreground">{name}:</span> {value}
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-hidden ">
+              <Table aria-label={`${label} headers`} className="table-fixed font-mono text-xs">
+                <TableBody>
+                  {headers.map(([name, value]) => (
+                    <TableRow key={name}>
+                      <TableHead
+                        scope="row"
+                        className="h-auto w-2/5 bg-muted/30 py-2 align-top wrap-anywhere whitespace-normal text-muted-foreground"
+                      >
+                        {name}
+                      </TableHead>
+                      <TableCell className="align-top">
+                        <div className="flex items-start gap-2">
+                          <span className="flex-1 wrap-anywhere whitespace-pre-wrap">{value}</span>
+                          <CodeBlockCopyButton value={value} title={`Copy ${name} value`} className="-my-1 text-muted-foreground" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           ) : (
             <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>
           )}
