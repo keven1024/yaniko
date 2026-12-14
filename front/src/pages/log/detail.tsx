@@ -1,4 +1,6 @@
 import dayjs from "dayjs";
+import prettyMilliseconds from "pretty-ms";
+import { CircleCheck, CircleSlash, CircleX, Minus } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import Code from "@/components/code";
@@ -8,6 +10,31 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { LogMessage, RequestLog } from "./types";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+const outcomes = {
+  completed: { icon: CircleCheck, label: "Completed", color: "text-emerald-600 dark:text-emerald-400" },
+  aborted: { icon: CircleSlash, label: "Aborted", color: "text-amber-600 dark:text-amber-400" },
+  failed: { icon: CircleX, label: "Failed", color: "text-amber-600 dark:text-amber-400" },
+  unknown: { icon: Minus, label: "No outcome recorded", color: "text-muted-foreground" },
+};
+
+export function Outcome({ value, iconOnly }: { value: RequestLog["outcome"]; iconOnly?: boolean }) {
+  const { icon: Icon, label, color } = outcomes[value ?? "unknown"];
+  return iconOnly ? (
+    <Tooltip>
+      <TooltipTrigger render={<span role="img" tabIndex={0} />} aria-label={label} className="mx-auto block w-fit">
+        <Icon className={cn("size-4", color)} />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  ) : (
+    <span className={cn("inline-flex items-center gap-1 text-xs font-medium", color)}>
+      <Icon className="size-4" />
+      {label}
+    </span>
+  );
+}
 
 type LogDetailProps = {
   entry: RequestLog | null;
@@ -23,13 +50,17 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
         {entry && (
           <>
             <SheetHeader className="gap-3 border-b pr-14">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold">{entry.method}</span>
                 <StatusPill status={entry.status} />
               </div>
               <SheetTitle className="break-all font-mono text-sm leading-6">{entry.path}</SheetTitle>
-              <SheetDescription>
-                {dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")} · {entry.protocol.toUpperCase()}
+              <SheetDescription className="flex flex-wrap items-center gap-1 text-xs">
+                <Outcome value={entry.outcome} /> · <span>{dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")}</span> ·
+                <span>{entry.protocol.toUpperCase()}</span> ·
+                <span className="font-mono tabular-nums">
+                  {entry.duration == null ? "—" : prettyMilliseconds(entry.duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+                </span>
               </SheetDescription>
             </SheetHeader>
 

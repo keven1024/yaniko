@@ -17,11 +17,10 @@ import type { DateTimeRange } from "@/components/date-time-range-picker";
 import HookForm from "@/components/field/hook-form";
 import Header from "./header";
 import Footer from "./footer";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import LogDetail, { StatusPill } from "./detail";
-import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck, CircleSlash, CircleX, Inbox, Minus } from "lucide-react";
+import LogDetail, { Outcome, StatusPill } from "./detail";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react";
 import type { RequestLog } from "./types";
 
 type LogForm = {
@@ -76,27 +75,7 @@ const columns = helper.columns([
   helper.accessor("outcome", {
     header: () => <span className="w-full text-center">Outcome</span>,
     enableSorting: false,
-    cell: ({ getValue }) => {
-      const {
-        icon: Icon,
-        label,
-        color,
-      } = {
-        completed: { icon: CircleCheck, label: "Completed", color: "text-emerald-600 dark:text-emerald-400" },
-        aborted: { icon: CircleSlash, label: "Aborted", color: "text-amber-600 dark:text-amber-400" },
-        failed: { icon: CircleX, label: "Failed", color: "text-amber-600 dark:text-amber-400" },
-        unknown: { icon: Minus, label: "No outcome recorded", color: "text-muted-foreground" },
-      }[getValue() ?? "unknown"];
-
-      return (
-        <Tooltip>
-          <TooltipTrigger render={<span role="img" tabIndex={0} />} aria-label={label} className="mx-auto block w-fit">
-            <Icon className={cn("size-4", color)} />
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      );
-    },
+    cell: ({ getValue }) => <Outcome value={getValue()} iconOnly />,
   }),
   helper.accessor("path", {
     header: "Path",
