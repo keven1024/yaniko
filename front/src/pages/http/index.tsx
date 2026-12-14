@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import dayjs from "dayjs";
+import { useLogLists } from "../log/use-log-page";
 import { Send } from "lucide-react";
 import FormButton from "@/components/field/form-button";
 import { InputField, SelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
 import { requestInit, type HttpFormValues } from "./request-init";
 import RequestTabs from "./request-tabs";
-import Response, { type HttpResponse } from "./response";
+import Response from "./response";
 import { toast } from "@/components/ui/toast";
 import { encodeUrl } from "@/utils/url";
 
@@ -19,29 +19,22 @@ export default function Http() {
   const form = useForm<HttpFormValues>({
     shouldUnregister: false,
   });
-  const [data, setData] = useState<HttpResponse[]>([]);
+  const [start] = useState(Date.now);
+  const { data = [], mutate, error, isLoading } = useLogLists(`start_time=${start}`, 100);
 
   async function send() {
     await form.handleSubmit(async (values) => {
-      const startedAt = performance.now();
       try {
         const response = await fetch(encodeUrl(values.url), requestInit(values));
-        const body = await response.text();
-        setData((s) => [
-          ...s,
-          {
-            response,
-            duration: performance.now() - startedAt,
-            time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
-            body,
-          },
-        ]);
+        await response.body?.pipeTo(new WritableStream());
       } catch (error) {
         toast.add({
           title: "Request failed",
           description: error instanceof Error ? error.message : "The request could not be sent.",
           type: "error",
         });
+      } finally {
+        void mutate();
       }
     })();
   }
@@ -76,7 +69,7 @@ export default function Http() {
             <RequestTabs />
           </section>
           <section className="min-w-0 lg:min-h-0 lg:overflow-y-auto">
-            <Response data={data} />
+            <Response data={data} error={error} isLoading={isLoading} />
           </section>
         </div>
       </main>

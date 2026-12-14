@@ -1,41 +1,18 @@
+import { useState } from "react";
+import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
 import { CircleDashed } from "lucide-react";
-import Code from "@/components/code";
-import { formatJson } from "@/utils/format";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-
-export type HttpResponse = {
-  response: globalThis.Response;
-  duration: number;
-  time: string;
-  body: string;
-};
+import LogDetail, { StatusPill } from "../log/detail";
+import type { RequestLog } from "../log/types";
 
 type ResponseProps = {
-  data: HttpResponse[];
+  data: RequestLog[];
+  error?: Error;
+  isLoading: boolean;
 };
 
-function detectLanguage(body: string) {
-  return body.trimStart().startsWith("{") ? "json" : "text";
-}
-
-function statusTone(status: number) {
-  if (status >= 500) return "text-destructive";
-  if (status >= 400) return "text-amber-600 dark:text-amber-500";
-  if (status >= 300) return "text-sky-600 dark:text-sky-400";
-  return "text-emerald-600 dark:text-emerald-500";
-}
-
-function formatDuration(duration: number) {
-  return prettyMilliseconds(duration, {
-    millisecondsDecimalDigits: 0,
-    secondsDecimalDigits: 2,
-    unitCount: 1,
-  });
-}
-
-export default function Response({ data }: ResponseProps) {
-  const responses = [...data].reverse();
+export default function Response({ data, error, isLoading }: ResponseProps) {
+  const [selected, setSelected] = useState<string | null>(null);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -47,51 +24,40 @@ export default function Response({ data }: ResponseProps) {
           </span>
         )}
       </div>
-
+      {error && (
+        <p role="alert" className="p-4 text-xs text-destructive">
+          Could not load request logs.
+        </p>
+      )}
       {data.length > 0 ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <Accordion multiple defaultValue={["0"]} className="rounded-none border-0">
-            {responses.map((item, index) => (
-              <AccordionItem key={index} value={String(index)} className="border-b last:border-b-0 data-open:bg-transparent">
-                <AccordionTrigger className="items-center gap-3 px-4 py-2 hover:no-underline [&_[data-slot=accordion-trigger-icon]]:size-3.5">
-                  <span className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className={`shrink-0 font-mono text-xs font-medium ${statusTone(item.response.status)}`}>{item.response.status}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{item.response.statusText || "OK"}</span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{formatDuration(item.duration)}</span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground/70">{item.time}</span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent className="px-4">
-                  <div className="space-y-3 pb-1">
-                    <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-                      <span className="text-xs leading-5 text-muted-foreground">URL</span>
-                      <span className="break-all font-mono text-xs leading-5">{item.response.url}</span>
-                      <span className="text-xs leading-5 text-muted-foreground">Headers</span>
-                      <div className="space-y-0.5 font-mono text-xs leading-5">
-                        {[...item.response.headers].length > 0 ? (
-                          [...item.response.headers].map(([name, headerValue]) => (
-                            <div key={name} className="break-all">
-                              <span className="text-muted-foreground">{name}:</span> {headerValue}
-                            </div>
-                          ))
-                        ) : (
-                          <span className="text-muted-foreground">No response headers</span>
-                        )}
-                      </div>
-                    </div>
-                    <Code value={formatJson(item.body)} language={detectLanguage(item.body)} title="Body" />
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          {data.map(({ id, status, method, path, duration, created_at }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSelected(id)}
+              className="flex w-full cursor-pointer items-center gap-3 border-b px-4 py-2 text-left font-mono text-xs hover:bg-muted/50"
+            >
+              <StatusPill status={status} />
+              <span className="min-w-0 flex-1 truncate">
+                {method} {path}
+              </span>
+              <span className="shrink-0 text-muted-foreground">
+                {duration == null ? "—" : prettyMilliseconds(duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+              </span>
+              <span className="shrink-0 text-muted-foreground/70">{dayjs(created_at).format("HH:mm:ss.SSS")}</span>
+            </button>
+          ))}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-          <CircleDashed className="size-5 text-muted-foreground/60" />
-          <p className="text-xs text-muted-foreground">Send a request to inspect status, headers, timing, and body.</p>
-        </div>
+        !error && (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+            <CircleDashed className="size-5 text-muted-foreground/60" />
+            <p className="text-xs text-muted-foreground">{isLoading ? "Loading request logs…" : "No requests recorded since opening this page."}</p>
+          </div>
+        )
       )}
+      <LogDetail entry={selected ? (data.find(({ id }) => id === selected) ?? null) : null} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }

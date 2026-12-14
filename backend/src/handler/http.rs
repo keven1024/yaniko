@@ -107,7 +107,7 @@ pub async fn handle_http(
         id: OnceLock::new(),
         started_at,
     });
-    let (response, response_body) = match command.stream.as_deref() {
+    let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
             let body = service::get_body_chunks(&command.body, &data);
@@ -210,6 +210,10 @@ pub async fn handle_http(
     .await
     {
         Ok(log) => {
+            response.headers_mut().insert(
+                "yaniko-request-id",
+                HeaderValue::from_str(&log.id.to_string()).expect("UUID is a valid header value"),
+            );
             let _ = guard.id.set(log.id);
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
