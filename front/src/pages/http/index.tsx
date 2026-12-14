@@ -73,7 +73,7 @@ export default function Http() {
             <RequestTabs />
           </section>
           <section className="min-w-0 lg:min-h-0 lg:overflow-y-auto">
-            <Response data={data} error={error} isLoading={isLoading} />
+            <Response data={data} error={error} isLoading={isLoading} onRefresh={() => mutate()} />
           </section>
         </div>
       </main>

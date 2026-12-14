@@ -1,7 +1,8 @@
 import { useState } from "react";
 import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
-import { CircleDashed } from "lucide-react";
+import { CircleDashed, RefreshCw } from "lucide-react";
+import AsyncButton from "@/components/async-button";
 import LogDetail, { StatusPill } from "../log/detail";
 import type { RequestLog } from "../log/types";
 
@@ -9,20 +10,35 @@ type ResponseProps = {
   data: RequestLog[];
   error?: Error;
   isLoading: boolean;
+  onRefresh: () => Promise<unknown>;
 };
 
-export default function Response({ data, error, isLoading }: ResponseProps) {
+export default function Response({ data, error, isLoading, onRefresh }: ResponseProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4">
-        <span className="text-sm font-medium">Response</span>
+        <span className="mr-auto text-sm font-medium">Response</span>
         {data.length > 0 && (
-          <span className="ml-auto font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground">
             {data.length} run{data.length > 1 ? "s" : ""}
           </span>
         )}
+        <AsyncButton
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-7 rounded-lg text-muted-foreground"
+          aria-label="Refresh responses"
+          title="Refresh responses"
+          disabled={isLoading}
+          onClick={async () => {
+            await onRefresh();
+          }}
+        >
+          <RefreshCw />
+        </AsyncButton>
       </div>
       {error && (
         <p role="alert" className="p-4 text-xs text-destructive">
