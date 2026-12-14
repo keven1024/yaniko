@@ -5,19 +5,11 @@ import { Send } from "lucide-react";
 import FormButton from "@/components/field/form-button";
 import { InputField, SelectField } from "@/components/field";
 import HookForm from "@/components/field/hook-form";
-import type { KeyValueItem } from "@/components/key-value-editor";
-import type { RequestBodyValues } from "./request-body";
+import { requestInit, type HttpFormValues } from "./request-init";
 import RequestTabs from "./request-tabs";
 import Response, { type HttpResponse } from "./response";
 import { toast } from "@/components/ui/toast";
 import { encodeUrl } from "@/utils/url";
-
-type HttpFormValues = {
-  method: string;
-  url: string;
-  headers: KeyValueItem[];
-  body: RequestBodyValues;
-};
 
 const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/b:{'a'\\:1}/d:1?a=1&b=2";
 
@@ -30,17 +22,10 @@ export default function Http() {
   const [data, setData] = useState<HttpResponse[]>([]);
 
   async function send() {
-    await form.handleSubmit(async (values: HttpFormValues) => {
-      const { url, method, headers } = values || {};
-
+    await form.handleSubmit(async (values) => {
       const startedAt = performance.now();
       try {
-        const response = await fetch(encodeUrl(url), {
-          method,
-          headers: headers
-            ?.filter((item): item is KeyValueItem & { key: string } => item.active !== false && typeof item.key === "string" && item.key !== "")
-            .map<[string, string]>(({ key, value }) => [key, value ?? ""]),
-        });
+        const response = await fetch(encodeUrl(values.url), requestInit(values));
         const body = await response.text();
         setData((s) => [
           ...s,
