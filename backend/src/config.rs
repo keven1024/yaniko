@@ -55,7 +55,7 @@ pub fn load_config() -> APPConfig {
         .expect("invalid default port")
         .set_default("max_body_size", 10 * 1024 * 1024)
         .expect("invalid default max_body_size")
-        .set_default("expiration.log", 86_400)
+        .set_default("expiration.log", 3 * 86_400)
         .expect("invalid default expiration.log")
         .set_default("expiration.prefix", 7 * 86_400)
         .expect("invalid default expiration.prefix")

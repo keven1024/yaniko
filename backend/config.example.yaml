@@ -5,3 +5,9 @@ token: replace-this-with-a-random-secret-at-least-32-characters-long
 
 database:
   url: sqlite://data.db?mode=rwc
+
+# Default retention in seconds. Override individual keys as needed.
+expiration:
+  log: 604800
+  prefix: 604800
+  script: 2592000

@@ -7,6 +7,7 @@ use sea_orm::{
 };
 
 use crate::{
+    config::get_config,
     domain::request_log::Model,
     schema::{request_interaction, request_log},
     utils::get_db,
@@ -57,6 +58,10 @@ pub async fn get_by_id(
     where_condition: Condition,
 ) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
     Ok(request_log::Entity::find_by_id(id)
+        .filter(super::unexpired(
+            request_log::Column::CreatedAt,
+            get_config().expiration.log,
+        ))
         .filter(where_condition)
         .find_with_related(request_interaction::Entity)
         .order_by_asc(request_interaction::Column::CreatedAt)
@@ -79,7 +84,12 @@ pub async fn list(
     limit: u64,
 ) -> Result<(Vec<Model>, u64), Box<dyn Error + Send + Sync>> {
     let db = get_db()?;
-    let query = request_log::Entity::find().filter(where_condition);
+    let query = request_log::Entity::find()
+        .filter(where_condition)
+        .filter(super::unexpired(
+            request_log::Column::CreatedAt,
+            get_config().expiration.log,
+        ));
     let total = query.clone().count(&db).await?;
     let logs = query
         .order_by(sort, order)

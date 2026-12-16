@@ -4,7 +4,7 @@ use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use crate::{domain::prefix::Model, schema::prefix, utils::get_db};
+use crate::{config::get_config, domain::prefix::Model, schema::prefix, utils::get_db};
 
 pub async fn create(session_id: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
     prefix::ActiveModel {
@@ -24,6 +24,10 @@ pub async fn list(
 ) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
     prefix::Entity::find()
         .filter(where_condition)
+        .filter(super::unexpired(
+            prefix::Column::CreatedAt,
+            get_config().expiration.prefix,
+        ))
         .order_by_desc(prefix::Column::CreatedAt)
         .offset(offset)
         .limit(limit)

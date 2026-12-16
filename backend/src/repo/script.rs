@@ -4,7 +4,7 @@ use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use crate::{domain::script::Model, schema::script, utils::get_db};
+use crate::{config::get_config, domain::script::Model, schema::script, utils::get_db};
 
 pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
     script::ActiveModel {
@@ -20,6 +20,10 @@ pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Err
 
 pub async fn get_by_id(id: &str) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
     script::Entity::find_by_id(id)
+        .filter(super::unexpired(
+            script::Column::CreatedAt,
+            get_config().expiration.script,
+        ))
         .one(&get_db()?)
         .await
         .map(|model| model.map(Into::into))
@@ -33,6 +37,10 @@ pub async fn list(
 ) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
     script::Entity::find()
         .filter(where_condition)
+        .filter(super::unexpired(
+            script::Column::CreatedAt,
+            get_config().expiration.script,
+        ))
         .order_by_desc(script::Column::CreatedAt)
         .offset(offset)
         .limit(limit)
