@@ -10,26 +10,32 @@ export default function Scripts() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-semibold">Scripts</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">Scripts</h2>
+        <Button variant="outline" size="sm" onClick={() => void openScript()} className="cursor-pointer">
+          <Plus />
+          New
+        </Button>
+      </div>
       <div className="flex flex-wrap gap-2">
         {data?.map((script) => (
-          <ScriptCard key={script.id} {...script} />
+          <ScriptCard key={script.id} {...script} onClick={() => void openScript(script)} />
         ))}
-        {!data?.length && (
-          <p className="text-sm text-muted-foreground">
-            {error ? "Failed to load scripts" : isLoading ? "Loading…" : "No scripts"}
-          </p>
-        )}
+        {!data?.length && <p className="text-sm text-muted-foreground">{error ? "Failed to load scripts" : isLoading ? "Loading…" : "No scripts"}</p>}
       </div>
     </section>
   );
 }
 
-function ScriptCard({ id, source }: Script) {
+function ScriptCard({ id, source, onClick }: Script & { onClick: () => void }) {
   const lines = useHighlightedCode(source, "js");
 
   return (
-    <div className="group flex w-32 flex-col gap-1 rounded-lg p-2 transition-colors hover:bg-muted/50">
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-32 cursor-pointer flex-col gap-1 rounded-lg p-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:outline-none"
+    >
       <CodeBlockContent
         wrap
         lineNumbers
@@ -44,6 +50,6 @@ function ScriptCard({ id, source }: Script) {
       <div className="truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
         {id}
       </div>
-    </div>
+    </button>
   );
 }
