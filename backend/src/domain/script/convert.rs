@@ -5,6 +5,7 @@ impl From<crate::schema::script::Model> for Model {
         Self {
             id: model.id,
             session_id: model.session_id,
+            name: model.name,
             source: model.source,
             created_at: model.created_at,
         }

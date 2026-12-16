@@ -6,9 +6,14 @@ use sea_orm::{
 
 use crate::{config::get_config, domain::script::Model, schema::script, utils::get_db};
 
-pub async fn create(session_id: &str, source: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
+pub async fn create(
+    session_id: &str,
+    name: Option<String>,
+    source: &str,
+) -> Result<Model, Box<dyn Error + Send + Sync>> {
     script::ActiveModel {
         session_id: Set(session_id.to_owned()),
+        name: Set(name),
         source: Set(source.to_owned()),
         ..Default::default()
     }

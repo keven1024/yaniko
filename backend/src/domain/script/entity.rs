@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 pub struct Model {
     pub id: String,
     pub session_id: String,
+    pub name: Option<String>,
     pub source: String,
     pub created_at: i64,
 }

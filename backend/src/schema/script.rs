@@ -10,6 +10,7 @@ pub struct Model {
     pub id: String,
     #[sea_orm(indexed)]
     pub session_id: String,
+    pub name: Option<String>,
     pub source: String,
     #[sea_orm(indexed)]
     pub created_at: i64,
