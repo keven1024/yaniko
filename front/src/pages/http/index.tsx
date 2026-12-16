@@ -56,7 +56,7 @@ export default function Http() {
     <HookForm form={form}>
       <main className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-          <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-xl font-mono text-xs font-medium" />
+          <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-lg font-mono text-xs font-medium" />
           <div className="min-w-0 flex-1">
             <InputField name="url" className="h-9 rounded-lg font-mono text-xs" />
           </div>
