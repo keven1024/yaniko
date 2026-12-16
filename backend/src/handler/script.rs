@@ -1,5 +1,5 @@
 use super::response;
-use axum::{Extension, extract::Query, http::StatusCode, response::Response};
+use axum::{Extension, Json, extract::Query, http::StatusCode, response::Response};
 use sea_orm::{ColumnTrait, Condition};
 use serde::Deserialize;
 use serde_json::json;
@@ -28,12 +28,18 @@ pub async fn handle_script_list(
     };
 }
 
+#[derive(Deserialize)]
+pub struct CreateBody {
+    name: Option<String>,
+    source: String,
+}
+
 /// 保存脚本并返回脚本 ID。
 pub async fn handle_script_create(
     Extension(user_info): Extension<UserInfo>,
-    source: String,
+    Json(CreateBody { name, source }): Json<CreateBody>,
 ) -> Response {
-    return match script::create(&user_info.session_id, &source).await {
+    return match script::create(&user_info.session_id, name, &source).await {
         Ok(script) => response::ok(json!({"id": script.id})),
         Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     };
