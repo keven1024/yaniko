@@ -11,6 +11,17 @@ pub struct DatabaseConfig {
     pub url: String,
 }
 
+/// 各类数据的保留时长（秒），默认分别为 1 天、7 天和 30 天。
+#[derive(Validate, Deserialize)]
+pub struct ExpirationConfig {
+    #[garde(range(min = 1))]
+    pub log: Option<u32>,
+    #[garde(range(min = 1))]
+    pub prefix: Option<u32>,
+    #[garde(range(min = 1))]
+    pub script: Option<u32>,
+}
+
 #[derive(Validate, Deserialize)]
 pub struct APPConfig {
     #[garde(ip)]
@@ -21,6 +32,8 @@ pub struct APPConfig {
     pub url: String,
     #[garde(dive)]
     pub database: DatabaseConfig,
+    #[garde(dive)]
+    pub expiration: ExpirationConfig,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
     #[garde(length(min = 32))]
@@ -42,6 +55,12 @@ pub fn load_config() -> APPConfig {
         .expect("invalid default port")
         .set_default("max_body_size", 10 * 1024 * 1024)
         .expect("invalid default max_body_size")
+        .set_default("expiration.log", 86_400)
+        .expect("invalid default expiration.log")
+        .set_default("expiration.prefix", 7 * 86_400)
+        .expect("invalid default expiration.prefix")
+        .set_default("expiration.script", 30 * 86_400)
+        .expect("invalid default expiration.script")
         .add_source(File::with_name("config").required(false))
         // 环境变量覆盖
         .add_source(Environment::default().separator("_"))
