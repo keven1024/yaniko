@@ -1,4 +1,7 @@
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    routing::{delete, get},
+};
 
 use crate::handler;
 
@@ -13,6 +16,7 @@ pub fn with_router(r: Router) -> Router {
             "/prefix",
             get(handler::handle_prefix_list).post(handler::handle_prefix_create),
         )
+        .route("/prefix/{prefix}", delete(handler::handle_prefix_delete))
         .route("/log/{id}", get(handler::handle_log_detail))
         .route("/ws", get(handler::handle_websocket))
         .route("/ws/", get(handler::handle_websocket))

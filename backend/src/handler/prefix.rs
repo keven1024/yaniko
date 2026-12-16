@@ -1,5 +1,10 @@
 use super::response;
-use axum::{Extension, extract::Query, http::StatusCode, response::Response};
+use axum::{
+    Extension,
+    extract::{Path, Query},
+    http::StatusCode,
+    response::Response,
+};
 use sea_orm::{ColumnTrait, Condition};
 use serde::Deserialize;
 
@@ -33,4 +38,20 @@ pub async fn handle_prefix_create(Extension(user_info): Extension<UserInfo>) -> 
         Ok(prefix) => response::ok(prefix),
         Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     };
+}
+
+pub async fn handle_prefix_delete(
+    Extension(user_info): Extension<UserInfo>,
+    Path(prefix): Path<String>,
+) -> Response {
+    match prefix::delete(
+        prefix,
+        Condition::all().add(Column::SessionId.eq(user_info.session_id)),
+    )
+    .await
+    {
+        Ok(true) => response::ok(()),
+        Ok(false) => response::error(StatusCode::NOT_FOUND, "Prefix not found"),
+        Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    }
 }

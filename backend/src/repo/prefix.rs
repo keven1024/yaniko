@@ -32,3 +32,15 @@ pub async fn list(
         .map(|models| models.into_iter().map(Into::into).collect())
         .map_err(Into::into)
 }
+
+pub async fn delete(
+    prefix: String,
+    where_condition: Condition,
+) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    Ok(prefix::Entity::delete_by_id(prefix)
+        .filter(where_condition)
+        .exec(&get_db()?)
+        .await?
+        .rows_affected
+        > 0)
+}
