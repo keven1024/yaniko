@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useSearchParams } from "react-router";
 import { useLogLists } from "../log/use-log-page";
 import { Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,17 @@ const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].map((value) => ({ value, label: value }));
 
 export default function Http() {
+  const [searchParams] = useSearchParams();
+  const url = searchParams.get("url") || defaultUrl;
   const form = useForm<HttpFormValues>({
+    defaultValues: { url },
     shouldUnregister: false,
   });
+  const { resetField } = form || {};
+  useEffect(() => {
+    resetField("url", { defaultValue: url });
+  }, [resetField, url]);
+
   const [start] = useState(Date.now);
   const { data = [], mutate, error, isLoading } = useLogLists(`start_time=${start}`, 100);
 
@@ -49,12 +58,7 @@ export default function Http() {
         <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
           <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-xl font-mono text-xs font-medium" />
           <div className="min-w-0 flex-1">
-            <InputField
-              name="url"
-              defaultValue={defaultUrl}
-              placeholder="http://localhost:5100/c:200/b:hello"
-              className="h-9 rounded-lg font-mono text-xs"
-            />
+            <InputField name="url" className="h-9 rounded-lg font-mono text-xs" />
           </div>
           <Button
             type="button"
