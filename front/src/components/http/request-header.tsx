@@ -37,17 +37,11 @@ export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps
 
   return (
     <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-      <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-lg font-mono text-xs font-medium" />
+      <SelectField name="method" defaultValue="GET" options={methods} className="w-22! shrink-0 rounded-lg font-mono text-xs font-medium" />
       <div className="min-w-0 flex-1">
-        <InputField name="url" className="h-9 rounded-lg font-mono text-xs" />
+        <InputField name="url" className="rounded-lg font-mono text-xs" />
       </div>
-      <Button
-        type="button"
-        size="lg"
-        variant={controller ? "secondary" : "default"}
-        onClick={controller ? () => controller.abort() : send}
-        className={`w-25 rounded-lg ${controller ? "" : "bg-foreground text-background hover:bg-foreground/85"}`}
-      >
+      <Button type="button" variant={controller ? "secondary" : "default"} onClick={controller ? () => controller.abort() : send}>
         {controller ? <Square /> : <Send />}
         {controller ? "Cancel" : "Send"}
       </Button>
