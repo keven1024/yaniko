@@ -19,7 +19,7 @@ export default function Scripts() {
       </div>
       <div className="flex flex-wrap gap-2">
         {data?.map((script) => (
-          <ScriptCard key={script.id} {...script} onClick={() => void openScript(script)} />
+          <ScriptCard key={script.id} {...script} />
         ))}
         {!data?.length && <p className="text-sm text-muted-foreground">{error ? "Failed to load scripts" : isLoading ? "Loading…" : "No scripts"}</p>}
       </div>
@@ -27,13 +27,12 @@ export default function Scripts() {
   );
 }
 
-function ScriptCard({ id, name, source, onClick }: Script & { onClick: () => void }) {
+function ScriptCard({ id, name, source }: Script) {
   const lines = useHighlightedCode(source, "js");
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <Link
+      to={`/script/${id}`}
       className="group flex w-32 cursor-pointer flex-col gap-1 rounded-lg p-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:outline-none"
     >
       <CodeBlockContent
@@ -50,6 +49,6 @@ function ScriptCard({ id, name, source, onClick }: Script & { onClick: () => voi
       <div className="w-full truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
         {name || id}
       </div>
-    </button>
+    </Link>
   );
 }
