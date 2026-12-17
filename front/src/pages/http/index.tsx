@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFormContext } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { useLogLists } from "../log/use-log-page";
 import { Send, Square } from "lucide-react";
@@ -31,46 +31,16 @@ export default function Http() {
   const [start] = useState(Date.now);
   const { data = [], mutate, error, isLoading } = useLogLists(`start_time=${start}`, 100);
 
-  const [controller, setController] = useState<AbortController | null>(null);
-
-  const send = form.handleSubmit(async (values) => {
-    const request = new AbortController();
-    setController(request);
-    try {
-      const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal: request.signal });
-      await response.body?.pipeTo(new WritableStream());
-    } catch (error) {
-      if (request.signal.aborted) return;
-      toast.add({
-        title: "Request failed",
-        description: error instanceof Error ? error.message : "The request could not be sent.",
-        type: "error",
-      });
-    } finally {
-      setController(null);
-      void mutate();
-    }
-  });
-
   return (
     <HookForm form={form}>
-      <main className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-          <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-lg font-mono text-xs font-medium" />
-          <div className="min-w-0 flex-1">
-            <InputField name="url" className="h-9 rounded-lg font-mono text-xs" />
-          </div>
-          <Button
-            type="button"
-            size="lg"
-            variant={controller ? "secondary" : "default"}
-            onClick={controller ? () => controller.abort() : send}
-            className={`w-25 rounded-lg ${controller ? "" : "bg-foreground text-background hover:bg-foreground/85"}`}
-          >
-            {controller ? <Square /> : <Send />}
-            {controller ? "Cancel" : "Send"}
-          </Button>
-        </header>
+      <main className="flex h-svh min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+        <RequestHeader
+          onSend={async (values, signal) => {
+            const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal });
+            await response.body?.pipeTo(new WritableStream());
+          }}
+          onComplete={mutate}
+        />
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
           <section className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:border-r">
@@ -82,5 +52,52 @@ export default function Http() {
         </div>
       </main>
     </HookForm>
+  );
+}
+
+type RequestHeaderProps = {
+  onSend: (values: HttpFormValues, signal: AbortSignal) => Promise<void>;
+  onComplete?: () => void;
+};
+
+export function RequestHeader({ onSend, onComplete }: RequestHeaderProps) {
+  const { handleSubmit } = useFormContext<HttpFormValues>();
+  const [controller, setController] = useState<AbortController | null>(null);
+
+  const send = handleSubmit(async (values) => {
+    const request = new AbortController();
+    setController(request);
+    try {
+      await onSend(values, request.signal);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      toast.add({
+        title: "Request failed",
+        description: error instanceof Error ? error.message : "The request could not be sent.",
+        type: "error",
+      });
+    } finally {
+      setController(null);
+      onComplete?.();
+    }
+  });
+
+  return (
+    <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
+      <SelectField name="method" defaultValue="GET" options={methods} className="h-9! w-26! shrink-0 rounded-lg font-mono text-xs font-medium" />
+      <div className="min-w-0 flex-1">
+        <InputField name="url" className="h-9 rounded-lg font-mono text-xs" />
+      </div>
+      <Button
+        type="button"
+        size="lg"
+        variant={controller ? "secondary" : "default"}
+        onClick={controller ? () => controller.abort() : send}
+        className={`w-25 rounded-lg ${controller ? "" : "bg-foreground text-background hover:bg-foreground/85"}`}
+      >
+        {controller ? <Square /> : <Send />}
+        {controller ? "Cancel" : "Send"}
+      </Button>
+    </header>
   );
 }
