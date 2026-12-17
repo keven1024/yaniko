@@ -9,8 +9,25 @@ import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import type { LogMessage, RequestLog } from "./types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+export type LogMessage = {
+  header?: Record<string, string>;
+  body?: { type?: string; content?: unknown } | null;
+};
+
+export type RequestLog = {
+  id: string;
+  method: string;
+  protocol: string;
+  duration: number | null;
+  outcome: "completed" | "aborted" | "failed" | null;
+  status: number;
+  path: string;
+  ip: string;
+  payload: { request: LogMessage; respond: LogMessage } | null;
+  created_at: number;
+};
 
 const outcomes = {
   completed: { icon: CircleCheck, label: "Completed", color: "text-emerald-600 dark:text-emerald-400" },

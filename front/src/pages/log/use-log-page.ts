@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useSWR from "swr";
-import type { RequestLog } from "./types";
+import type { RequestLog } from "@/components/log/detail";
 
 async function fetchLogs(url: string) {
   const response = await fetch(url);

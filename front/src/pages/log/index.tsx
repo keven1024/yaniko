@@ -19,9 +19,8 @@ import Header from "./header";
 import Footer from "./footer";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import LogDetail, { Outcome, StatusPill } from "./detail";
+import LogDetail, { Outcome, StatusPill, type RequestLog } from "@/components/log/detail";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react";
-import type { RequestLog } from "./types";
 
 type LogForm = {
   search: string;

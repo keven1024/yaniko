@@ -3,8 +3,7 @@ import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
 import { CircleDashed, RefreshCw } from "lucide-react";
 import AsyncButton from "@/components/async-button";
-import LogDetail, { StatusPill } from "@/pages/log/detail";
-import type { RequestLog } from "@/pages/log/types";
+import LogDetail, { StatusPill, type RequestLog } from "@/components/log/detail";
 
 type RequestLogListProps = {
   data: RequestLog[];
