@@ -9,7 +9,9 @@ use sea_orm::{ColumnTrait, Condition};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::{middleware::cookie::UserInfo, repo::script, schema::script::Column};
+use crate::{
+    domain::script::Model, middleware::cookie::UserInfo, repo::script, schema::script::Column,
+};
 
 #[derive(Deserialize)]
 pub struct ListQuery {
@@ -66,7 +68,18 @@ pub async fn handle_script_update(
     Path(id): Path<String>,
     Json(ScriptBody { name, source }): Json<ScriptBody>,
 ) -> Response {
-    match script::update(&user.session_id, &id, name, source).await {
+    let model = Model {
+        id: id.clone(),
+        name,
+        source,
+        ..Default::default()
+    };
+    match script::update(
+        model,
+        Condition::all().add(Column::SessionId.eq(user.session_id)),
+    )
+    .await
+    {
         Ok(true) => response::ok(json!({ "id": id })),
         Ok(false) => response::error(StatusCode::NOT_FOUND, "Script not found"),
         Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),

@@ -48,6 +48,10 @@ pub async fn update(
             ..Default::default()
         })
         .filter(where_condition)
+        .filter(super::unexpired(
+            request_log::Column::CreatedAt,
+            get_config().expiration.log,
+        ))
         .exec(&get_db()?)
         .await?;
     Ok(())
