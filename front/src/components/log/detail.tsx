@@ -66,7 +66,7 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl!">
         {entry && (
           <>
-            <SheetHeader className="gap-3 border-b pr-14">
+            <SheetHeader className="gap-2 border-b p-4 pr-14">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold">{entry.method}</span>
                 <StatusPill status={entry.status} />
@@ -97,13 +97,13 @@ function MessageDetail({ label, header, body }: LogMessage & { label: string }) 
   const bodyValue = body && "content" in body ? body.content : body;
 
   return (
-    <AccordionItem value={label} className="data-open:bg-transparent">
-      <AccordionTrigger>{label}</AccordionTrigger>
-      <AccordionContent className="space-y-6">
+    <AccordionItem value={label} className="px-2 data-open:bg-transparent">
+      <AccordionTrigger className="border-x-0 py-3">{label}</AccordionTrigger>
+      <AccordionContent className="space-y-4">
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Headers</h2>
           {headers.length > 0 ? (
-            <div className="overflow-hidden ">
+            <div className="overflow-hidden">
               <Table aria-label={`${label} headers`} className="table-fixed font-mono text-xs">
                 <TableBody>
                   {headers.map(([name, value]) => (
