@@ -1,9 +1,12 @@
+import { Link } from "react-router";
 import useSWR from "swr";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 import { CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block";
 import { fetchList } from "./fetch-list";
 
-type Script = { id: string; source: string };
+export type Script = { id: string; name?: string | null; source: string };
 
 export default function Scripts() {
   const { data, error, isLoading } = useSWR("/script?limit=20", fetchList<Script>);
@@ -12,7 +15,7 @@ export default function Scripts() {
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Scripts</h2>
-        <Button variant="outline" size="sm" onClick={() => void openScript()} className="cursor-pointer">
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/script/new" />} className="cursor-pointer">
           <Plus />
           New
         </Button>
