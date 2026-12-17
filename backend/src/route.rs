@@ -11,6 +11,10 @@ pub fn with_router(r: Router) -> Router {
             "/script",
             get(handler::handle_script_list).post(handler::handle_script_create),
         )
+        .route(
+            "/script/{id}",
+            get(handler::handle_script_detail).put(handler::handle_script_update),
+        )
         .route("/log", get(handler::handle_log_list))
         .route(
             "/prefix",

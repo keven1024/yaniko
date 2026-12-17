@@ -54,3 +54,25 @@ pub async fn list(
         .map(|models| models.into_iter().map(Into::into).collect())
         .map_err(Into::into)
 }
+
+pub async fn update(
+    model: Model,
+    where_condition: Condition,
+) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    use sea_orm::ColumnTrait;
+    let result = script::Entity::update_many()
+        .set(script::ActiveModel {
+            name: Set(model.name),
+            source: Set(model.source),
+            ..Default::default()
+        })
+        .filter(script::Column::Id.eq(model.id))
+        .filter(where_condition)
+        .filter(super::unexpired(
+            script::Column::CreatedAt,
+            get_config().expiration.script,
+        ))
+        .exec(&get_db()?)
+        .await?;
+    Ok(result.rows_affected > 0)
+}
