@@ -99,6 +99,14 @@ const cmdOptions: CommandOptions[] = [
     desc: "Set the response encoding, for example e:gzip.",
   },
   {
+    label: "script",
+    prefix: ["s", "script"],
+    Fields: [{ com: InputField, key: "value", label: "Script ID", rules: { required: "Script ID is required" } }],
+    cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":")[1] }),
+    formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
+    desc: "Run a saved script by ID.",
+  },
+  {
     label: "stream",
     prefix: ["stream"],
     desc: "Enable a streamed response.",

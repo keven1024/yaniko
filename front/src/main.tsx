@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import Home from "./pages/Home.tsx";
 import Http from "./pages/http";
+import ScriptPage from "./pages/script";
 import Library from "./pages/library";
 import Log from "./pages/log";
 import DevLayout from "./pages/dev/layout";
@@ -15,6 +16,7 @@ import { Toaster } from "./components/ui/toast";
 const routers = [
   { path: "/", com: Home },
   { path: "/http", com: Http },
+  { path: "/script/:id", com: ScriptPage },
   { path: "/library", com: Library },
   { path: "/log", com: Log },
   { path: "/dev/*", com: DevLayout },
