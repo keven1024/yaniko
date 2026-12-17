@@ -27,7 +27,7 @@ export default function Scripts() {
   );
 }
 
-function ScriptCard({ id, source, onClick }: Script & { onClick: () => void }) {
+function ScriptCard({ id, name, source, onClick }: Script & { onClick: () => void }) {
   const lines = useHighlightedCode(source, "js");
 
   return (
@@ -47,8 +47,8 @@ function ScriptCard({ id, source, onClick }: Script & { onClick: () => void }) {
           </CodeBlockLine>
         ))}
       </CodeBlockContent>
-      <div className="truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
-        {id}
+      <div className="w-full truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
+        {name || id}
       </div>
     </button>
   );
