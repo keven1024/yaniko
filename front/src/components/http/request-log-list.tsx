@@ -3,17 +3,17 @@ import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
 import { CircleDashed, RefreshCw } from "lucide-react";
 import AsyncButton from "@/components/async-button";
-import LogDetail, { StatusPill } from "../log/detail";
-import type { RequestLog } from "../log/types";
+import LogDetail, { StatusPill } from "@/pages/log/detail";
+import type { RequestLog } from "@/pages/log/types";
 
-type ResponseProps = {
+type RequestLogListProps = {
   data: RequestLog[];
   error?: Error;
   isLoading: boolean;
   onRefresh: () => Promise<unknown>;
 };
 
-export default function Response({ data, error, isLoading, onRefresh }: ResponseProps) {
+export default function RequestLogList({ data, error, isLoading, onRefresh }: RequestLogListProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
