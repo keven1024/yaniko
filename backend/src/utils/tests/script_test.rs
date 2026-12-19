@@ -1,38 +1,20 @@
-use std::cell::RefCell;
-
-use boa_engine::{Script, Source, job::JobExecutor};
-
-use crate::utils::{get_context, run_yield_script};
+use crate::utils::{ScriptGenerator, get_context, run_script};
+use serde_json::json;
 
 #[tokio::test]
 async fn runs_async_generator_and_collects_yields() {
     let (executor, mut context) = get_context().unwrap();
-    let script = Script::parse(
-        Source::from_bytes("async function* count() { yield 1; yield 2; yield 3; } count()"),
-        None,
+    let value = run_script(
+        &executor,
         &mut context,
+        "async function* count() { yield 1; yield await Promise.resolve(2); yield 3; } count()",
     )
-    .unwrap();
-    let generator = script.evaluate_async(&mut context).await.unwrap();
-    executor
-        .clone()
-        .run_jobs_async(&RefCell::new(&mut context))
-        .await
-        .unwrap();
-
-    let mut yielded = Vec::new();
-
-    run_yield_script(&executor, &mut context, generator, |value| {
-        yielded.push(value);
-        async { Ok(()) }
-    })
     .await
     .unwrap();
-
-    let values: Vec<i32> = yielded
-        .iter()
-        .map(|value| value.parse::<i32>().unwrap())
-        .collect();
-
-    assert_eq!(values, vec![1, 2, 3]);
+    let generator = ScriptGenerator::from_value(&value, &mut context).unwrap();
+    let mut yielded = Vec::new();
+    while let Some(value) = generator.next(&executor, &mut context).await.unwrap() {
+        yielded.push(value);
+    }
+    assert_eq!(json!(yielded), json!([1, 2, 3]));
 }

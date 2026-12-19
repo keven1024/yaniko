@@ -6,7 +6,7 @@ use boa_engine::{
     builtins::promise::PromiseState,
     context::{Context, ContextBuilder},
     job::{JobExecutor, SimpleJobExecutor},
-    object::builtins::JsAsyncGenerator,
+    object::builtins::{JsAsyncGenerator, JsGenerator},
 };
 use std::error::Error;
 use std::{cell::RefCell, rc::Rc};
@@ -44,47 +44,51 @@ pub async fn run_script(
     Ok(result)
 }
 
-pub async fn run_yield_script<F, Fut>(
-    executor: &Rc<SimpleJobExecutor>,
-    context: &mut Context,
-    value: JsValue,
-    mut on_send: F,
-) -> Result<(), Box<dyn Error>>
-where
-    F: FnMut(String) -> Fut,
-    Fut: Future<Output = Result<(), Box<dyn Error>>>,
-{
-    let generator = JsAsyncGenerator::try_from_js(&value, context)?;
+pub enum ScriptGenerator {
+    Sync(JsGenerator),
+    Async(JsAsyncGenerator),
+}
 
-    loop {
-        let promise = generator.next(JsValue::undefined(), context)?;
-        executor
-            .clone()
-            .run_jobs_async(&RefCell::new(context))
-            .await?;
+impl ScriptGenerator {
+    pub fn from_value(value: &JsValue, context: &mut Context) -> Option<Self> {
+        JsGenerator::try_from_js(value, context)
+            .map(Self::Sync)
+            .or_else(|_| JsAsyncGenerator::try_from_js(value, context).map(Self::Async))
+            .ok()
+    }
 
-        match promise.state() {
-            PromiseState::Fulfilled(result) => {
-                let result_obj = result
-                    .as_object()
-                    .ok_or_else(|| "next() result is not an object".to_string())?;
-
-                let done = result_obj
-                    .get(JsString::from("done"), context)?
-                    .to_boolean();
-
-                if done {
-                    // 生成器结束
-                    return Ok(());
+    pub async fn next(
+        &self,
+        executor: &Rc<SimpleJobExecutor>,
+        context: &mut Context,
+    ) -> Result<Option<serde_json::Value>, Box<dyn Error>> {
+        let result = match self {
+            Self::Sync(generator) => generator.next(JsValue::undefined(), context)?,
+            Self::Async(generator) => {
+                let promise = generator.next(JsValue::undefined(), context)?;
+                executor
+                    .clone()
+                    .run_jobs_async(&RefCell::new(context))
+                    .await?;
+                match promise.state() {
+                    PromiseState::Fulfilled(value) => value,
+                    PromiseState::Rejected(err) => {
+                        return Err(err.to_string(context)?.to_std_string()?.into());
+                    }
+                    PromiseState::Pending => {
+                        return Err("generator promise is still pending".into());
+                    }
                 }
-                let value = result_obj.get(JsString::from("value"), context)?;
-                let value = value.to_string(context)?.to_std_string()?;
-                on_send(value).await?;
             }
-            PromiseState::Rejected(err) => {
-                return Err(err.to_string(context)?.to_std_string()?.into());
-            }
-            _ => return Err("unknown error".into()),
+        };
+        let result = result.as_object().ok_or("invalid generator result")?;
+        if result.get(JsString::from("done"), context)?.to_boolean() {
+            return Ok(None);
         }
+        result
+            .get(JsString::from("value"), context)?
+            .to_json(context)?
+            .map(Some)
+            .ok_or_else(|| "yield must contain a JSON value".into())
     }
 }
