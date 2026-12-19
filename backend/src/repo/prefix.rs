@@ -4,7 +4,7 @@ use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use crate::{config::get_config, domain::prefix::Model, schema::prefix, utils::get_db};
+use crate::{config::get_config, domain::prefix::Model, infra::get_db, schema::prefix};
 
 pub async fn create(session_id: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
     prefix::ActiveModel {

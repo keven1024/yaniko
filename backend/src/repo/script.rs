@@ -4,7 +4,7 @@ use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use crate::{config::get_config, domain::script::Model, schema::script, utils::get_db};
+use crate::{config::get_config, domain::script::Model, infra::get_db, schema::script};
 
 pub async fn create(
     session_id: &str,

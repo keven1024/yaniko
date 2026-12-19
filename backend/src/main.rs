@@ -6,6 +6,7 @@ use tracing_subscriber;
 mod config;
 mod domain;
 mod handler;
+mod infra;
 mod layer;
 mod middleware;
 mod repo;
@@ -25,7 +26,7 @@ async fn main() {
 
     let cfg = get_config();
 
-    utils::init_db(&cfg.database.url)
+    infra::init_db(&cfg.database.url)
         .await
         .expect("database connect error");
 

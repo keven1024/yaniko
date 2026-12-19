@@ -9,8 +9,8 @@ use sea_orm::{
 use crate::{
     config::get_config,
     domain::request_log::Model,
+    infra::get_db,
     schema::{request_interaction, request_log},
-    utils::get_db,
 };
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {

@@ -1,4 +1,4 @@
-use crate::{domain::request_interaction::Model, schema::request_interaction, utils::get_db};
+use crate::{domain::request_interaction::Model, infra::get_db, schema::request_interaction};
 use sea_orm::{ActiveModelTrait, Set};
 use std::error::Error;
 
