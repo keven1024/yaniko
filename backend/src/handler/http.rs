@@ -6,7 +6,7 @@ use crate::repo::{request_interaction, request_log};
 use crate::schema::request_log::Column;
 use crate::service;
 use crate::utils;
-use async_stream::stream;
+use async_stream::try_stream;
 use axum::Extension;
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
@@ -19,14 +19,14 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
     },
 };
+use futures_lite::StreamExt;
 use json_patch::merge;
 use percent_encoding::percent_decode_str;
-use rand::prelude::IndexedRandom;
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
-use tokio::time::{Instant, sleep};
+use tokio::time::Instant;
 use uuid::Uuid;
 
 struct RequestGuard {
@@ -91,15 +91,15 @@ pub async fn handle_http(
             .unwrap();
     }
 
-    let delay = service::calc_delay(&command.body, &command.delay, 0);
-    let status = StatusCode::from_u16(command.status).unwrap_or(StatusCode::OK);
+    let mut output = command.into_response(&data);
+    let status = StatusCode::from_u16(output.status).unwrap_or(StatusCode::OK);
     let mut response_headers: HeaderMap =
-        HeaderMap::try_from(&command.headers).expect("parse header error");
+        HeaderMap::try_from(&output.headers).expect("parse header error");
     response_headers
         .entry(CONTENT_TYPE)
         .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
 
-    if command.stream.is_some() {
+    if output.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
@@ -107,31 +107,15 @@ pub async fn handle_http(
         id: OnceLock::new(),
         started_at,
     });
-    let (mut response, response_body) = match command.stream.as_deref() {
+    let (mut response, response_body) = match output.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
-            let body = service::get_body_chunks(&command.body, &data);
-            let response_body = json!({"type": kind, "content": body});
             let response = if kind == "sse" {
                 response_headers.remove(CONTENT_ENCODING);
-                let body_stream = stream! {
-                    for (index, chunk) in body.into_iter().enumerate() {
-                        if index > 0 {
-                            sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
-                        }
-                        let event = match &chunk {
-                            Value::Object(obj) => Event::default().json_data(obj),
-                            _ => Ok::<Event, axum::Error>(Event::default().data(chunk.to_string())),
-                        };
-                        if event.is_err() {
-                            yield event;
-                            return;
-                        }
-                        log_response_chunk(guard.id.get().copied(), index, chunk).await;
-                        yield event;
-                    }
-                    guard.finish(Outcome::Completed).await;
-                };
+                let body_stream = encode_chunks(output.body, guard, |chunk| match chunk {
+                    Value::Object(obj) => Event::default().json_data(obj),
+                    _ => Ok(Event::default().data(chunk.to_string())),
+                });
                 (
                     status,
                     response_headers,
@@ -143,36 +127,27 @@ pub async fn handle_http(
                 )
                     .into_response()
             } else {
-                let body_stream = stream! {
-                    for (index, chunk) in body.into_iter().enumerate() {
-                        if index > 0 {
-                            sleep(Duration::from_secs_f64(service::calc_delay(&command.body, &command.delay, index))).await;
-                        }
-                        let bytes = utils::get_compress_json(&command.encoding, &chunk)
-                            .map(Bytes::from)
-                            .map_err(|error| std::io::Error::other(error.to_string()));
-                        if bytes.is_err() {
-                            yield bytes;
-                            return;
-                        }
-                        log_response_chunk(guard.id.get().copied(), index, chunk).await;
-                        yield bytes;
-                    }
-                    guard.finish(Outcome::Completed).await;
-                };
+                let body_stream = encode_chunks(output.body, guard, move |chunk| {
+                    utils::get_compress_json(&output.encoding, chunk)
+                        .map(Bytes::from)
+                        .map_err(|error| axum::Error::new(error.to_string()))
+                });
                 (status, response_headers, Body::from_stream(body_stream)).into_response()
             };
-            (response, response_body)
+            (response, json!({"type": kind, "content": []}))
         }
         _ => {
             let (body, response_body) = render_response_body(
-                command
+                output
                     .body
-                    .choose(&mut rand::rng())
-                    .filter(|_| command.stream.is_none())
-                    .map(String::as_str),
+                    .next()
+                    .await
+                    .transpose()
+                    .expect("read body error")
+                    .as_ref()
+                    .and_then(Value::as_str),
                 data,
-                &command.encoding,
+                &output.encoding,
             )
             .expect("encoding body error");
             (
@@ -187,7 +162,7 @@ pub async fn handle_http(
         method: parts.method.to_string(),
         protocol: if request_body_info["type"] == "grpc" {
             Protocol::Grpc
-        } else if command.stream.as_deref() == Some("sse") {
+        } else if output.stream.as_deref() == Some("sse") {
             Protocol::Sse
         } else {
             Protocol::Http
@@ -218,16 +193,30 @@ pub async fn handle_http(
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
     }
-    if delay > 0.0 {
-        sleep(Duration::from_secs_f64(delay)).await;
-    }
-    if !matches!(command.stream.as_deref(), Some("sse" | "stream"))
+    if !matches!(output.stream.as_deref(), Some("sse" | "stream"))
         || parts.method == axum::http::Method::HEAD
         || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED)
     {
         guard.finish(Outcome::Completed).await;
     }
     response
+}
+
+fn encode_chunks<T>(
+    body: service::BodyStream,
+    guard: Arc<RequestGuard>,
+    encode: impl Fn(&Value) -> Result<T, axum::Error>,
+) -> impl futures_core::Stream<Item = Result<T, axum::Error>> {
+    try_stream! {
+        let mut body = body.enumerate();
+        while let Some((index, chunk)) = body.next().await {
+            let chunk = chunk.map_err(axum::Error::new)?;
+            let encoded = encode(&chunk)?;
+            log_response_chunk(guard.id.get().copied(), index, chunk).await;
+            yield encoded;
+        }
+        guard.finish(Outcome::Completed).await;
+    }
 }
 
 async fn log_response_chunk(id: Option<Uuid>, index: usize, chunk: Value) {

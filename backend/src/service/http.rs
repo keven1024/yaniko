@@ -2,10 +2,17 @@ use crate::{
     repo::script,
     utils::{self, CommandError},
 };
+use async_stream::stream;
 use axum::http::header::CONTENT_ENCODING;
+use futures_core::Stream;
+use rand::prelude::IndexedRandom;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::error::Error;
+use std::pin::Pin;
+use std::time::Duration;
+use tokio::time::sleep;
 
 use super::script::execute_script;
 
@@ -19,6 +26,61 @@ pub struct HttpCommand {
     pub stream: Option<String>,
     pub encoding: String,
     pub script: String,
+}
+
+pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Value, std::io::Error>> + Send>>;
+
+pub struct HttpResponse {
+    pub status: u16,
+    pub headers: HashMap<String, String>,
+    pub body: BodyStream,
+    pub stream: Option<String>,
+    pub encoding: String,
+}
+
+impl HttpCommand {
+    pub fn into_response(self, data: &Value) -> HttpResponse {
+        let Self {
+            status,
+            headers,
+            body,
+            delay,
+            stream,
+            encoding,
+            ..
+        } = self;
+        let chunks = matches!(stream.as_deref(), Some("sse" | "stream"))
+            .then(|| super::get_body_chunks(&body, data));
+        let source = stream! {
+            let wait = async |index| {
+                let seconds = super::calc_delay(&body, &delay, index);
+                if seconds > 0.0 {
+                    sleep(Duration::from_secs_f64(seconds)).await;
+                }
+            };
+            wait(0).await;
+            if let Some(chunks) = chunks {
+                for (index, chunk) in chunks.into_iter().enumerate() {
+                    if index > 0 {
+                        wait(index).await;
+                    }
+                    yield Ok(chunk);
+                }
+            } else {
+                let selected = body.choose(&mut rand::rng()).cloned();
+                if let Some(raw) = selected {
+                    yield Ok(Value::String(raw));
+                }
+            }
+        };
+        HttpResponse {
+            status,
+            headers,
+            body: Box::pin(source),
+            stream,
+            encoding,
+        }
+    }
 }
 
 impl Default for HttpCommand {
