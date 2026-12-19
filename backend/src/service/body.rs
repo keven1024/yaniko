@@ -8,12 +8,7 @@ use tokio::time::sleep;
 
 pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Value, std::io::Error>> + Send>>;
 
-pub fn to_body_stream(
-    body: Vec<Value>,
-    delay: Vec<f64>,
-    // stream: Option<&str>,
-    // data: &Value,
-) -> BodyStream {
+pub fn to_body_stream(body: Vec<Value>, delay: Vec<f64>) -> BodyStream {
     let is_rand = body.len() != delay.len();
     Box::pin(stream! {
         let wait = async |index| {
@@ -26,18 +21,11 @@ pub fn to_body_stream(
             }
         };
         wait(0).await;
-        if !is_rand {
-            let selected = body.choose(&mut rand::rng()).cloned();
-            if let Some(raw) = selected {
-                yield Ok(raw);
+        for (index, chunk) in body.into_iter().enumerate() {
+            if index > 0 {
+                wait(index).await;
             }
-        } else {
-            for (index, chunk) in body.into_iter().enumerate() {
-                if index > 0 {
-                    wait(index).await;
-                }
-                yield Ok(chunk);
-            }
+            yield Ok(chunk);
         }
     })
 }
