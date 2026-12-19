@@ -10,16 +10,16 @@ fn parses_urlencoded_fields_and_preserves_duplicates() {
     assert_eq!(
         parse_urlencoded_body(body),
         json!({
-            "name": ["John Doe"],
+            "name": "John Doe",
             "tag": ["rust", "web"],
-            "empty": [""],
-            "city": ["台北"],
+            "empty": "",
+            "city": "台北",
         })
     );
 }
 
 #[tokio::test]
-async fn parses_multipart_body_happy_path() {
+async fn parses_multipart_text_fields_and_plain_text_files() {
     let boundary = "test-boundary";
     let body = format!(
         "--{boundary}\r\n\
@@ -41,14 +41,14 @@ async fn parses_multipart_body_happy_path() {
         content.unwrap(),
         vec![
             json!({
+                "type": "text",
                 "name": "title",
                 "value": "hello"
             }),
             json!({
+                "type": "text",
                 "name": "file",
-                "filename": "hello.txt",
-                "mime_type": "text/plain",
-                "size": "12 B"
+                "value": "file content"
             }),
         ]
     );
