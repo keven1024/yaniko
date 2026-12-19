@@ -1,5 +1,6 @@
 use crate::service::parse_http_command;
 
+// 验证简写和全写命令都能解析状态码、响应头、响应体和延迟。
 #[tokio::test]
 async fn happy_path() {
     for path in [
@@ -16,7 +17,7 @@ async fn happy_path() {
     }
 }
 
-// 转义测试：验证 header 中的转义冒号、斜杠和双反斜杠。
+// 验证响应头中的转义冒号、斜杠和反斜杠能正确还原。
 #[tokio::test]
 async fn handles_escaped_delimiters_and_backslashes() {
     let command = parse_http_command(r"/h:x\:key:https\:\/\/example.com/h:key:value\\/c:201")
@@ -28,6 +29,7 @@ async fn handles_escaped_delimiters_and_backslashes() {
     assert_eq!(command.headers["key"], r"value\");
 }
 
+// 验证 JSON 数组和对象在解析后仍保留为完整的响应体字符串。
 #[tokio::test]
 async fn parses_json_bodies() {
     let array_command = parse_http_command(r"/b:[1,2]").await.unwrap();
@@ -36,4 +38,59 @@ async fn parses_json_bodies() {
     let object_command = parse_http_command(r#"/b:{"a"\:1}"#).await.unwrap();
 
     assert_eq!(object_command.body, vec![r#"{"a":1}"#.to_string()]);
+}
+
+// 验证普通响应只返回一个候选响应体，未指定响应体时返回空流，供处理层回显请求。
+#[tokio::test]
+async fn plain_response_selects_one_body_or_falls_back_to_echo() {
+    use futures_lite::StreamExt;
+    use serde_json::Value;
+
+    let mut response = parse_http_command("/b:a:b")
+        .await
+        .unwrap()
+        .into_response(&Value::Null);
+    assert!(matches!(
+        response.body.next().await.unwrap().unwrap().as_str(),
+        Some("a" | "b")
+    ));
+    assert!(response.body.next().await.is_none());
+    assert!(
+        crate::service::HttpCommand::default()
+            .into_response(&Value::Null)
+            .body
+            .next()
+            .await
+            .is_none()
+    );
+}
+
+// 验证 SSE 和 stream 逐块延迟并按序输出，普通响应即使没有响应体也会延迟首次读取。
+#[tokio::test]
+async fn stream_delays_each_chunk_on_demand() {
+    use futures_lite::StreamExt;
+    use futures_lite::future::poll_once;
+    use serde_json::Value;
+
+    for path in ["/sse/b:a:b/d:0.1:0.1", "/stream/b:a:b/d:0.1:0.1"] {
+        let mut body = parse_http_command(path)
+            .await
+            .unwrap()
+            .into_response(&Value::Null)
+            .body;
+        for expected in ["a", "b"] {
+            assert!(poll_once(body.next()).await.is_none());
+            assert_eq!(body.next().await.unwrap().unwrap(), expected);
+        }
+        assert!(body.next().await.is_none());
+    }
+
+    for path in ["/b:a/d:0.1", "/d:0.1"] {
+        let mut body = parse_http_command(path)
+            .await
+            .unwrap()
+            .into_response(&Value::Null)
+            .body;
+        assert!(poll_once(body.next()).await.is_none());
+    }
 }
