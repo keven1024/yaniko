@@ -94,16 +94,7 @@ async fn run<T: DeserializeOwned>(
                 }
             }
         });
-        return Ok(ScriptResult::Stream(Box::pin(try_stream! {
-            loop {
-                let (reply, result) = oneshot::channel();
-                tx.send(reply).await.map_err(|_| io::Error::other("generator closed"))?;
-                match result.await.map_err(io::Error::other)?? {
-                    Some(chunk) => yield chunk,
-                    None => break,
-                }
-            }
-        })));
+        return Ok(ScriptResult::Stream(script_stream(tx)));
     }
 
     if !value.is_object() {
@@ -114,4 +105,17 @@ async fn run<T: DeserializeOwned>(
         .map_err(|e| e.to_string())?
         .ok_or("cannot convert JavaScript value to JSON")?;
     Ok(ScriptResult::Value(serde_json::from_value(json)?))
+}
+
+pub(super) fn script_stream(tx: mpsc::Sender<NextRequest>) -> BodyStream {
+    Box::pin(try_stream! {
+        loop {
+            let (reply, result) = oneshot::channel();
+            tx.send(reply).await.map_err(|_| io::Error::other("generator closed"))?;
+            match result.await.map_err(io::Error::other)?? {
+                Some(chunk) => yield chunk,
+                None => break,
+            }
+        }
+    })
 }

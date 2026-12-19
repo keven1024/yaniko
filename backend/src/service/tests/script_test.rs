@@ -1,13 +1,14 @@
-use super::*;
+use crate::service::script::script_stream;
 use futures_lite::{StreamExt, future::poll_once};
-use tokio::sync::mpsc::error::TryRecvError;
+use serde_json::Value;
+use tokio::sync::mpsc::{self, error::TryRecvError};
 
 // 验证每次读取只请求一次 yield，不预取下一项，丢弃流时关闭待回复通道和请求通道。
 #[tokio::test]
 async fn only_requests_one_yield_per_read() {
     // 响应流通过 tx 请求下一项，测试通过 requests 模拟生成器接收请求。
     let (tx, mut requests) = mpsc::channel(1);
-    let mut body = Box::pin(ScriptStream(tx).into_stream());
+    let mut body = script_stream(tx);
 
     // 只创建流还未读取时，生成器应收不到请求。
     assert!(matches!(requests.try_recv(), Err(TryRecvError::Empty)));
