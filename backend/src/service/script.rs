@@ -1,5 +1,41 @@
+use crate::utils;
 use serde::{Serialize, de::DeserializeOwned};
 use std::error::Error;
+use std::sync::OnceLock;
+use tokio::{
+    runtime::Builder,
+    sync::{mpsc, oneshot},
+    task::LocalSet,
+};
+
+pub type ScriptStream = mpsc::Receiver<Result<serde_json::Value, String>>;
+
+pub enum ScriptResult<T> {
+    Value(T),
+    Stream(ScriptStream),
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+
+static EXECUTOR: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+
+fn init_script() -> &'static mpsc::Sender<Job> {
+    EXECUTOR.get_or_init(|| {
+        let (tx, mut rx) = mpsc::channel::<Job>(256);
+
+        std::thread::spawn(move || {
+            let runtime = Builder::new_current_thread().enable_all().build().unwrap();
+
+            LocalSet::new().block_on(&runtime, async move {
+                while let Some(job) = rx.recv().await {
+                    job();
+                }
+            });
+        });
+
+        tx
+    })
+}
 
 pub async fn execute_script<T, P>(
     script: String,
