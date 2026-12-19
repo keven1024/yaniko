@@ -28,8 +28,6 @@ pub struct HttpCommand {
     pub script: String,
 }
 
-pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Value, std::io::Error>> + Send>>;
-
 pub struct HttpResponse {
     pub status: u16,
     pub headers: HashMap<String, String>,

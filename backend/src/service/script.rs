@@ -19,7 +19,7 @@ type Job = Box<dyn FnOnce() + Send>;
 
 static EXECUTOR: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
 
-fn init_script() -> &'static mpsc::Sender<Job> {
+pub fn init_script() {
     EXECUTOR.get_or_init(|| {
         let (tx, mut rx) = mpsc::channel::<Job>(256);
 
@@ -34,7 +34,7 @@ fn init_script() -> &'static mpsc::Sender<Job> {
         });
 
         tx
-    })
+    });
 }
 
 pub async fn execute_script<T, P>(
