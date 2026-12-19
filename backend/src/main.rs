@@ -30,6 +30,8 @@ async fn main() {
         .await
         .expect("database connect error");
 
+    service::script::init_script();
+
     let addr: SocketAddr = format!("{}:{}", cfg.host, cfg.port)
         .parse()
         .expect("parse addr error");
