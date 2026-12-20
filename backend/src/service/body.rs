@@ -6,9 +6,9 @@ use std::pin::Pin;
 use std::time::Duration;
 use tokio::time::sleep;
 
-pub type BodyStream = Pin<Box<dyn Stream<Item = Result<Value, std::io::Error>> + Send>>;
+pub type BodyStream<T = Value> = Pin<Box<dyn Stream<Item = Result<T, std::io::Error>> + Send>>;
 
-pub fn to_body_stream(body: Vec<Value>, delay: Vec<f64>) -> BodyStream {
+pub fn to_body_stream<T: Send + 'static>(body: Vec<T>, delay: Vec<f64>) -> BodyStream<T> {
     let is_rand = body.len() != delay.len();
     Box::pin(stream! {
         let wait = async |index| {
