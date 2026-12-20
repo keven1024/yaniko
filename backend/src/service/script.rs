@@ -108,7 +108,7 @@ async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
     Ok(ScriptResult::Value(serde_json::from_value(json)?))
 }
 
-pub(super) fn script_stream<T: Send + 'static>(tx: mpsc::Sender<NextRequest<T>>) -> BodyStream<T> {
+pub fn script_stream<T: Send + 'static>(tx: mpsc::Sender<NextRequest<T>>) -> BodyStream<T> {
     Box::pin(try_stream! {
         loop {
             let (reply, result) = oneshot::channel();

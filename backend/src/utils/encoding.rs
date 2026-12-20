@@ -10,7 +10,7 @@ use std::io::{Cursor, Write};
 
 use crate::config::get_config;
 
-pub(crate) enum Encoder {
+pub enum Encoder {
     Gzip(GzEncoder<Vec<u8>>),
     Deflate(ZlibEncoder<Vec<u8>>),
     Brotli(Box<CompressorWriter<Vec<u8>>>),
