@@ -113,7 +113,7 @@ cd backend && cargo run
 http://localhost:5100/users/c:201/h:content-type:application/json/b:hello/d:0.5
 ```
 
-该请求会返回 `201` 状态码，设置 `Content-Type`，响应正文为 `hello`，并延迟约 0.5 秒。
+该请求会返回 `201` 状态码，设置 `Content-Type`，响应正文为 JSON 字符串 `"hello"`，并延迟约 0.5 秒。
 
 补充说明：
 

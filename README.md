@@ -113,7 +113,7 @@ For example:
 http://localhost:5100/users/c:201/h:content-type:application/json/b:hello/d:0.5
 ```
 
-This returns status `201`, sets `Content-Type`, responds with `hello`, and adds a delay of about 0.5 seconds.
+This returns status `201`, sets `Content-Type`, responds with the JSON string `"hello"`, and adds a delay of about 0.5 seconds.
 
 Notes:
 
