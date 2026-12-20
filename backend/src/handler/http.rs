@@ -1,10 +1,10 @@
 use crate::domain::request_interaction::{Direction, Model as Interaction};
-use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
+use crate::domain::request_log::{Model as RequestLog, Outcome};
 use crate::handler::response;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{request_interaction, request_log};
 use crate::schema::request_log::Column;
-use crate::service;
+use crate::service::{self, BodyStream};
 use crate::utils;
 use async_stream::try_stream;
 use axum::Extension;
@@ -29,12 +29,19 @@ use std::time::Duration;
 use tokio::time::Instant;
 use uuid::Uuid;
 
-struct RequestGuard {
+pub(super) struct RequestGuard {
     id: OnceLock<Uuid>,
     started_at: Instant,
 }
 
 impl RequestGuard {
+    pub(super) fn new(started_at: Instant) -> Arc<Self> {
+        Arc::new(Self {
+            id: OnceLock::new(),
+            started_at,
+        })
+    }
+
     fn finish(&self, outcome: Outcome) -> impl Future<Output = ()> + 'static {
         let id = self.id.get().copied();
         let duration = self.started_at.elapsed().as_secs_f64() * 1000.0;
@@ -70,7 +77,7 @@ pub async fn handle_http(
 ) -> impl IntoResponse {
     let started_at = Instant::now();
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
-    let command = service::parse_http_command(path.as_ref())
+    let mut command = service::parse_http_command(path.as_ref())
         .await
         .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
 
@@ -86,22 +93,29 @@ pub async fn handle_http(
         }),
     );
 
-    // 执行脚本
-    if !command.script.is_empty() {
-        command = service::execute_script_http_command(command, data.clone())
+    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
+    if command.script.is_empty() {
+        body = command.build_body_stream(&data);
+    } else {
+        service::execute_script_http_command(&mut command, &mut body, &data)
             .await
-            .unwrap();
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     }
 
-    let mut output = command.into_response(&data);
-    let status = StatusCode::from_u16(output.status).unwrap_or(StatusCode::OK);
-    let mut response_headers: HeaderMap =
-        HeaderMap::try_from(&output.headers).expect("parse header error");
-    response_headers
-        .entry(CONTENT_TYPE)
-        .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
+    let status = StatusCode::from_u16(command.status)
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+    let mut response_headers = HeaderMap::try_from(&command.headers)
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+    if command.stream.as_deref() == Some("sse") {
+        response_headers.remove(CONTENT_TYPE);
+        response_headers.remove(CONTENT_ENCODING);
+    } else {
+        response_headers
+            .entry(CONTENT_TYPE)
+            .or_insert(HeaderValue::from_static("application/json; charset=utf-8"));
+    }
 
-    if output.stream.is_some() {
+    if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
