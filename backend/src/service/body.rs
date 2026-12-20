@@ -96,17 +96,24 @@ pub fn stream_response(
     Ok(Body::from_stream(body_stream))
 }
 
+fn sse_event(chunk: &Value) -> Result<Event, axum::Error> {
+    // 只识别 { event, data }，避免丢弃业务对象中的其他字段。
+    let (event, data) = match (chunk, chunk.get("event"), chunk.get("data")) {
+        (Value::Object(fields), Some(Value::String(name)), Some(data))
+            if fields.len() == 2 && !name.contains(['\r', '\n']) =>
+        {
+            (Event::default().event(name), data)
+        }
+        _ => (Event::default(), chunk),
+    };
+    match data {
+        Value::String(text) => Ok(event.data(text)),
+        _ => event.json_data(data),
+    }
+}
+
 pub fn sse_response(body: BodyStream<Value>, guard: Arc<RequestGuard>) -> impl IntoResponse {
-    let stream = encode_chunks(
-        body,
-        guard,
-        |chunk| match chunk {
-            Value::String(text) => Ok(Event::default().data(text)),
-            _ => Event::default().json_data(chunk),
-        },
-        || Ok(None),
-    )
-    .map(|event| {
+    let stream = encode_chunks(body, guard, sse_event, || Ok(None)).map(|event| {
         Ok::<_, std::convert::Infallible>(
             event.unwrap_or_else(|error| Event::default().event("error").data(error.to_string())),
         )

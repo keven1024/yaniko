@@ -80,6 +80,63 @@ async fn script_sse_preserves_json_and_text() {
     assert_eq!(body, "data: {\"path\":\"/test\"}\n\ndata: [DONE]\n\n");
 }
 
+#[tokio::test]
+async fn script_sse_emits_named_events() {
+    let response = script_response(
+        r#"async function* handle() {
+            yield { event: "message_start", data: { type: "message_start" } };
+            yield { event: "delta", data: "first\nsecond" };
+            yield { event: "count", data: 0 };
+            yield { event: "end", data: null };
+            yield "[DONE]";
+        }"#,
+    )
+    .await;
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap(),
+        concat!(
+            "event: message_start\ndata: {\"type\":\"message_start\"}\n\n",
+            "event: delta\ndata: first\ndata: second\n\n",
+            "event: count\ndata: 0\n\n",
+            "event: end\ndata: null\n\n",
+            "data: [DONE]\n\n",
+        )
+    );
+}
+
+#[tokio::test]
+async fn script_sse_preserves_other_objects() {
+    let response = script_response(
+        r#"function* handle() {
+            yield { data: 1 };
+            yield { event: "only" };
+            yield { event: "bad\r\nname", data: 2 };
+            yield { event: "other", data: 3, extra: true };
+        }"#,
+    )
+    .await;
+    let body = axum::body::to_bytes(response.into_body(), 1024)
+        .await
+        .unwrap();
+    assert_eq!(
+        std::str::from_utf8(&body)
+            .unwrap()
+            .split_terminator("\n\n")
+            .map(
+                |line| serde_json::from_str::<Value>(line.strip_prefix("data: ").unwrap()).unwrap()
+            )
+            .collect::<Vec<_>>(),
+        [
+            json!({"data": 1}),
+            json!({"event": "only"}),
+            json!({"event": "bad\r\nname", "data": 2}),
+            json!({"event": "other", "data": 3, "extra": true}),
+        ]
+    );
+}
+
 // 验证异步脚本在输出数据后抛出异常时，SSE 通过 error 事件返回原始错误信息。
 #[tokio::test]
 async fn script_sse_reports_async_failure() {
