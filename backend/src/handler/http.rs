@@ -140,9 +140,7 @@ pub async fn handle_http(
                 body.next()
                     .await
                     .transpose()
-                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
-                    .as_ref()
-                    .and_then(Value::as_str),
+                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
                 data,
                 &command.encoding,
             )
@@ -238,24 +236,22 @@ async fn log_response_chunk(id: Option<Uuid>, index: usize, chunk: Value) {
 }
 
 fn render_response_body(
-    raw: Option<&str>,
+    raw: Option<Value>,
     data: Value,
     encoding: &str,
 ) -> Result<(Vec<u8>, Value), Box<dyn std::error::Error>> {
     let content = match raw {
-        Some(raw) => match serde_json::from_str::<Value>(raw) {
-            Ok(value) => value,
-            Err(_) => {
-                return Ok((
-                    utils::get_compress_str(encoding, raw)?,
-                    json!({"type": "text", "content": raw}),
-                ));
-            }
-        },
+        Some(Value::String(raw)) => {
+            return Ok((
+                utils::get_compress_str(encoding, &raw)?,
+                json!({"type": "text", "content": raw}),
+            ));
+        }
+        Some(value) => value,
         None => response::wrap(true, None, data),
     };
-    return Ok((
+    Ok((
         utils::get_compress_json(encoding, &content)?,
         json!({"type": "json", "content": content}),
-    ));
+    ))
 }
