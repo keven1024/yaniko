@@ -117,8 +117,8 @@ This returns status `201`, sets `Content-Type`, responds with `hello`, and adds 
 
 Notes:
 
-- For regular responses, one of multiple `b` values is chosen at random; `d` values map by index when their count matches `b`, otherwise one is chosen at random.
-- `sse` / `stream` send every `b` chunk in order; delays between chunks are controlled by `d`.
+- Regular HTTP responses choose the body (`b`) and delay (`d`) independently at random, even when both lists have the same length.
+- `sse` and `stream` send all chunks in order. If there is one delay per chunk, each chunk uses the corresponding `d` value before sending. Otherwise, a delay is chosen at random from the supplied `d` values before each chunk.
 - `/` and `:` are separators. Escape them with a backslash when they appear inside an argument.
 - Without `b`, the server returns JSON built from the request information.
 
