@@ -70,12 +70,14 @@ pub async fn handle_http(
 ) -> impl IntoResponse {
     let started_at = Instant::now();
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
-    let mut command = service::parse_http_command(path.as_ref()).await.unwrap();
+    let command = service::parse_http_command(path.as_ref())
+        .await
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
 
     let (parts, body) = req.into_parts();
     let request_body_info = service::parse_body(&parts.headers, body)
         .await
-        .expect("parse body error");
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
     let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
     merge(
         &mut data,

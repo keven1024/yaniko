@@ -2,7 +2,6 @@ use super::BodyStream;
 use crate::utils;
 use async_stream::try_stream;
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
 use std::sync::OnceLock;
 use std::{error::Error, io};
 use tokio::{
@@ -11,11 +10,11 @@ use tokio::{
     task::LocalSet,
 };
 
-type NextRequest = oneshot::Sender<io::Result<Option<Value>>>;
+type NextRequest<T> = oneshot::Sender<io::Result<Option<T>>>;
 
-pub enum ScriptResult<T> {
+pub enum ScriptResult<T, Chunk> {
     Value(T),
-    Stream(BodyStream),
+    Stream(BodyStream<Chunk>),
 }
 
 type Job = Box<dyn FnOnce() + Send>;
@@ -40,13 +39,13 @@ pub fn init_script() {
     });
 }
 
-pub async fn execute_script<T, P>(
+pub async fn execute_script<T, Chunk>(
     script: String,
-    props: P,
-) -> Result<ScriptResult<T>, Box<dyn Error + Send + Sync>>
+    props: impl Serialize + Send + 'static,
+) -> Result<ScriptResult<T, Chunk>, Box<dyn Error + Send + Sync>>
 where
     T: DeserializeOwned + Send + 'static,
-    P: Serialize + Send + 'static,
+    Chunk: DeserializeOwned + Send + 'static,
 {
     let (tx, rx) = oneshot::channel();
 
@@ -64,10 +63,10 @@ where
     rx.await?
 }
 
-async fn run<T: DeserializeOwned>(
+async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
     script: String,
     props: impl Serialize,
-) -> Result<ScriptResult<T>, Box<dyn Error + Send + Sync>> {
+) -> Result<ScriptResult<T, Chunk>, Box<dyn Error + Send + Sync>> {
     let (executor, mut context) = utils::get_context().map_err(|e| e.to_string())?;
     let props = serde_json::to_string(&props)?;
     let value = utils::run_script(
@@ -79,14 +78,16 @@ async fn run<T: DeserializeOwned>(
     .map_err(|e| e.to_string())?;
 
     if let Some(generator) = utils::ScriptGenerator::from_value(&value, &mut context) {
-        let (tx, mut requests) = mpsc::channel::<NextRequest>(1);
+        let (tx, mut requests) = mpsc::channel::<NextRequest<Chunk>>(1);
         tokio::task::spawn_local(async move {
             // 每次响应体请求下一块时才推进生成器。
             while let Some(mut reply) = requests.recv().await {
                 let result = tokio::select! {
                     biased;
                     _ = reply.closed() => return,
-                    result = generator.next(&executor, &mut context) => result.map_err(|e| io::Error::other(e.to_string())),
+                    result = generator.next(&executor, &mut context) => result
+                        .map_err(|e| io::Error::other(e.to_string()))
+                        .and_then(|item| item.map(serde_json::from_value).transpose().map_err(io::Error::from)),
                 };
                 let done = !matches!(result, Ok(Some(_)));
                 if reply.send(result).is_err() || done {
@@ -107,7 +108,7 @@ async fn run<T: DeserializeOwned>(
     Ok(ScriptResult::Value(serde_json::from_value(json)?))
 }
 
-pub(super) fn script_stream(tx: mpsc::Sender<NextRequest>) -> BodyStream {
+pub(super) fn script_stream<T: Send + 'static>(tx: mpsc::Sender<NextRequest<T>>) -> BodyStream<T> {
     Box::pin(try_stream! {
         loop {
             let (reply, result) = oneshot::channel();
