@@ -2,13 +2,14 @@ use boa_engine::JsString;
 use boa_engine::value::TryFromJs;
 use boa_engine::vm::RuntimeLimits;
 use boa_engine::{
-    JsValue, Script, Source,
+    JsArgs, JsValue, NativeFunction, Script, Source,
     builtins::promise::PromiseState,
     context::{Context, ContextBuilder},
     job::{JobExecutor, SimpleJobExecutor},
     object::builtins::{JsAsyncGenerator, JsGenerator},
 };
 use std::error::Error;
+use std::time::Duration;
 use std::{cell::RefCell, rc::Rc};
 
 pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), Box<dyn Error>> {
@@ -25,6 +26,17 @@ pub fn get_context() -> Result<(Rc<SimpleJobExecutor>, Context), Box<dyn Error>>
         .job_executor(executor.clone())
         .build()?;
     context.set_runtime_limits(limits);
+    context.register_global_builtin_callable(
+        JsString::from("sleep"),
+        1,
+        NativeFunction::from_async_fn(async |_, args, context| {
+            let ms = args
+                .get_or_undefined(0)
+                .to_index(&mut context.borrow_mut())?;
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            Ok(JsValue::undefined())
+        }),
+    )?;
     Ok((executor, context))
 }
 
