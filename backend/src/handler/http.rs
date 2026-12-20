@@ -119,32 +119,15 @@ pub async fn handle_http(
         response_headers.remove(CONTENT_LENGTH);
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
-    let guard = Arc::new(RequestGuard {
-        id: OnceLock::new(),
-        started_at,
-    });
-    let (mut response, response_body) = match output.stream.as_deref() {
+    let guard = RequestGuard::new(started_at);
+    let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
             let response = if kind == "sse" {
-                response_headers.remove(CONTENT_ENCODING);
-                let body_stream = encode_chunks(output.body, guard, |chunk| match chunk {
-                    Value::Object(obj) => Event::default().json_data(obj),
-                    _ => Ok(Event::default().data(chunk.to_string())),
-                });
-                (
-                    status,
-                    response_headers,
-                    Sse::new(body_stream).keep_alive(
-                        KeepAlive::new()
-                            .interval(Duration::from_secs(15))
-                            .text("keep-alive"),
-                    ),
-                )
-                    .into_response()
+                (status, response_headers, sse_response(body, guard)).into_response()
             } else {
-                let body_stream = encode_chunks(output.body, guard, move |chunk| {
-                    utils::get_compress_json(&output.encoding, chunk)
+                let body_stream = encode_chunks(body, guard, move |chunk| {
+                    utils::get_compress_json(&command.encoding, chunk)
                         .map(Bytes::from)
                         .map_err(|error| axum::Error::new(error.to_string()))
                 });
@@ -154,18 +137,16 @@ pub async fn handle_http(
         }
         _ => {
             let (body, response_body) = render_response_body(
-                output
-                    .body
-                    .next()
+                body.next()
                     .await
                     .transpose()
-                    .expect("read body error")
+                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
                     .as_ref()
                     .and_then(Value::as_str),
                 data,
-                &output.encoding,
+                &command.encoding,
             )
-            .expect("encoding body error");
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
             (
                 (status, response_headers, Body::from(body)).into_response(),
                 response_body,
@@ -173,59 +154,47 @@ pub async fn handle_http(
         }
     };
 
-    match request_log::create(RequestLog {
-        session_id: user_info.session_id.clone(),
-        method: parts.method.to_string(),
-        protocol: if request_body_info["type"] == "grpc" {
-            Protocol::Grpc
-        } else if output.stream.as_deref() == Some("sse") {
-            Protocol::Sse
-        } else {
-            Protocol::Http
-        },
-        status: status.as_u16(),
-        path: parts.uri.path().to_owned(),
-        ip: ip_info.ip.clone(),
-        payload: json!({
-            "request": {
-                "header": service::parse_headers(&parts.headers),
-                "body": request_body_info,
-            },
-            "respond": {
-                "header": service::parse_headers(response.headers()),
-                "body": response_body,
-            },
-        }),
-        ..Default::default()
-    })
+    match service::create_http_request_log(
+        user_info.session_id,
+        ip_info.ip,
+        &parts,
+        request_body_info,
+        status,
+        response.headers(),
+        response_body,
+    )
     .await
     {
         Ok(log) => {
             response.headers_mut().insert(
                 "yaniko-request-id",
-                HeaderValue::from_str(&log.id.to_string()).expect("UUID is a valid header value"),
+                HeaderValue::from_str(&log.id.to_string())
+                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
             );
             let _ = guard.id.set(log.id);
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
     }
-    if !matches!(output.stream.as_deref(), Some("sse" | "stream"))
+    if !matches!(command.stream.as_deref(), Some("sse" | "stream"))
         || parts.method == axum::http::Method::HEAD
         || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED)
     {
         guard.finish(Outcome::Completed).await;
     }
-    response
+    Ok::<_, (StatusCode, String)>(response)
 }
 
 fn encode_chunks<T>(
-    body: service::BodyStream,
+    body: BodyStream<Value>,
     guard: Arc<RequestGuard>,
     encode: impl Fn(&Value) -> Result<T, axum::Error>,
 ) -> impl futures_core::Stream<Item = Result<T, axum::Error>> {
     try_stream! {
         let mut body = body.enumerate();
         while let Some((index, chunk)) = body.next().await {
+            if chunk.is_err() {
+                guard.finish(Outcome::Failed).await;
+            }
             let chunk = chunk.map_err(axum::Error::new)?;
             let encoded = encode(&chunk)?;
             log_response_chunk(guard.id.get().copied(), index, chunk).await;
@@ -233,6 +202,23 @@ fn encode_chunks<T>(
         }
         guard.finish(Outcome::Completed).await;
     }
+}
+
+pub(super) fn sse_response(body: BodyStream<Value>, guard: Arc<RequestGuard>) -> impl IntoResponse {
+    let stream = encode_chunks(body, guard, |chunk| match chunk {
+        Value::String(text) => Ok(Event::default().data(text)),
+        _ => Event::default().json_data(chunk),
+    })
+    .map(|event| {
+        Ok::<_, std::convert::Infallible>(
+            event.unwrap_or_else(|error| Event::default().event("error").data(error.to_string())),
+        )
+    });
+    Sse::new(stream).keep_alive(
+        KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .text("keep-alive"),
+    )
 }
 
 async fn log_response_chunk(id: Option<Uuid>, index: usize, chunk: Value) {
