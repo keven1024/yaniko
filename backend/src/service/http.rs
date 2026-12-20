@@ -1,23 +1,19 @@
+use super::parse_headers;
+use super::script::{ScriptResult, execute_script};
 use crate::{
-    repo::script,
+    domain::request_log::{Model as RequestLog, Protocol},
+    repo::{request_log, script},
+    service::{BodyStream, get_body_chunks, to_body_stream},
     utils::{self, CommandError},
 };
-use async_stream::stream;
-use axum::http::header::CONTENT_ENCODING;
-use futures_core::Stream;
+use axum::http::{HeaderMap, StatusCode, header::CONTENT_ENCODING, request::Parts};
 use rand::prelude::IndexedRandom;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::error::Error;
-use std::pin::Pin;
-use std::time::Duration;
-use tokio::time::sleep;
 
-use super::script::execute_script;
-
-#[derive(Deserialize, Debug)]
-#[serde(default)]
+#[derive(Debug)]
 pub struct HttpCommand {
     pub status: u16,
     pub headers: HashMap<String, String>,
@@ -28,56 +24,19 @@ pub struct HttpCommand {
     pub script: String,
 }
 
-pub struct HttpResponse {
-    pub status: u16,
-    pub headers: HashMap<String, String>,
-    pub body: BodyStream,
-    pub stream: Option<String>,
-    pub encoding: String,
-}
-
 impl HttpCommand {
-    pub fn into_response(self, data: &Value) -> HttpResponse {
-        let Self {
-            status,
-            headers,
-            body,
-            delay,
-            stream,
-            encoding,
-            ..
-        } = self;
-        let chunks = matches!(stream.as_deref(), Some("sse" | "stream"))
-            .then(|| super::get_body_chunks(&body, data));
-        let source = stream! {
-            let wait = async |index| {
-                let seconds = super::calc_delay(&body, &delay, index);
-                if seconds > 0.0 {
-                    sleep(Duration::from_secs_f64(seconds)).await;
-                }
-            };
-            wait(0).await;
-            if let Some(chunks) = chunks {
-                for (index, chunk) in chunks.into_iter().enumerate() {
-                    if index > 0 {
-                        wait(index).await;
-                    }
-                    yield Ok(chunk);
-                }
-            } else {
-                let selected = body.choose(&mut rand::rng()).cloned();
-                if let Some(raw) = selected {
-                    yield Ok(Value::String(raw));
-                }
-            }
+    pub fn build_body_stream(&mut self, data: &Value) -> BodyStream<Value> {
+        let chunks = if self.stream.is_some() {
+            get_body_chunks(&self.body, data)
+        } else {
+            self.body
+                .choose(&mut rand::rng())
+                .cloned()
+                .map(Value::String)
+                .into_iter()
+                .collect()
         };
-        HttpResponse {
-            status,
-            headers,
-            body: Box::pin(source),
-            stream,
-            encoding,
-        }
+        to_body_stream(chunks, std::mem::take(&mut self.delay))
     }
 }
 
@@ -159,39 +118,83 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
     .await
 }
 
-pub async fn execute_script_http_command<P>(
-    mut command: HttpCommand,
-    props: P,
-) -> Result<HttpCommand, Box<dyn Error + Send + Sync>>
-where
-    P: Serialize + Send + 'static,
-{
-    if command.script.is_empty() {
-        return Ok(command);
-    }
-    let result: HttpCommand = execute_script(command.script.clone(), props).await?;
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct ScriptHttpResponse {
+    status: Option<u16>,
+    headers: HashMap<String, String>,
+    body: Value,
+    encoding: Option<String>,
+}
 
-    if !result.body.is_empty() {
-        command.body = result.body;
-    }
+pub async fn execute_script_http_command(
+    command: &mut HttpCommand,
+    body: &mut BodyStream<Value>,
+    data: &Value,
+) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let result = match execute_script::<ScriptHttpResponse, Value>(
+        std::mem::take(&mut command.script),
+        data.clone(),
+    )
+    .await?
+    {
+        ScriptResult::Value(result) => result,
+        ScriptResult::Stream(events) => {
+            command.stream.get_or_insert_with(|| "sse".into());
+            *body = events;
+            return Ok(());
+        }
+    };
 
-    if !result.delay.is_empty() {
-        command.delay = result.delay;
+    if let Some(status @ 200..=599) = result.status {
+        command.status = status;
     }
-
-    if (200..=599).contains(&result.status) {
-        command.status = result.status;
-    }
-
     if !result.headers.is_empty() {
         command.headers = result.headers;
     }
-
-    let encoding = parse_encoding(&result.encoding)?;
+    if let Some(encoding) = result.encoding {
+        command.encoding = parse_encoding(&encoding)?;
+    }
     command
         .headers
-        .insert(CONTENT_ENCODING.to_string(), encoding.clone());
-    command.encoding = encoding;
+        .insert(CONTENT_ENCODING.to_string(), command.encoding.clone());
+    *body = to_body_stream(vec![result.body], std::mem::take(&mut command.delay));
+    Ok(())
+}
 
-    Ok(command)
+pub async fn create_http_request_log(
+    session_id: String,
+    ip: String,
+    parts: &Parts,
+    request_body: Value,
+    status: StatusCode,
+    response_headers: &HeaderMap,
+    response_body: Value,
+) -> Result<RequestLog, Box<dyn Error + Send + Sync>> {
+    request_log::create(RequestLog {
+        session_id,
+        method: parts.method.to_string(),
+        protocol: if request_body["type"] == "grpc" {
+            Protocol::Grpc
+        } else if response_body["type"] == "sse" {
+            Protocol::Sse
+        } else {
+            Protocol::Http
+        },
+        status: status.as_u16(),
+        path: parts.uri.path().to_owned(),
+        ip,
+        payload: json!({
+            "request": {
+                "header": parse_headers(&parts.headers),
+                "body": request_body,
+            },
+            "respond": {
+                "header": parse_headers(response_headers),
+                "body": response_body,
+            },
+        }),
+        ..Default::default()
+    })
+    .await
 }
