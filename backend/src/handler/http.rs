@@ -1,74 +1,23 @@
-use crate::domain::request_interaction::{Direction, Model as Interaction};
-use crate::domain::request_log::{Model as RequestLog, Outcome};
+use crate::domain::request_log::Outcome;
 use crate::handler::response;
 use crate::middleware::{IPInfo, cookie::UserInfo};
-use crate::repo::{request_interaction, request_log};
-use crate::schema::request_log::Column;
 use crate::service::{self, BodyStream};
 use crate::utils;
-use async_stream::try_stream;
-use axum::Extension;
-use axum::body::{Body, Bytes};
-use axum::extract::Request;
-use axum::http::header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
-use axum::http::{HeaderMap, HeaderValue};
 use axum::{
-    http::StatusCode,
-    response::{
-        IntoResponse,
-        sse::{Event, KeepAlive, Sse},
+    Extension,
+    body::Body,
+    extract::Request,
+    http::{
+        HeaderMap, HeaderValue, StatusCode,
+        header::{CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE},
     },
+    response::IntoResponse,
 };
 use futures_lite::StreamExt;
 use json_patch::merge;
 use percent_encoding::percent_decode_str;
-use sea_orm::{ColumnTrait, Condition};
 use serde_json::{Value, json};
-use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 use tokio::time::Instant;
-use uuid::Uuid;
-
-pub(super) struct RequestGuard {
-    id: OnceLock<Uuid>,
-    started_at: Instant,
-}
-
-impl RequestGuard {
-    pub(super) fn new(started_at: Instant) -> Arc<Self> {
-        Arc::new(Self {
-            id: OnceLock::new(),
-            started_at,
-        })
-    }
-
-    fn finish(&self, outcome: Outcome) -> impl Future<Output = ()> + 'static {
-        let id = self.id.get().copied();
-        let duration = self.started_at.elapsed().as_secs_f64() * 1000.0;
-        async move {
-            let Some(id) = id else { return };
-            let log = RequestLog {
-                outcome: Some(outcome),
-                duration: Some(duration),
-                ..Default::default()
-            };
-            let condition = Condition::all()
-                .add(Column::Id.eq(id))
-                .add(Column::Outcome.is_null());
-            if let Err(error) = request_log::update(log, condition).await {
-                tracing::warn!(%error, %id, "failed to update request log");
-            }
-        }
-    }
-}
-
-impl Drop for RequestGuard {
-    fn drop(&mut self) {
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            runtime.spawn(self.finish(Outcome::Failed));
-        }
-    }
-}
 
 pub async fn handle_http(
     Extension(user_info): Extension<UserInfo>,
@@ -119,19 +68,16 @@ pub async fn handle_http(
         response_headers.remove(CONTENT_LENGTH);
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
-    let guard = RequestGuard::new(started_at);
+    let guard = service::RequestGuard::new(started_at);
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
             let response = if kind == "sse" {
-                (status, response_headers, sse_response(body, guard)).into_response()
+                (status, response_headers, service::sse_response(body, guard)).into_response()
             } else {
-                let body_stream = encode_chunks(body, guard, move |chunk| {
-                    utils::get_compress_json(&command.encoding, chunk)
-                        .map(Bytes::from)
-                        .map_err(|error| axum::Error::new(error.to_string()))
-                });
-                (status, response_headers, Body::from_stream(body_stream)).into_response()
+                let stream = service::stream_response(body, guard, &command.encoding)
+                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+                (status, response_headers, stream).into_response()
             };
             (response, json!({"type": kind, "content": []}))
         }
@@ -180,59 +126,6 @@ pub async fn handle_http(
         guard.finish(Outcome::Completed).await;
     }
     Ok::<_, (StatusCode, String)>(response)
-}
-
-fn encode_chunks<T>(
-    body: BodyStream<Value>,
-    guard: Arc<RequestGuard>,
-    encode: impl Fn(&Value) -> Result<T, axum::Error>,
-) -> impl futures_core::Stream<Item = Result<T, axum::Error>> {
-    try_stream! {
-        let mut body = body.enumerate();
-        while let Some((index, chunk)) = body.next().await {
-            if chunk.is_err() {
-                guard.finish(Outcome::Failed).await;
-            }
-            let chunk = chunk.map_err(axum::Error::new)?;
-            let encoded = encode(&chunk)?;
-            log_response_chunk(guard.id.get().copied(), index, chunk).await;
-            yield encoded;
-        }
-        guard.finish(Outcome::Completed).await;
-    }
-}
-
-pub(super) fn sse_response(body: BodyStream<Value>, guard: Arc<RequestGuard>) -> impl IntoResponse {
-    let stream = encode_chunks(body, guard, |chunk| match chunk {
-        Value::String(text) => Ok(Event::default().data(text)),
-        _ => Event::default().json_data(chunk),
-    })
-    .map(|event| {
-        Ok::<_, std::convert::Infallible>(
-            event.unwrap_or_else(|error| Event::default().event("error").data(error.to_string())),
-        )
-    });
-    Sse::new(stream).keep_alive(
-        KeepAlive::new()
-            .interval(Duration::from_secs(15))
-            .text("keep-alive"),
-    )
-}
-
-async fn log_response_chunk(id: Option<Uuid>, index: usize, chunk: Value) {
-    let Some(id) = id else {
-        return;
-    };
-    if let Err(error) = request_interaction::create(Interaction {
-        request_log_id: id,
-        direction: Direction::Outbound,
-        payload: json!({"index": index, "content": chunk}),
-        ..Default::default()
-    })
-    .await
-    {
-        tracing::warn!(%error, request_log_id = %id, index, "failed to save request interaction");
-    }
 }
 
 fn render_response_body(

@@ -10,27 +10,67 @@ use std::io::{Cursor, Write};
 
 use crate::config::get_config;
 
+pub(crate) enum Encoder {
+    Gzip(GzEncoder<Vec<u8>>),
+    Deflate(ZlibEncoder<Vec<u8>>),
+    Brotli(Box<CompressorWriter<Vec<u8>>>),
+    Zstd(zstd::stream::write::Encoder<'static, Vec<u8>>),
+    Identity(Vec<u8>),
+}
+
+impl Encoder {
+    pub fn new(encoding: &str) -> std::io::Result<Self> {
+        Ok(match encoding {
+            "gzip" => Self::Gzip(GzEncoder::new(Vec::new(), Compression::default())),
+            "deflate" => Self::Deflate(ZlibEncoder::new(Vec::new(), Compression::default())),
+            "br" => Self::Brotli(Box::new(CompressorWriter::new(Vec::new(), 4096, 5, 22))),
+            "zstd" => Self::Zstd(zstd::stream::write::Encoder::new(Vec::new(), 0)?),
+            _ => Self::Identity(Vec::new()),
+        })
+    }
+
+    fn writer(&mut self) -> &mut dyn Write {
+        match self {
+            Self::Gzip(e) => e,
+            Self::Deflate(e) => e,
+            Self::Brotli(e) => e,
+            Self::Zstd(e) => e,
+            Self::Identity(bytes) => bytes,
+        }
+    }
+
+    pub fn chunk(&mut self, value: &serde_json::Value) -> std::io::Result<Vec<u8>> {
+        let writer = self.writer();
+        serde_json::to_writer(&mut *writer, value)?;
+        writer.flush()?;
+        // 只取走已输出的字节，保留压缩器状态供下一块使用。
+        Ok(std::mem::take(match self {
+            Self::Gzip(e) => e.get_mut(),
+            Self::Deflate(e) => e.get_mut(),
+            Self::Brotli(e) => e.get_mut(),
+            Self::Zstd(e) => e.get_mut(),
+            Self::Identity(bytes) => bytes,
+        }))
+    }
+
+    pub fn finish(self) -> std::io::Result<Vec<u8>> {
+        match self {
+            Self::Gzip(e) => e.finish(),
+            Self::Deflate(e) => e.finish(),
+            Self::Brotli(e) => Ok(e.into_inner()),
+            Self::Zstd(e) => e.finish(),
+            Self::Identity(bytes) => Ok(bytes),
+        }
+    }
+}
+
 pub fn get_compress_byte(encoding: &str, raw: Vec<u8>) -> Result<Vec<u8>, Box<dyn Error>> {
-    let compressed = match encoding {
-        "zstd" => zstd::stream::encode_all(Cursor::new(raw), 0)?,
-        "deflate" => {
-            let mut e = ZlibEncoder::new(Vec::new(), Compression::default());
-            e.write_all(&raw)?;
-            e.finish()?
-        }
-        "gzip" => {
-            let mut e = GzEncoder::new(Vec::new(), Compression::default());
-            e.write_all(&raw)?;
-            e.finish()?
-        }
-        "br" => {
-            let mut e = CompressorWriter::new(Vec::new(), 4096, 5, 22);
-            e.write_all(&raw)?;
-            e.into_inner()
-        }
-        _ => raw,
-    };
-    Ok(compressed)
+    let mut encoder = Encoder::new(encoding)?;
+    if matches!(encoder, Encoder::Identity(_)) {
+        return Ok(raw);
+    }
+    encoder.writer().write_all(&raw)?;
+    Ok(encoder.finish()?)
 }
 
 pub fn get_decompress_byte(encoding: &str, compressed: Vec<u8>) -> Result<Vec<u8>, Box<dyn Error>> {
