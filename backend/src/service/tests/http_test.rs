@@ -1,4 +1,5 @@
-use crate::service::parse_http_command;
+use crate::service::{BodyStream, execute_script_http_command, parse_http_command};
+use serde_json::Value;
 
 // 验证简写和全写命令都能解析状态码、响应头、响应体和延迟。
 #[tokio::test]
@@ -44,25 +45,36 @@ async fn parses_json_bodies() {
 #[tokio::test]
 async fn plain_response_selects_one_body_or_falls_back_to_echo() {
     use futures_lite::StreamExt;
-    use serde_json::Value;
+    use serde_json::json;
 
-    let mut response = parse_http_command("/b:a:b")
+    let data = json!({"a": 1, "b": 2});
+
+    let mut body = parse_http_command("/b:a:b")
         .await
         .unwrap()
-        .into_response(&Value::Null);
+        .build_body_stream(&data);
     assert!(matches!(
-        response.body.next().await.unwrap().unwrap().as_str(),
+        body.next().await.unwrap().unwrap().as_str(),
         Some("a" | "b")
     ));
-    assert!(response.body.next().await.is_none());
+    assert!(body.next().await.is_none());
     assert!(
         crate::service::HttpCommand::default()
-            .into_response(&Value::Null)
-            .body
+            .build_body_stream(&data)
             .next()
             .await
             .is_none()
     );
+
+    for path in ["/stream", "/sse"] {
+        let mut body = parse_http_command(path)
+            .await
+            .unwrap()
+            .build_body_stream(&data);
+        assert_eq!(body.next().await.unwrap().unwrap(), json!({"a": 1}));
+        assert_eq!(body.next().await.unwrap().unwrap(), json!({"b": 2}));
+        assert!(body.next().await.is_none());
+    }
 }
 
 // 验证 SSE 和 stream 逐块延迟并按序输出，普通响应即使没有响应体也会延迟首次读取。
@@ -70,14 +82,12 @@ async fn plain_response_selects_one_body_or_falls_back_to_echo() {
 async fn stream_delays_each_chunk_on_demand() {
     use futures_lite::StreamExt;
     use futures_lite::future::poll_once;
-    use serde_json::Value;
 
     for path in ["/sse/b:a:b/d:0.1:0.1", "/stream/b:a:b/d:0.1:0.1"] {
         let mut body = parse_http_command(path)
             .await
             .unwrap()
-            .into_response(&Value::Null)
-            .body;
+            .build_body_stream(&Value::Null);
         for expected in ["a", "b"] {
             assert!(poll_once(body.next()).await.is_none());
             assert_eq!(body.next().await.unwrap().unwrap(), expected);
@@ -89,8 +99,7 @@ async fn stream_delays_each_chunk_on_demand() {
         let mut body = parse_http_command(path)
             .await
             .unwrap()
-            .into_response(&Value::Null)
-            .body;
+            .build_body_stream(&Value::Null);
         assert!(poll_once(body.next()).await.is_none());
     }
 }

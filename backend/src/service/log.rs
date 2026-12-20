@@ -5,7 +5,7 @@ use crate::{
     repo::{request_interaction, request_log},
     schema::request_log::Column,
 };
-use axum::http::{HeaderMap, StatusCode, request::Parts};
+use axum::http::{HeaderMap, StatusCode, header::CONTENT_TYPE, request::Parts};
 use sea_orm::{ColumnTrait, Condition};
 use serde_json::{Value, json};
 use std::{
@@ -29,7 +29,10 @@ pub async fn create_http_request_log(
         method: parts.method.to_string(),
         protocol: if request_body["type"] == "grpc" {
             Protocol::Grpc
-        } else if response_body["type"] == "sse" {
+        } else if response_headers
+            .get(CONTENT_TYPE)
+            .is_some_and(|v| v == "text/event-stream")
+        {
             Protocol::Sse
         } else {
             Protocol::Http

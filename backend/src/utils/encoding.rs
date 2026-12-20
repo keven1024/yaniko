@@ -106,8 +106,3 @@ pub fn get_compress_json(
     let raw: Vec<u8> = serde_json::to_vec(data)?;
     get_compress_byte(encoding, raw)
 }
-
-pub fn get_compress_str(encoding: &str, data: &str) -> Result<Vec<u8>, Box<dyn Error>> {
-    let raw: Vec<u8> = data.as_bytes().to_vec();
-    get_compress_byte(encoding, raw)
-}

@@ -79,18 +79,17 @@ pub async fn handle_http(
                     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
                 (status, response_headers, stream).into_response()
             };
-            (response, json!({"type": kind, "content": []}))
+            (response, Value::Null)
         }
         _ => {
-            let (body, response_body) = render_response_body(
-                body.next()
-                    .await
-                    .transpose()
-                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
-                data,
-                &command.encoding,
-            )
-            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+            let response_body = body
+                .next()
+                .await
+                .transpose()
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+                .unwrap_or_else(|| response::wrap(true, None, data));
+            let body = utils::get_compress_json(&command.encoding, &response_body)
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
             (
                 (status, response_headers, Body::from(body)).into_response(),
                 response_body,
@@ -126,25 +125,4 @@ pub async fn handle_http(
         guard.finish(Outcome::Completed).await;
     }
     Ok::<_, (StatusCode, String)>(response)
-}
-
-fn render_response_body(
-    raw: Option<Value>,
-    data: Value,
-    encoding: &str,
-) -> Result<(Vec<u8>, Value), Box<dyn std::error::Error>> {
-    let content = match raw {
-        Some(Value::String(raw)) => {
-            return Ok((
-                utils::get_compress_str(encoding, &raw)?,
-                json!({"type": "text", "content": raw}),
-            ));
-        }
-        Some(value) => value,
-        None => response::wrap(true, None, data),
-    };
-    Ok((
-        utils::get_compress_json(encoding, &content)?,
-        json!({"type": "json", "content": content}),
-    ))
 }
