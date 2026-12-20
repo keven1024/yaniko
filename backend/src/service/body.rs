@@ -1,12 +1,11 @@
 use async_stream::stream;
 use futures_core::Stream;
 use rand::prelude::IndexedRandom;
-use serde_json::Value;
 use std::pin::Pin;
 use std::time::Duration;
 use tokio::time::sleep;
 
-pub type BodyStream<T = Value> = Pin<Box<dyn Stream<Item = Result<T, std::io::Error>> + Send>>;
+pub type BodyStream<T> = Pin<Box<dyn Stream<Item = Result<T, std::io::Error>> + Send>>;
 
 pub fn to_body_stream<T: Send + 'static>(body: Vec<T>, delay: Vec<f64>) -> BodyStream<T> {
     let is_rand = body.len() != delay.len();
