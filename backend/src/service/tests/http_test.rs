@@ -42,6 +42,7 @@ async fn parses_json_bodies() {
 }
 
 // 验证普通响应只返回一个候选响应体，未指定响应体时返回空流，供处理层回显请求。
+// 验证未指定响应体时，stream 和 SSE 会按字段分块输出请求数据。
 #[tokio::test]
 async fn plain_response_selects_one_body_or_falls_back_to_echo() {
     use futures_lite::StreamExt;
@@ -102,4 +103,20 @@ async fn stream_delays_each_chunk_on_demand() {
             .build_body_stream(&Value::Null);
         assert!(poll_once(body.next()).await.is_none());
     }
+}
+
+// 验证脚本抛出异常时，返回的错误保留原始异常信息。
+#[tokio::test]
+async fn script_failure_preserves_message() {
+    crate::service::script::init_script();
+    let mut command = crate::service::HttpCommand {
+        script: "function handle() { throw 'oops'; }".into(),
+        ..Default::default()
+    };
+    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
+    let error = execute_script_http_command(&mut command, &mut body, &Value::Null)
+        .await
+        .err()
+        .unwrap();
+    assert!(error.to_string().contains("oops"));
 }

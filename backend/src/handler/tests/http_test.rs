@@ -1,0 +1,184 @@
+use crate::{
+    handler::http::handle_http,
+    middleware::{IPInfo, cookie::UserInfo},
+    service::{self, BodyStream, RequestGuard, execute_script_http_command, sse_response},
+};
+use axum::{
+    Extension,
+    body::Body,
+    extract::Request,
+    http::{StatusCode, header::CONTENT_TYPE},
+    response::IntoResponse,
+};
+use futures_lite::StreamExt;
+use serde_json::{Value, json};
+use std::time::Duration;
+use tokio::time::Instant;
+
+// 验证无效命令返回 400，不会触发 panic。
+#[tokio::test]
+async fn invalid_command_returns_bad_request() {
+    let response = handle_http(
+        Extension(UserInfo {
+            session_id: String::new(),
+        }),
+        Extension(IPInfo { ip: String::new() }),
+        Request::builder()
+            .uri("/c:999")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await
+    .into_response();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
+async fn script_response(script: &str) -> axum::response::Response {
+    crate::service::script::init_script();
+    let mut command = service::HttpCommand {
+        script: script.into(),
+        ..Default::default()
+    };
+    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
+    execute_script_http_command(&mut command, &mut body, &json!({"path": "/test"}))
+        .await
+        .unwrap();
+    assert_eq!(command.stream.as_deref(), Some("sse"));
+    sse_response(body, RequestGuard::new(Instant::now())).into_response()
+}
+
+// 验证 URL 和脚本生成的 SSE 文本使用相同的编码。
+#[tokio::test]
+async fn sse_text_is_independent_of_source() {
+    let body = service::parse_http_command("/sse/b:hello")
+        .await
+        .unwrap()
+        .build_body_stream(&Value::Null);
+    let response = sse_response(body, RequestGuard::new(Instant::now())).into_response();
+    for response in [
+        response,
+        script_response("function* handle() { yield 'hello'; }").await,
+    ] {
+        assert_eq!(
+            axum::body::to_bytes(response.into_body(), 1024)
+                .await
+                .unwrap(),
+            "data: hello\n\n"
+        );
+    }
+}
+
+// 验证脚本生成的 SSE 响应设置正确的内容类型，并按序输出 JSON 对象和纯文本。
+#[tokio::test]
+async fn script_sse_preserves_json_and_text() {
+    let response =
+        script_response(r#"function* handle({path}) { yield {path}; yield "[DONE]"; }"#).await;
+    assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
+    let body = axum::body::to_bytes(response.into_body(), 1024)
+        .await
+        .unwrap();
+    assert_eq!(body, "data: {\"path\":\"/test\"}\n\ndata: [DONE]\n\n");
+}
+
+// 验证异步脚本在输出数据后抛出异常时，SSE 通过 error 事件返回原始错误信息。
+#[tokio::test]
+async fn script_sse_reports_async_failure() {
+    let response = script_response(
+        "async function* handle() { yield await Promise.resolve(42); throw 'oops'; }",
+    )
+    .await;
+    let body = axum::body::to_bytes(response.into_body(), 1024)
+        .await
+        .unwrap();
+    assert_eq!(body, "data: 42\n\nevent: error\ndata: oops\n\n");
+}
+
+// 验证提前关闭无限 SSE 流后，后续脚本仍能正常执行并返回响应。
+#[tokio::test]
+async fn script_sse_can_drop_an_unfinished_stream() {
+    tokio::time::timeout(Duration::from_secs(3), async {
+        let response = script_response("function* handle() { while (true) yield 1; }").await;
+        let mut body = response.into_body().into_data_stream();
+        assert_eq!(body.next().await.unwrap().unwrap(), "data: 1\n\n");
+        drop(body);
+        let mut command = service::HttpCommand {
+            script: "function handle() { return {status: 201, body: 'ok'}; }".into(),
+            ..Default::default()
+        };
+        let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
+        execute_script_http_command(&mut command, &mut body, &json!({}))
+            .await
+            .unwrap();
+        assert_eq!(command.status, 201);
+        assert_eq!(body.next().await.unwrap().unwrap(), "ok");
+        assert!(body.next().await.is_none());
+    })
+    .await
+    .unwrap();
+}
+
+// 验证各编码下的流式响应能整体解码，且收到 gzip 首块时就能读出第一条数据。
+#[tokio::test]
+async fn stream_uses_one_compressed_response() {
+    for encoding in ["gzip", "deflate", "br", "zstd", "identity"] {
+        let response = handle_http(
+            Extension(UserInfo {
+                session_id: String::new(),
+            }),
+            Extension(IPInfo { ip: String::new() }),
+            Request::builder()
+                .uri(format!("/stream/b:hello:world/e:{encoding}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .into_response();
+        assert_eq!(response.headers()["content-encoding"], encoding);
+        let mut body = response.into_body().into_data_stream();
+        let mut bytes = body.next().await.unwrap().unwrap().to_vec();
+        if encoding == "gzip" {
+            use std::io::Read;
+            let mut first = [0; 7];
+            flate2::read::GzDecoder::new(bytes.as_slice())
+                .read_exact(&mut first)
+                .unwrap();
+            assert_eq!(&first, br#""hello""#);
+        }
+        while let Some(chunk) = body.next().await {
+            bytes.extend_from_slice(&chunk.unwrap());
+        }
+        assert_eq!(
+            crate::utils::get_decompress_byte(encoding, bytes).unwrap(),
+            br#""hello""world""#,
+            "{encoding}"
+        );
+    }
+}
+
+// 验证普通响应经 gzip 解压后能还原 JSON 字符串或回显的请求路径。
+#[tokio::test]
+async fn plain_response_compresses_json_strings_and_echo() {
+    for path in ["/b:hello/e:gzip", "/e:gzip"] {
+        let response = handle_http(
+            Extension(UserInfo {
+                session_id: String::new(),
+            }),
+            Extension(IPInfo { ip: String::new() }),
+            Request::builder().uri(path).body(Body::empty()).unwrap(),
+        )
+        .await
+        .into_response();
+        let bytes = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap();
+        let value: Value = serde_json::from_slice(
+            &crate::utils::get_decompress_byte("gzip", bytes.to_vec()).unwrap(),
+        )
+        .unwrap();
+        if path == "/e:gzip" {
+            assert_eq!(value["data"]["path"], path);
+        } else {
+            assert_eq!(value, "hello");
+        }
+    }
+}
