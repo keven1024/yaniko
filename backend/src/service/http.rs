@@ -1,15 +1,13 @@
-use super::parse_headers;
 use super::script::{ScriptResult, execute_script};
 use crate::{
-    domain::request_log::{Model as RequestLog, Protocol},
-    repo::{request_log, script},
+    repo::script,
     service::{BodyStream, get_body_chunks, to_body_stream},
     utils::{self, CommandError},
 };
-use axum::http::{HeaderMap, StatusCode, header::CONTENT_ENCODING, request::Parts};
+use axum::http::header::CONTENT_ENCODING;
 use rand::prelude::IndexedRandom;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::error::Error;
 
@@ -160,41 +158,4 @@ pub async fn execute_script_http_command(
         .insert(CONTENT_ENCODING.to_string(), command.encoding.clone());
     *body = to_body_stream(vec![result.body], std::mem::take(&mut command.delay));
     Ok(())
-}
-
-pub async fn create_http_request_log(
-    session_id: String,
-    ip: String,
-    parts: &Parts,
-    request_body: Value,
-    status: StatusCode,
-    response_headers: &HeaderMap,
-    response_body: Value,
-) -> Result<RequestLog, Box<dyn Error + Send + Sync>> {
-    request_log::create(RequestLog {
-        session_id,
-        method: parts.method.to_string(),
-        protocol: if request_body["type"] == "grpc" {
-            Protocol::Grpc
-        } else if response_body["type"] == "sse" {
-            Protocol::Sse
-        } else {
-            Protocol::Http
-        },
-        status: status.as_u16(),
-        path: parts.uri.path().to_owned(),
-        ip,
-        payload: json!({
-            "request": {
-                "header": parse_headers(&parts.headers),
-                "body": request_body,
-            },
-            "respond": {
-                "header": parse_headers(response_headers),
-                "body": response_body,
-            },
-        }),
-        ..Default::default()
-    })
-    .await
 }

@@ -1,6 +1,7 @@
 pub mod body;
 pub mod echo;
 pub mod http;
+pub mod log;
 pub mod parse;
 pub mod script;
 pub mod websocket;
@@ -8,6 +9,7 @@ pub mod websocket;
 pub use body::*;
 pub use echo::*;
 pub use http::*;
+pub use log::*;
 pub use parse::*;
 pub use websocket::*;
 
