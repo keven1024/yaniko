@@ -2,16 +2,53 @@ use std::error::Error;
 
 use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
-    ActiveModelTrait, Condition, EntityTrait, Order, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect, Set,
+    ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, DbBackend,
+    DbErr, EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
+    Set,
+    sea_query::{BinOper, Expr, LikeExpr},
 };
 
 use crate::{
     config::get_config,
     domain::request_log::Model,
     infra::get_db,
-    schema::{request_interaction, request_log},
+    schema::{prefix, request_interaction, request_log},
 };
+
+pub async fn visible_to(session_id: &str) -> Result<Condition, Box<dyn Error + Send + Sync>> {
+    Ok(visibility_condition(&get_db()?, session_id).await?)
+}
+
+async fn visibility_condition(
+    db: &DatabaseConnection,
+    session_id: &str,
+) -> Result<Condition, DbErr> {
+    let prefixes = prefix::Entity::find()
+        .select_only()
+        .column(prefix::Column::Prefix)
+        .filter(prefix::Column::SessionId.eq(session_id))
+        .filter(super::unexpired(
+            prefix::Column::CreatedAt,
+            get_config().expiration.prefix,
+        ))
+        .into_tuple::<String>()
+        .all(db)
+        .await?;
+
+    let mut condition = Condition::any().add(request_log::Column::SessionId.eq(session_id));
+    for prefix in prefixes {
+        let path = Expr::col((request_log::Entity, request_log::Column::Path));
+        condition = condition
+            .add(request_log::Column::Path.eq(format!("/{prefix}")))
+            .add(match db.get_database_backend() {
+                // SQLite 默认的 LIKE 无法对 BINARY 索引做范围查询。
+                DbBackend::Sqlite => path.binary(BinOper::Custom("GLOB"), format!("/{prefix}/*")),
+                _ => path
+                    .like(LikeExpr::new(format!("/{}/%", prefix.replace('_', "!_"))).escape('!')),
+            });
+    }
+    Ok(condition)
+}
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {
     request_log::ActiveModel {

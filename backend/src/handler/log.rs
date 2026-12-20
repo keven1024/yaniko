@@ -58,7 +58,10 @@ pub async fn handle_log_list(
         return response::error(StatusCode::BAD_REQUEST, error);
     }
 
-    let mut condition = Condition::all().add(Column::SessionId.eq(user_info.session_id));
+    let mut condition = match request_log::visible_to(&user_info.session_id).await {
+        Ok(visibility) => Condition::all().add(visibility),
+        Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    };
     if !query.method.is_empty() {
         condition = condition.add(Column::Method.is_in(query.method));
     }
@@ -135,12 +138,11 @@ pub async fn handle_log_detail(
         return response::error(StatusCode::BAD_REQUEST, "Invalid log ID");
     };
 
-    return match request_log::get_by_id(
-        id,
-        Condition::all().add(Column::SessionId.eq(user_info.session_id)),
-    )
-    .await
-    {
+    let condition = match request_log::visible_to(&user_info.session_id).await {
+        Ok(condition) => condition,
+        Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    };
+    return match request_log::get_by_id(id, condition).await {
         Ok(Some(log)) => response::ok(log),
         Ok(None) => response::error(StatusCode::NOT_FOUND, "Log not found"),
         Err(error) => {
