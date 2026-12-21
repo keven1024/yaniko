@@ -51,7 +51,7 @@ fn encode_chunks<T>(
         let mut body = body.enumerate();
         while let Some((index, chunk)) = body.next().await {
             if chunk.is_err() {
-                guard.finish(Outcome::Failed).await;
+                guard.update_request_log(Some(Outcome::Failed), None).await;
             }
             let chunk = chunk.map_err(axum::Error::new)?;
             let encoded = on_compress(&chunk)?;
@@ -61,7 +61,7 @@ fn encode_chunks<T>(
         if let Some(tail) = on_finish()? {
             yield tail;
         }
-        guard.finish(Outcome::Completed).await;
+        guard.update_request_log(Some(Outcome::Completed), None).await;
     }
 }
 

@@ -1,23 +1,21 @@
 use super::parse_headers;
 use crate::{
     domain::request_interaction::{Direction, Model as Interaction},
-    domain::request_log::{Model as RequestLog, Outcome, Protocol},
+    domain::request_log::{Model as RequestLog, Outcome},
+    infra::DbResult,
     repo::{RequestInteractionRepo, RequestLogRepo},
 };
-use axum::http::{HeaderMap, StatusCode, request::Parts};
+use axum::http::HeaderMap;
 use serde_json::{Value, json};
-use std::{
-    error::Error,
-    sync::{Arc, OnceLock},
-};
+use std::sync::{Arc, OnceLock};
 use tokio::{sync::OnceCell, time::Instant};
 use uuid::Uuid;
 
 pub struct RequestGuard {
-    pub id: OnceLock<Uuid>,
-    finished: Arc<OnceCell<()>>,
-    started_at: Instant,
+    id: OnceLock<Uuid>,
+    finished: Arc<OnceCell<Uuid>>,
     log_repo: RequestLogRepo<'static>,
+    started_at: Instant,
     interaction_repo: RequestInteractionRepo<'static>,
 }
 
@@ -30,43 +28,52 @@ impl RequestGuard {
         Arc::new(Self {
             id: OnceLock::new(),
             finished: Arc::default(),
-            started_at,
             log_repo,
+            started_at,
             interaction_repo,
         })
     }
 
-    pub async fn upsert_http_request_log(
-        &self,
-        session_id: String,
-        ip: String,
-        parts: &Parts,
-        protocol: Protocol,
-        status: StatusCode,
-        payload: Value,
-        outcome: Option<Outcome>,
-    ) -> Result<RequestLog, Box<dyn Error + Send + Sync>> {
-        let log = self
-            .log_repo
-            .upsert(RequestLog {
-                id: self.id.get().copied().unwrap_or_default(),
-                session_id,
-                method: parts.method.to_string(),
-                protocol,
-                status: status.as_u16(),
-                outcome,
-                duration: outcome.map(|_| self.started_at.elapsed().as_secs_f64() * 1000.0),
-                path: parts.uri.path().to_owned(),
-                ip,
-                payload,
-                ..Default::default()
-            })
-            .await?;
+    pub async fn create_request_log(&self, log: RequestLog) -> DbResult<RequestLog> {
+        let log = self.log_repo.create(log).await?;
         let _ = self.id.set(log.id);
-        if outcome.is_some() {
-            let _ = self.finished.set(());
-        }
         Ok(log)
+    }
+
+    pub fn update_request_log(
+        &self,
+        outcome: Option<Outcome>,
+        payload: Option<Value>,
+    ) -> impl Future<Output = Option<Uuid>> + 'static {
+        let id = self.id.get().copied();
+        let finished = Arc::clone(&self.finished);
+        let log_repo = self.log_repo;
+        let duration = outcome.map(|_| self.started_at.elapsed().as_secs_f64() * 1000.0);
+        async move {
+            let id = id?;
+            let save = || async {
+                log_repo
+                    .update(RequestLog {
+                        id,
+                        outcome,
+                        duration,
+                        payload: payload.unwrap_or_default(),
+                        ..Default::default()
+                    })
+                    .await
+                    .map(|log| log.id)
+            };
+            let result = if outcome.is_some() {
+                finished.get_or_try_init(save).await.copied()
+            } else {
+                save().await
+            };
+            result
+                .inspect_err(|error| {
+                    tracing::warn!(%error, request_log_id = %id, "failed to save request log");
+                })
+                .ok()
+        }
     }
 
     pub async fn create_interaction_log(&self, index: usize, chunk: Value) {
@@ -86,22 +93,6 @@ impl RequestGuard {
             tracing::warn!(%error, request_log_id = %id, index, "failed to save request interaction");
         }
     }
-
-    pub fn finish(&self, outcome: Outcome) -> impl Future<Output = ()> + 'static {
-        let id = self.id.get().copied();
-        let state = Arc::clone(&self.finished);
-        let log_repo = self.log_repo;
-        let duration = self.started_at.elapsed().as_secs_f64() * 1000.0;
-        async move {
-            let Some(id) = id else { return };
-            if let Err(error) = state
-                .get_or_try_init(|| log_repo.finish(id, outcome, duration))
-                .await
-            {
-                tracing::warn!(%error, %id, "failed to update request log");
-            }
-        }
-    }
 }
 
 impl Drop for RequestGuard {
@@ -110,7 +101,7 @@ impl Drop for RequestGuard {
             return;
         }
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            runtime.spawn(self.finish(Outcome::Failed));
+            runtime.spawn(self.update_request_log(Some(Outcome::Failed), None));
         }
     }
 }
