@@ -6,11 +6,10 @@ use axum::{
     },
     response::Response,
 };
+use futures_lite::StreamExt;
 use humansize::{BINARY, format_size};
-use json_patch::merge;
 use serde_json::{Value, json};
-use std::time::Duration;
-use tokio::time::{Instant, sleep};
+use tokio::time::Instant;
 
 use crate::config::get_config;
 use crate::middleware::IPInfo;
@@ -27,7 +26,7 @@ pub async fn handle_websocket(
     ws.max_message_size(cfg.max_body_size)
         .on_upgrade(move |mut socket| async move {
             let (parts, _) = req.into_parts();
-            let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+            let data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
             let _ = socket.send(Message::Text(data.to_string().into())).await;
 
             while let Some(Ok(message)) = socket.recv().await {
@@ -39,7 +38,6 @@ pub async fn handle_websocket(
                             continue;
                         }
                         if let Ok(cmd) = parse_ws_command(v).await {
-                            println!("{:#?}{}", cmd, v);
                             cmd
                         } else {
                             let _ = socket
@@ -57,29 +55,16 @@ pub async fn handle_websocket(
                     _ => WsCommand::default(),
                 };
 
-                if !command.delay.is_empty() {
-                    let delay = service::calc_delay(&command.body, &command.delay, 0);
-                    sleep(Duration::from_secs_f64(delay)).await;
-                }
-                data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
-                merge(
-                    &mut data,
-                    &json!({
-                        "message":msg,
-                    }),
-                );
-                if command.body.is_empty() {
-                    let _ = socket.send(Message::Text(data.to_string().into())).await;
-                } else {
-                    let body: Vec<serde_json::Value> =
-                        service::get_body_chunks(&command.body, &data);
-                    println!("ceshi{:?}", body);
-                    for (index, chunk) in body.into_iter().enumerate() {
-                        if index > 0 {
-                            let delay = service::calc_delay(&command.body, &command.delay, index);
-                            sleep(Duration::from_secs_f64(delay)).await;
-                        }
-                        let _ = socket.send(Message::Text(chunk.to_string().into())).await;
+                let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
+                data["message"] = msg;
+                let mut body = command.build_body_stream(data);
+                while let Some(Ok(chunk)) = body.next().await {
+                    if socket
+                        .send(Message::Text(chunk.to_string().into()))
+                        .await
+                        .is_err()
+                    {
+                        return;
                     }
                 }
             }

@@ -5,7 +5,6 @@ use axum::body::{Body, to_bytes};
 use axum::http::header::{CONTENT_ENCODING, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
 use humansize::{BINARY, format_size};
-use rand::prelude::IndexedRandom;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::error::Error;
@@ -109,15 +108,6 @@ pub async fn parse_body(
             }
         }
     })
-}
-
-pub fn calc_delay(body: &Vec<String>, delay: &Vec<f64>, index: usize) -> f64 {
-    let mut rng = rand::rng();
-    if body.len() != delay.len() {
-        delay.choose(&mut rng).copied().unwrap_or_default()
-    } else {
-        delay.get(index).copied().unwrap_or_default()
-    }
 }
 
 pub fn get_body_chunks(body: &Vec<String>, data: &Value) -> Vec<Value> {

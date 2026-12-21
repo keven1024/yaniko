@@ -1,5 +1,7 @@
+use super::{BodyStream, to_body_stream};
 use crate::utils::{self, CommandError};
 use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Deserialize, Debug)]
 #[serde(default)]
@@ -7,6 +9,17 @@ use serde::Deserialize;
 pub struct WsCommand {
     pub body: Vec<String>,
     pub delay: Vec<f64>,
+}
+
+impl WsCommand {
+    pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
+        let chunks = if self.body.is_empty() {
+            vec![data]
+        } else {
+            self.body.into_iter().map(Value::String).collect()
+        };
+        to_body_stream(chunks, self.delay)
+    }
 }
 
 pub async fn parse_ws_command(path: &str) -> Result<WsCommand, CommandError> {
