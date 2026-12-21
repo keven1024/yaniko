@@ -75,6 +75,26 @@ pub async fn handle_http(
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
     let guard = service::RequestGuard::new(started_at, log_repo, interaction_repo);
+    let protocol = if request_body_info["type"] == "grpc" {
+        Protocol::Grpc
+    } else if command.stream.as_deref() == Some("sse") {
+        Protocol::Sse
+    } else {
+        Protocol::Http
+    };
+    if let Err(error) = guard
+        .upsert_http_request_log(
+            user_info.session_id.clone(),
+            ip_info.ip.clone(),
+            &parts,
+            protocol.clone(),
+            status,
+            Value::Null,
+        )
+        .await
+    {
+        tracing::warn!(%error, "failed to initialize request log");
+    }
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
@@ -103,15 +123,24 @@ pub async fn handle_http(
         }
     };
 
+    let payload = service::build_http_payload(
+        &parts.headers,
+        request_body_info,
+        response.headers(),
+        response_body,
+    );
+    let completed = !matches!(command.stream.as_deref(), Some("sse" | "stream"))
+        || parts.method == axum::http::Method::HEAD
+        || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED);
     match guard
-        .create_http_request_log(
+        .upsert_http_request_log(
             user_info.session_id,
             ip_info.ip,
             &parts,
-            request_body_info,
+            protocol,
             status,
-            response.headers(),
-            response_body,
+            payload,
+            completed.then_some(Outcome::Completed),
         )
         .await
     {
@@ -121,7 +150,6 @@ pub async fn handle_http(
                 HeaderValue::from_str(&log.id.to_string())
                     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
             );
-            let _ = guard.id.set(log.id);
         }
         Err(error) => tracing::warn!(%error, "failed to save request log"),
     }
