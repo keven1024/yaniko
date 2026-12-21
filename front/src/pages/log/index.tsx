@@ -11,7 +11,7 @@ import {
   type SortingState,
   type Table as ReactTable,
 } from "@tanstack/react-table";
-import { useLogLists } from "./use-log-page";
+import { useAppLogList, useAppPrefixList } from "@/hooks/use-app";
 import { useForm, useWatch } from "react-hook-form";
 import type { DateTimeRange } from "@/components/date-time-range-picker";
 import HookForm from "@/components/field/hook-form";
@@ -102,6 +102,7 @@ export default function Log() {
   const form = useForm<LogForm>({
     defaultValues: {
       search: "",
+      source: [],
       method: [],
       status: [],
       proto: [],
@@ -109,9 +110,9 @@ export default function Log() {
       pageSize: "20",
     },
   });
-  const [search, method, status, proto, { from, to }, size] = useWatch({
+  const [search, source, method, status, proto, { from, to }, size] = useWatch({
     control: form.control,
-    name: ["search", "method", "status", "proto", "dateTimeRange", "pageSize"],
+    name: ["search", "source", "method", "status", "proto", "dateTimeRange", "pageSize"],
   });
   const params = new URLSearchParams();
   if (search) params.set("search", search);
@@ -120,12 +121,19 @@ export default function Log() {
   proto.forEach((value) => params.append("protocol", value));
   if (from) params.set("start_time", String(from.getTime()));
   if (to) params.set("end_time", String(to.getTime() + 59_999));
-  const filtered = params.size > 0;
+  const filtered = params.size > 0 || source.length > 0;
   params.set("sort", sorting[0].id);
   params.set("desc", String(sorting[0].desc));
 
-  const result = useLogLists(params.toString(), Number(size || 20));
-  const { data = [], page, isLoading, error, pageIndex, pageSize, mutate } = result;
+  const prefixes = useAppPrefixList();
+  const sources = ["session", ...(prefixes.data ?? []).map(({ prefix }) => prefix)];
+  const logs = useAppLogList({
+    filter: prefixes.data ? params : null,
+    pageSize: Number(size || 20),
+    source: source.length ? source : sources,
+  });
+  const result = { ...logs, isLoading: prefixes.isLoading || logs.isLoading, error: prefixes.error ?? logs.error };
+  const { data = [], page, isLoading, error, pageIndex, pageSize } = result;
   const table = useTable({
     features,
     columns,
@@ -145,7 +153,13 @@ export default function Log() {
     <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <HookForm form={form}>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
-          <Header sources={result.sources} mutate={mutate} />
+          <Header
+            sources={sources}
+            mutate={async () => {
+              await prefixes.mutate();
+              await logs.mutate();
+            }}
+          />
 
           <div className="overflow-hidden rounded-xl border bg-background">
             <Table>

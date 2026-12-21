@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router";
-import { mutate } from "swr";
 import ScriptForm from "./form";
 import { api } from "@/lib/api";
 
@@ -18,7 +17,6 @@ export default function NewScript() {
       defaultValues={{ source }}
       onSave={async (changes) => {
         const { id } = await api<{ id: string }>("/script", { method: "POST", body: changes });
-        void mutate("/script?limit=20");
         await navigate(`/script/${id}`, { replace: true });
       }}
     />

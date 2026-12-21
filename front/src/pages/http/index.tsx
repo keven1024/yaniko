@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
-import { useLogLists } from "../log/use-log-page";
+import { useAppLogList } from "@/hooks/use-app";
 import HookForm from "@/components/field/hook-form";
 import { requestInit, type HttpFormValues } from "@/components/http/request-init";
 import RequestHeader from "@/components/http/request-header";
@@ -24,7 +24,15 @@ export default function Http() {
   }, [resetField, url]);
 
   const [start] = useState(Date.now);
-  const { data = [], mutate, error, isLoading } = useLogLists(`start_time=${start}`, 100);
+  const {
+    data = [],
+    mutate,
+    error,
+    isLoading,
+  } = useAppLogList({
+    filter: new URLSearchParams({ start_time: String(start) }),
+    pageSize: 100,
+  });
 
   return (
     <HookForm form={form}>

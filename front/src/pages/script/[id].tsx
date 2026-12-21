@@ -1,10 +1,10 @@
 import { ArrowLeft, RefreshCw, TriangleAlert } from "lucide-react";
 import { Link, useParams } from "react-router";
-import useSWR, { mutate } from "swr";
+import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import type { Script } from "../library/scripts";
+import type { Script } from "@/hooks/use-app";
 import ScriptForm from "./form";
 import { api } from "@/lib/api";
 
@@ -60,7 +60,6 @@ export default function ScriptDetail() {
       onSave={async (changes) => {
         await api(url, { method: "PUT", body: changes });
         await refresh({ ...data, ...changes }, false);
-        void mutate("/script?limit=20");
       }}
     />
   );

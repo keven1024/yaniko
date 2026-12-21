@@ -3,13 +3,13 @@ import { SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/field";
 import type { LogTable } from "./index";
-import type { useLogLists } from "./use-log-page";
+import type { useAppLogList } from "@/hooks/use-app";
 
 const pageSizeItems = ["10", "20", "50", "100"].map((size) => ({ value: size, label: `${size} / page` }));
 
 type FooterProps = {
   table: LogTable;
-  result: ReturnType<typeof useLogLists>;
+  result: ReturnType<typeof useAppLogList>;
 };
 
 export default function Footer({ table, result }: FooterProps) {

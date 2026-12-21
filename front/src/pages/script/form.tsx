@@ -12,7 +12,7 @@ import RequestHeader from "@/components/http/request-header";
 import { requestInit, type HttpFormValues } from "@/components/http/request-init";
 import RequestTabs from "@/components/http/request-tabs";
 import { StatusPill } from "@/components/log/detail";
-import type { Script } from "../library/scripts";
+import { useAppScriptList, type Script } from "@/hooks/use-app";
 
 type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
@@ -22,6 +22,7 @@ type ScriptFormProps = {
 };
 
 export default function ScriptForm({ defaultValues, onSave }: ScriptFormProps) {
+  const { mutate } = useAppScriptList({ revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false });
   const isNew = !!useMatch("/script/new");
   const { name = "", source = "" } = defaultValues ?? {};
   const form = useForm<ScriptFormValues>({
@@ -38,6 +39,7 @@ export default function ScriptForm({ defaultValues, onSave }: ScriptFormProps) {
     try {
       const [name, source] = getValues(["name", "source"]);
       await onSave({ name: name.trim() || null, source });
+      void mutate();
       return true;
     } catch (error) {
       toast.add({ title: "Failed to save script", description: String(error), type: "error" });
