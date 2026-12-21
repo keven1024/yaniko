@@ -2,9 +2,8 @@ use std::error::Error;
 
 use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, DbBackend,
-    DbErr, EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
-    Set,
+    ActiveModelTrait, ColumnTrait, Condition, DbBackend, EntityTrait, ExprTrait, Order,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
     sea_query::{BinOper, Expr, LikeExpr},
 };
 
@@ -12,42 +11,34 @@ use crate::{
     config::get_config,
     domain::request_log::Model,
     infra::get_db,
-    schema::{prefix, request_interaction, request_log},
+    schema::{request_interaction, request_log},
 };
 
-pub async fn visible_to(session_id: &str) -> Result<Condition, Box<dyn Error + Send + Sync>> {
-    Ok(visibility_condition(&get_db()?, session_id).await?)
+pub fn scope(
+    session_id: &str,
+    session: bool,
+    prefixes: Vec<String>,
+) -> Result<Condition, Box<dyn Error + Send + Sync>> {
+    let backend = get_db()?.get_database_backend();
+    let mut scope = Condition::any();
+    if session || prefixes.is_empty() {
+        scope = scope.add(request_log::Column::SessionId.eq(session_id));
+    }
+    for prefix in prefixes {
+        scope = scope.add(prefix_path(backend, &prefix));
+    }
+    Ok(scope)
 }
 
-async fn visibility_condition(
-    db: &DatabaseConnection,
-    session_id: &str,
-) -> Result<Condition, DbErr> {
-    let prefixes = prefix::Entity::find()
-        .select_only()
-        .column(prefix::Column::Prefix)
-        .filter(prefix::Column::SessionId.eq(session_id))
-        .filter(super::unexpired(
-            prefix::Column::CreatedAt,
-            get_config().expiration.prefix,
-        ))
-        .into_tuple::<String>()
-        .all(db)
-        .await?;
-
-    let mut condition = Condition::any().add(request_log::Column::SessionId.eq(session_id));
-    for prefix in prefixes {
-        let path = Expr::col((request_log::Entity, request_log::Column::Path));
-        condition = condition
-            .add(request_log::Column::Path.eq(format!("/{prefix}")))
-            .add(match db.get_database_backend() {
-                // SQLite 默认的 LIKE 无法对 BINARY 索引做范围查询。
-                DbBackend::Sqlite => path.binary(BinOper::Custom("GLOB"), format!("/{prefix}/*")),
-                _ => path
-                    .like(LikeExpr::new(format!("/{}/%", prefix.replace('_', "!_"))).escape('!')),
-            });
-    }
-    Ok(condition)
+fn prefix_path(backend: DbBackend, prefix: &str) -> Condition {
+    let path = Expr::col((request_log::Entity, request_log::Column::Path));
+    Condition::any()
+        .add(request_log::Column::Path.eq(format!("/{prefix}")))
+        .add(match backend {
+            // SQLite 默认的 LIKE 无法对 BINARY 索引做范围查询。
+            DbBackend::Sqlite => path.binary(BinOper::Custom("GLOB"), format!("/{prefix}/*")),
+            _ => path.like(LikeExpr::new(format!("/{}/%", prefix.replace('_', "!_"))).escape('!')),
+        })
 }
 
 pub async fn create(model: Model) -> Result<Model, Box<dyn Error + Send + Sync>> {
@@ -94,16 +85,12 @@ pub async fn update(
     Ok(())
 }
 
-pub async fn get_by_id(
-    id: Uuid,
-    where_condition: Condition,
-) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
+pub async fn get_by_id(id: Uuid) -> Result<Option<Model>, Box<dyn Error + Send + Sync>> {
     Ok(request_log::Entity::find_by_id(id)
         .filter(super::unexpired(
             request_log::Column::CreatedAt,
             get_config().expiration.log,
         ))
-        .filter(where_condition)
         .find_with_related(request_interaction::Entity)
         .order_by_asc(request_interaction::Column::CreatedAt)
         .all(&get_db()?)

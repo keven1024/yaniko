@@ -10,7 +10,11 @@ use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::{middleware::cookie::UserInfo, repo::request_log, schema::request_log::Column};
+use crate::{
+    middleware::cookie::UserInfo,
+    repo::{prefix, request_log},
+    schema::{prefix::Column as PrefixColumn, request_log::Column},
+};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -25,6 +29,12 @@ enum Sort {
 pub struct ListQuery {
     #[garde(skip)]
     offset: Option<u64>,
+    #[serde(default)]
+    #[garde(skip)]
+    session: bool,
+    #[serde(default)]
+    #[garde(inner(pattern(r"^[A-Za-z0-9_-]{10}$")))]
+    prefix: Vec<String>,
     #[garde(range(max = 1000))]
     limit: Option<u64>,
     #[serde(default)]
@@ -52,14 +62,35 @@ pub struct ListQuery {
 
 pub async fn handle_log_list(
     Extension(user_info): Extension<UserInfo>,
-    Query(query): Query<ListQuery>,
+    Query(mut query): Query<ListQuery>,
 ) -> Response {
     if let Err(error) = query.validate() {
         return response::error(StatusCode::BAD_REQUEST, error);
     }
 
-    let mut condition = match request_log::visible_to(&user_info.session_id).await {
-        Ok(visibility) => Condition::all().add(visibility),
+    if !query.prefix.is_empty() {
+        query.prefix.sort_unstable();
+        query.prefix.dedup();
+        match prefix::list(
+            Condition::all()
+                .add(PrefixColumn::SessionId.eq(&user_info.session_id))
+                .add(PrefixColumn::Prefix.is_in(query.prefix.iter().cloned())),
+            0,
+            query.prefix.len() as u64,
+        )
+        .await
+        {
+            Ok(owned) if owned.len() != query.prefix.len() => {
+                return response::error(StatusCode::FORBIDDEN, "Invalid or inaccessible prefix");
+            }
+            Ok(_) => {}
+            Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+        }
+    }
+
+    let mut condition = match request_log::scope(&user_info.session_id, query.session, query.prefix)
+    {
+        Ok(scope) => Condition::all().add(scope),
         Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     };
     if !query.method.is_empty() {
@@ -130,19 +161,15 @@ pub async fn handle_log_list(
     };
 }
 
-pub async fn handle_log_detail(
-    Extension(user_info): Extension<UserInfo>,
-    Path(id): Path<String>,
-) -> Response {
+pub async fn handle_log_detail(Path(id): Path<String>) -> Response {
     let Ok(id) = Uuid::parse_str(&id) else {
         return response::error(StatusCode::BAD_REQUEST, "Invalid log ID");
     };
 
-    let condition = match request_log::visible_to(&user_info.session_id).await {
-        Ok(condition) => condition,
-        Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
-    };
-    return match request_log::get_by_id(id, condition).await {
+    // UUID v4 有 122 位随机数，两个独立 ID 的碰撞概率为 2^-122。
+    // 有 N 条有效日志时，随机猜一次命中任意一条的概率为 N / 2^122。
+    // 详情不校验会话，持有 yaniko-request-id 即可读取有效期内的日志。
+    match request_log::get_by_id(id).await {
         Ok(Some(log)) => response::ok(log),
         Ok(None) => response::error(StatusCode::NOT_FOUND, "Log not found"),
         Err(error) => {
@@ -152,5 +179,5 @@ pub async fn handle_log_detail(
                 "Failed to get request log",
             )
         }
-    };
+    }
 }
