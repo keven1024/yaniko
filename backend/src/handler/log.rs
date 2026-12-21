@@ -31,11 +31,8 @@ pub struct ListQuery {
     #[garde(skip)]
     offset: Option<u64>,
     #[serde(default)]
-    #[garde(skip)]
-    session: bool,
-    #[serde(default)]
-    #[garde(inner(pattern(r"^[A-Za-z0-9_-]{10}$")))]
-    prefix: Vec<String>,
+    #[garde(inner(pattern(r"^(session|[A-Za-z0-9_-]{10})$")))]
+    source: Vec<String>,
     #[garde(range(max = 1000))]
     limit: Option<u64>,
     #[serde(default)]
@@ -61,9 +58,17 @@ pub struct ListQuery {
     end_time: Option<i64>,
 }
 
+fn split_sources(mut sources: Vec<String>) -> (bool, Vec<String>) {
+    let session = sources.iter().any(|source| source == "session");
+    sources.retain(|source| source != "session");
+    sources.sort_unstable();
+    sources.dedup();
+    (session, sources)
+}
+
 pub async fn handle_log_list(
     Extension(user_info): Extension<UserInfo>,
-    Query(mut query): Query<ListQuery>,
+    Query(query): Query<ListQuery>,
 ) -> Response {
     let prefix_repo = PrefixRepo::new(get_db());
     let log_repo = RequestLogRepo::new(get_db());
@@ -72,20 +77,19 @@ pub async fn handle_log_list(
         return response::error(StatusCode::BAD_REQUEST, error);
     }
 
-    if !query.prefix.is_empty() {
-        query.prefix.sort_unstable();
-        query.prefix.dedup();
+    let (session, prefixes) = split_sources(query.source);
+    if !prefixes.is_empty() {
         match prefix_repo
             .list(
                 Condition::all()
                     .add(PrefixColumn::SessionId.eq(&user_info.session_id))
-                    .add(PrefixColumn::Prefix.is_in(query.prefix.iter().cloned())),
+                    .add(PrefixColumn::Prefix.is_in(prefixes.iter().cloned())),
                 0,
-                query.prefix.len() as u64,
+                prefixes.len() as u64,
             )
             .await
         {
-            Ok(owned) if owned.len() != query.prefix.len() => {
+            Ok(owned) if owned.len() != prefixes.len() => {
                 return response::error(StatusCode::FORBIDDEN, "Invalid or inaccessible prefix");
             }
             Ok(_) => {}
@@ -93,7 +97,7 @@ pub async fn handle_log_list(
         }
     }
 
-    let mut condition = match log_repo.scope(&user_info.session_id, query.session, query.prefix) {
+    let mut condition = match log_repo.scope(&user_info.session_id, session, prefixes) {
         Ok(scope) => Condition::all().add(scope),
         Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     };
