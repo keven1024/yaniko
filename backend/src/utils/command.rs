@@ -32,6 +32,12 @@ pub fn parse_duration_cmd(args: Vec<String>) -> Result<Vec<Duration>, CommandErr
         return Err("missing delay value".into());
     }
     args.into_iter()
-        .map(|value| Ok(Duration::try_from_secs_f64(value.parse()?)?))
+        .map(|value| {
+            let seconds = value.parse::<f64>()?;
+            if !(0.0..=120.0).contains(&seconds) {
+                return Err("delay and abort must be between 0 and 120 seconds".into());
+            }
+            Ok(Duration::try_from_secs_f64(seconds)?)
+        })
         .collect()
 }

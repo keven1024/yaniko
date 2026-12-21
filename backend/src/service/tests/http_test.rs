@@ -120,3 +120,17 @@ async fn script_failure_preserves_message() {
         .unwrap();
     assert!(error.to_string().contains("oops"));
 }
+
+// 验证 abort 和 delay 支持小数秒和 120 秒上限，并拒绝无效的延迟值。
+#[tokio::test]
+async fn abort_and_delay_parse_fractional_seconds() {
+    parse_http_command("/a:120/d:120:120").await.unwrap();
+    let command = parse_http_command("/abort:0.015/delay:0:0.015")
+        .await
+        .unwrap();
+    assert_eq!(command.delay[1].as_millis(), 15);
+    assert_eq!(command.abort, Some(command.delay[1]));
+    for path in ["/d", "/d:-1", "/delay:NaN", "/d:inf", "/delay:1e30"] {
+        assert!(parse_http_command(path).await.is_err(), "{path}");
+    }
+}

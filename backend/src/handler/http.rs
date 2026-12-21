@@ -83,14 +83,15 @@ pub async fn handle_http(
         Protocol::Http
     };
     if let Err(error) = guard
-        .upsert_http_request_log(
-            user_info.session_id.clone(),
-            ip_info.ip.clone(),
-            &parts,
-            protocol.clone(),
-            status,
-            Value::Null,
-        )
+        .create_request_log(RequestLog {
+            session_id: user_info.session_id,
+            ip: ip_info.ip,
+            method: parts.method.to_string(),
+            path: parts.uri.path().to_owned(),
+            protocol,
+            status: status.as_u16(),
+            ..Default::default()
+        })
         .await
     {
         tracing::warn!(%error, "failed to initialize request log");
@@ -132,32 +133,14 @@ pub async fn handle_http(
     let completed = !matches!(command.stream.as_deref(), Some("sse" | "stream"))
         || parts.method == axum::http::Method::HEAD
         || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED);
-    match guard
-        .upsert_http_request_log(
-            user_info.session_id,
-            ip_info.ip,
-            &parts,
-            protocol,
-            status,
-            payload,
-            completed.then_some(Outcome::Completed),
-        )
+    if let Some(id) = guard
+        .update_request_log(completed.then_some(Outcome::Completed), Some(payload))
         .await
     {
-        Ok(log) => {
-            response.headers_mut().insert(
-                "yaniko-request-id",
-                HeaderValue::from_str(&log.id.to_string())
-                    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
-            );
-        }
-        Err(error) => tracing::warn!(%error, "failed to save request log"),
+        response.headers_mut().insert(
+            "yaniko-request-id",
+            HeaderValue::from_str(&id.to_string())
+                .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
+        );
     }
-    if !matches!(command.stream.as_deref(), Some("sse" | "stream"))
-        || parts.method == axum::http::Method::HEAD
-        || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED)
-    {
-        guard.finish(Outcome::Completed).await;
-    }
-    Ok::<_, (StatusCode, String)>(response)
 }
