@@ -38,7 +38,7 @@ pub async fn parse_multipart_body(
                 "content_type": field_content_type,
                 "mime_type": mime.mime_type,
                 "ext":mime.ext,
-                "size": format!("{}",format_size(bytes.len(), BINARY)),
+                "size": format_size(bytes.len(), BINARY).to_string(),
             }));
         } else {
             content.push(json!({

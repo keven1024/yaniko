@@ -60,13 +60,10 @@ pub async fn parse_body(
     };
     let mime_type: mime::Mime = content_type.to_str()?.parse()?;
 
-    match body.size_hint().exact() {
-        Some(size) => {
-            if (size > u64::try_from(cfg.max_body_size).expect("parse config max_body_size err")) {
-                return Err("Request body exceeds the maximum allowed size".into());
-            }
-        }
-        None => {}
+    if let Some(size) = body.size_hint().exact()
+        && size > u64::try_from(cfg.max_body_size).expect("parse config max_body_size err")
+    {
+        return Err("Request body exceeds the maximum allowed size".into());
     };
     let bytes = to_bytes(body, cfg.max_body_size).await?;
     let bytes = match headers.get(CONTENT_ENCODING) {
@@ -104,7 +101,7 @@ pub async fn parse_body(
                 json!({
                     "type":"binary",
                     "mime_type":mime.mime_type,
-                    "size": format!("{}",format_size(bytes.len(), BINARY)),
+                    "size": format_size(bytes.len(), BINARY).to_string(),
                     "ext":mime.ext
                 })
             } else {

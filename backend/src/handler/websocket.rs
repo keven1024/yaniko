@@ -108,7 +108,7 @@ fn parse_message(message: Message) -> serde_json::Value {
                 json!({
                     "type":"binary",
                     "mime_type":mime.mime_type,
-                    "size": format!("{}",format_size(byte.len(), BINARY)),
+                    "size": format_size(byte.len(), BINARY).to_string(),
                     "ext":mime.ext
                 })
             } else {

@@ -31,8 +31,7 @@ pub fn parse_delay_cmd(args: Vec<String>) -> Result<Vec<f64>, CommandError> {
     if args.is_empty() {
         return Err("missing delay value".into());
     }
-    Ok(args
-        .into_iter()
+    args.into_iter()
         .map(|value| -> Result<f64, CommandError> {
             let mut delay = value.parse::<f64>()?;
 
@@ -43,5 +42,5 @@ pub fn parse_delay_cmd(args: Vec<String>) -> Result<Vec<f64>, CommandError> {
 
             Ok(delay)
         })
-        .collect::<Result<Vec<f64>, CommandError>>()?)
+        .collect::<Result<Vec<f64>, CommandError>>()
 }

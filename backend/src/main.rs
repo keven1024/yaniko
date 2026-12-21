@@ -1,7 +1,6 @@
 use axum::{Router, ServiceExt};
 use std::net::SocketAddr;
 use tracing::info;
-use tracing_subscriber;
 
 mod config;
 mod domain;

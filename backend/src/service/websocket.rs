@@ -3,18 +3,10 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Debug)]
 #[serde(default)]
+#[derive(Default)]
 pub struct WsCommand {
     pub body: Vec<String>,
     pub delay: Vec<f64>,
-}
-
-impl Default for WsCommand {
-    fn default() -> Self {
-        Self {
-            body: Vec::new(),
-            delay: Vec::new(),
-        }
-    }
 }
 
 pub async fn parse_ws_command(path: &str) -> Result<WsCommand, CommandError> {

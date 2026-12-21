@@ -7,7 +7,7 @@ static GEOIP_DB: &[u8] = include_bytes!("../../assets/GeoLite2-City.mmdb");
 
 pub fn get_ip_info(ip: &str) -> Result<Value, Box<dyn Error>> {
     let addr = ip.parse::<IpAddr>()?;
-    Ok(get_ip_info_from_source(GEOIP_DB, addr)?)
+    get_ip_info_from_source(GEOIP_DB, addr)
 }
 
 fn get_ip_info_from_source(source: &[u8], addr: IpAddr) -> Result<Value, Box<dyn Error>> {
