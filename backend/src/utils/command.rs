@@ -1,5 +1,5 @@
 use crate::utils;
-use std::{error::Error, future::Future};
+use std::{error::Error, future::Future, time::Duration};
 
 pub type CommandError = Box<dyn Error + Send + Sync>;
 
@@ -27,20 +27,11 @@ pub fn parse_body_cmd(args: Vec<String>) -> Result<Vec<String>, CommandError> {
     Ok(args)
 }
 
-pub fn parse_delay_cmd(args: Vec<String>) -> Result<Vec<f64>, CommandError> {
+pub fn parse_duration_cmd(args: Vec<String>) -> Result<Vec<Duration>, CommandError> {
     if args.is_empty() {
         return Err("missing delay value".into());
     }
     args.into_iter()
-        .map(|value| -> Result<f64, CommandError> {
-            let mut delay = value.parse::<f64>()?;
-
-            if !delay.is_finite() || delay < 0.0 {
-                return Err("delay must be a non-negative finite number".into());
-            }
-            delay = (delay * 10.0).round() / 10.0;
-
-            Ok(delay)
-        })
-        .collect::<Result<Vec<f64>, CommandError>>()
+        .map(|value| Ok(Duration::try_from_secs_f64(value.parse()?)?))
+        .collect()
 }

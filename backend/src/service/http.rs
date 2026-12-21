@@ -11,13 +11,15 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::error::Error;
+use std::time::Duration;
 
 #[derive(Debug)]
 pub struct HttpCommand {
     pub status: u16,
     pub headers: HashMap<String, String>,
     pub body: Vec<String>,
-    pub delay: Vec<f64>,
+    pub abort: Option<Duration>,
+    pub delay: Vec<Duration>,
     pub stream: Option<String>,
     pub encoding: String,
     pub script: String,
@@ -45,6 +47,7 @@ impl Default for HttpCommand {
             status: 200,
             headers: HashMap::new(),
             body: Vec::new(),
+            abort: None,
             delay: Vec::new(),
             stream: None,
             encoding: "identity".to_owned(), // 不压缩
@@ -70,6 +73,13 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
         path,
         |mut result: HttpCommand, cmd: String, args: Vec<String>| async move {
             match cmd.as_str() {
+                "a" | "abort" => {
+                    result.abort = Some(match args.len() {
+                        0 => Duration::ZERO,
+                        1 => utils::parse_duration_cmd(args)?[0],
+                        _ => return Err("abort accepts at most one duration".into()),
+                    });
+                }
                 "b" | "body" => result.body = utils::parse_body_cmd(args)?,
                 "c" | "code" => {
                     if let Some(code) = args.first() {
@@ -81,7 +91,7 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                         result.status = status
                     }
                 }
-                "d" | "delay" => result.delay = utils::parse_delay_cmd(args)?,
+                "d" | "delay" => result.delay = utils::parse_duration_cmd(args)?,
                 "e" | "encoding" => {
                     let value = args.into_iter().next().ok_or("missing encoding value")?;
                     let value = parse_encoding(&value)?;

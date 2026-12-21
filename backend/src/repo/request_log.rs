@@ -2,14 +2,14 @@ use crate::infra::{DB, DbResult};
 
 use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, Condition, DbBackend, EntityTrait, ExprTrait, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
-    sea_query::{BinOper, Expr, LikeExpr},
+    ActiveModelBehavior, ColumnTrait, Condition, DbBackend, EntityTrait, ExprTrait, Iterable,
+    Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    sea_query::{BinOper, Expr, LikeExpr, OnConflict},
 };
 
 use crate::{
     config::get_config,
-    domain::request_log::Model,
+    domain::request_log::{Model, Outcome},
     schema::{request_interaction, request_log},
 };
 
@@ -52,8 +52,16 @@ impl<'a> RequestLogRepo<'a> {
             })
     }
 
-    pub async fn create(&self, model: Model) -> DbResult<Model> {
-        request_log::ActiveModel {
+    pub async fn upsert(&self, model: Model) -> DbResult<Model> {
+        use request_log::Column;
+
+        let db = self.conn.get()?;
+        let log = request_log::ActiveModel {
+            id: if model.id.is_nil() {
+                sea_orm::NotSet
+            } else {
+                Set(model.id)
+            },
             session_id: Set(model.session_id),
             method: Set(model.method),
             protocol: Set(model.protocol.into()),
@@ -65,32 +73,20 @@ impl<'a> RequestLogRepo<'a> {
             payload: Set(model.payload),
             ..Default::default()
         }
-        .insert(&self.conn.get()?)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-    }
+        .before_save(&db, true)
+        .await?;
 
-    pub async fn update(&self, model: Model, where_condition: Condition) -> DbResult<()> {
-        if model.duration.is_none() && model.outcome.is_none() {
-            return Ok(());
-        }
-        request_log::Entity::update_many()
-            .set(request_log::ActiveModel {
-                duration: model.duration.map_or(sea_orm::NotSet, |v| Set(Some(v))),
-                outcome: model
-                    .outcome
-                    .map_or(sea_orm::NotSet, |v| Set(Some(v.into()))),
-                ..Default::default()
-            })
-            .filter(where_condition)
-            .filter(super::unexpired(
-                request_log::Column::CreatedAt,
-                get_config().log.expiration,
-            ))
-            .exec(&self.conn.get()?)
-            .await?;
-        Ok(())
+        Ok(request_log::Entity::insert(log)
+            .on_conflict(
+                OnConflict::column(Column::Id)
+                    .update_columns(
+                        Column::iter().filter(|c| !matches!(c, Column::Id | Column::CreatedAt)),
+                    )
+                    .to_owned(),
+            )
+            .exec_with_returning(&db)
+            .await?
+            .into())
     }
 
     pub async fn get_by_id(&self, id: Uuid) -> DbResult<Option<Model>> {

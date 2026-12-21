@@ -19,16 +19,16 @@ use tokio::time::sleep;
 
 pub type BodyStream<T> = Pin<Box<dyn Stream<Item = Result<T, std::io::Error>> + Send>>;
 
-pub fn to_body_stream<T: Send + 'static>(body: Vec<T>, delay: Vec<f64>) -> BodyStream<T> {
+pub fn to_body_stream<T: Send + 'static>(body: Vec<T>, delay: Vec<Duration>) -> BodyStream<T> {
     let is_rand = body.len() != delay.len();
     Box::pin(stream! {
         let wait = async |index| {
-            let &seconds = match is_rand {
+            let &duration = match is_rand {
                 true => delay.choose(&mut rand::rng()),
                 false => delay.get(index),
-            }.unwrap_or(&0.0);
-            if seconds > 0.0 {
-                sleep(Duration::from_secs_f64(seconds)).await;
+            }.unwrap_or(&Duration::ZERO);
+            if !duration.is_zero() {
+                sleep(duration).await;
             }
         };
         wait(0).await;
