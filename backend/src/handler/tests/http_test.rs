@@ -28,6 +28,60 @@ async fn http_response(path: &str) -> axum::response::Response {
     .into_response()
 }
 
+// 验证 abort 只中断触发时尚未完成的响应。
+#[tokio::test]
+async fn abort_interrupts_pending_responses_only() {
+    for path in ["/a", "/stream/a", "/abort:0/b:hello", "/d:1/abort:0.02"] {
+        let start = Instant::now();
+        let response = tokio::time::timeout(Duration::from_millis(500), http_response(path))
+            .await
+            .unwrap();
+        assert!(
+            axum::body::to_bytes(response.into_body(), 1024)
+                .await
+                .is_err(),
+            "{path}"
+        );
+        if path.ends_with("0.02") {
+            assert!(start.elapsed() >= Duration::from_millis(20));
+        }
+    }
+    for path in ["/a:1", "/d:0.01/a:1"] {
+        let response = tokio::time::timeout(Duration::from_millis(500), http_response(path))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(
+            !axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    let response = http_response("/b:hello/a:1").await;
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap(),
+        r#""hello""#
+    );
+}
+
+// 验证流式响应和 SSE 在首块发出后触发 abort 时，返回一次错误并结束。
+#[tokio::test]
+async fn abort_interrupts_stream_and_sse_after_first_chunk() {
+    for (kind, first) in [("stream", r#""hello""#), ("sse", "data: hello\n\n")] {
+        let mut body = http_response(&format!("/{kind}/b:hello:world/d:0:1/a:0.1"))
+            .await
+            .into_body()
+            .into_data_stream();
+        assert_eq!(body.next().await.unwrap().unwrap(), first);
+        assert!(body.next().await.unwrap().is_err());
+        assert!(body.next().await.is_none());
+    }
+}
+
 // 验证无效命令返回 400，不会触发 panic。
 #[tokio::test]
 async fn invalid_command_returns_bad_request() {
@@ -70,7 +124,7 @@ async fn script_response(script: &str) -> axum::response::Response {
         .await
         .unwrap();
     assert_eq!(command.stream.as_deref(), Some("sse"));
-    sse_response(body, request_guard()).into_response()
+    sse_response(body, request_guard(), None).into_response()
 }
 
 // 验证 URL 和脚本生成的 SSE 文本使用相同的编码。
@@ -80,7 +134,7 @@ async fn sse_text_is_independent_of_source() {
         .await
         .unwrap()
         .build_body_stream(&Value::Null);
-    let response = sse_response(body, request_guard()).into_response();
+    let response = sse_response(body, request_guard(), None).into_response();
     for response in [
         response,
         script_response("function* handle() { yield 'hello'; }").await,
@@ -106,6 +160,7 @@ async fn script_sse_preserves_json_and_text() {
     assert_eq!(body, "data: {\"path\":\"/test\"}\n\ndata: [DONE]\n\n");
 }
 
+// 验证脚本生成的 SSE 命名事件能按行输出多行文本，并保留 JSON 对象、0 和 null。
 #[tokio::test]
 async fn script_sse_emits_named_events() {
     let response = script_response(
@@ -132,6 +187,7 @@ async fn script_sse_emits_named_events() {
     );
 }
 
+// 验证缺少字段、事件名含换行符或带有额外字段的对象仍作为完整 JSON 数据输出。
 #[tokio::test]
 async fn script_sse_preserves_other_objects() {
     let response = script_response(
