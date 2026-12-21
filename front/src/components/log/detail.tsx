@@ -11,9 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/u
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-export type LogMessage = {
+export type LogMessage<T = unknown> = {
   header?: Record<string, string>;
-  body?: { type?: string; content?: unknown } | null;
+  body?: T;
 };
 
 export type RequestLog = {
@@ -25,7 +25,7 @@ export type RequestLog = {
   status: number;
   path: string;
   ip: string;
-  payload: { request: LogMessage; respond: LogMessage } | null;
+  payload: { request: LogMessage<{ type?: string; content?: unknown } | null>; respond: LogMessage } | null;
   created_at: number;
 };
 
@@ -92,9 +92,14 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
   );
 }
 
-function MessageDetail({ label, header, body }: LogMessage & { label: string }) {
+function MessageDetail({
+  label,
+  header,
+  body,
+}: ({ label: "Request" } & NonNullable<RequestLog["payload"]>["request"]) | ({ label: "Response" } & LogMessage)) {
   const headers = Object.entries(header ?? {});
-  const bodyValue = body && "content" in body ? body.content : body;
+  const bodyValue = label === "Request" && body && "content" in body ? body.content : body;
+  const type = label === "Request" ? body?.type : "json";
 
   return (
     <AccordionItem value={label} className="px-2 data-open:bg-transparent">
@@ -132,11 +137,11 @@ function MessageDetail({ label, header, body }: LogMessage & { label: string }) 
 
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Body</h2>
-          {body?.type ? (
+          {body != null ? (
             <Code
-              value={body.type === "text" ? String(bodyValue) : formatJson(bodyValue)}
-              language={body.type === "text" ? "text" : "json"}
-              title={`${body.type} body`}
+              value={label === "Response" ? JSON.stringify(body, null, 2) : type === "text" ? String(bodyValue) : formatJson(bodyValue)}
+              language={type === "text" ? "text" : "json"}
+              title={`${type} body`}
             />
           ) : (
             <p className="text-xs text-muted-foreground">No {label.toLowerCase()} body.</p>
