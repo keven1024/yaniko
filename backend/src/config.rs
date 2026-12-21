@@ -11,15 +11,28 @@ pub struct DatabaseConfig {
     pub url: String,
 }
 
-/// 各类数据的保留时长（秒），默认分别为 1 天、7 天和 30 天。
 #[derive(Validate, Deserialize)]
-pub struct ExpirationConfig {
+pub struct LogConfig {
     #[garde(range(min = 1))]
-    pub log: Option<u32>,
+    pub expiration: Option<u32>,
+}
+
+#[derive(Validate, Deserialize)]
+pub struct PrefixConfig {
     #[garde(range(min = 1))]
-    pub prefix: Option<u32>,
+    pub expiration: Option<u32>,
+    /// 每个 session 的未过期记录上限。
     #[garde(range(min = 1))]
-    pub script: Option<u32>,
+    pub max: u32,
+}
+
+#[derive(Validate, Deserialize)]
+pub struct ScriptConfig {
+    #[garde(range(min = 1))]
+    pub expiration: Option<u32>,
+    /// 每个 session 的未过期记录上限。
+    #[garde(range(min = 1))]
+    pub max: u32,
 }
 
 #[derive(Validate, Deserialize)]
@@ -33,7 +46,11 @@ pub struct APPConfig {
     #[garde(dive)]
     pub database: DatabaseConfig,
     #[garde(dive)]
-    pub expiration: ExpirationConfig,
+    pub log: LogConfig,
+    #[garde(dive)]
+    pub prefix: PrefixConfig,
+    #[garde(dive)]
+    pub script: ScriptConfig,
     #[garde(range(min = 1))]
     pub max_body_size: usize,
     #[garde(length(min = 32))]
@@ -55,12 +72,19 @@ pub fn load_config() -> APPConfig {
         .expect("invalid default port")
         .set_default("max_body_size", 10 * 1024 * 1024)
         .expect("invalid default max_body_size")
-        .set_default("expiration.log", 3 * 86_400)
-        .expect("invalid default expiration.log")
-        .set_default("expiration.prefix", 7 * 86_400)
-        .expect("invalid default expiration.prefix")
-        .set_default("expiration.script", 30 * 86_400)
-        .expect("invalid default expiration.script")
+        // log
+        .set_default("log.expiration", 3 * 86_400)
+        .expect("invalid default log.expiration")
+        // prefix
+        .set_default("prefix.expiration", 7 * 86_400)
+        .expect("invalid default prefix.expiration")
+        .set_default("prefix.max", 5)
+        .expect("invalid default prefix.max")
+        // script
+        .set_default("script.expiration", 30 * 86_400)
+        .expect("invalid default script.expiration")
+        .set_default("script.max", 20)
+        .expect("invalid default script.max")
         .add_source(File::with_name("config").required(false))
         // 环境变量覆盖
         .add_source(Environment::default().separator("_"))

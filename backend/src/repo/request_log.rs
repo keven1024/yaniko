@@ -78,7 +78,7 @@ pub async fn update(
         .filter(where_condition)
         .filter(super::unexpired(
             request_log::Column::CreatedAt,
-            get_config().expiration.log,
+            get_config().log.expiration,
         ))
         .exec(&get_db()?)
         .await?;
@@ -89,7 +89,7 @@ pub async fn get_by_id(id: Uuid) -> Result<Option<Model>, Box<dyn Error + Send +
     Ok(request_log::Entity::find_by_id(id)
         .filter(super::unexpired(
             request_log::Column::CreatedAt,
-            get_config().expiration.log,
+            get_config().log.expiration,
         ))
         .find_with_related(request_interaction::Entity)
         .order_by_asc(request_interaction::Column::CreatedAt)
@@ -116,7 +116,7 @@ pub async fn list(
         .filter(where_condition)
         .filter(super::unexpired(
             request_log::Column::CreatedAt,
-            get_config().expiration.log,
+            get_config().log.expiration,
         ));
     let total = query.clone().count(&db).await?;
     let logs = query

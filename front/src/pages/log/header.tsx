@@ -10,7 +10,7 @@ const protoFilters = [
   { value: "grpc", label: "gRPC" },
 ];
 
-export default function Header({ mutate }: { mutate: () => Promise<unknown> }) {
+export default function Header({ sources, mutate }: { sources: string[]; mutate: () => Promise<unknown> }) {
   return (
     <>
       <div className="flex items-center gap-2">
@@ -34,6 +34,12 @@ export default function Header({ mutate }: { mutate: () => Promise<unknown> }) {
         </AsyncButton>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <MultiSelectField
+          name="source"
+          options={sources.map((value) => ({ value, label: value === "session" ? "Current session" : `/${value}` }))}
+          placeholder="All sources"
+          className="min-h-8 w-52 rounded-lg"
+        />
         <MultiSelectField
           name="method"
           options={["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]}

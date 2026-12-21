@@ -6,8 +6,14 @@ token: replace-this-with-a-random-secret-at-least-32-characters-long
 database:
   url: sqlite://data.db?mode=rwc
 
-# Default retention in seconds. Override individual keys as needed.
-expiration:
-  log: 604800
-  prefix: 604800
-  script: 2592000
+# Expiration in seconds. max counts unexpired items per session.
+log:
+  expiration: 259200
+
+prefix:
+  expiration: 604800
+  max: 5
+
+script:
+  expiration: 2592000
+  max: 20

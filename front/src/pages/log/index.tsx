@@ -24,6 +24,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react";
 
 type LogForm = {
   search: string;
+  source: string[];
   method: string[];
   status: string[];
   proto: string[];
@@ -144,7 +145,7 @@ export default function Log() {
     <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <HookForm form={form}>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 md:p-6">
-          <Header mutate={mutate} />
+          <Header sources={result.sources} mutate={mutate} />
 
           <div className="overflow-hidden rounded-xl border bg-background">
             <Table>
