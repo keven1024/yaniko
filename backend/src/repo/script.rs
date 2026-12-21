@@ -27,7 +27,7 @@ pub async fn get_by_id(id: &str) -> Result<Option<Model>, Box<dyn Error + Send +
     script::Entity::find_by_id(id)
         .filter(super::unexpired(
             script::Column::CreatedAt,
-            get_config().expiration.script,
+            get_config().script.expiration,
         ))
         .one(&get_db()?)
         .await
@@ -44,7 +44,7 @@ pub async fn list(
         .filter(where_condition)
         .filter(super::unexpired(
             script::Column::CreatedAt,
-            get_config().expiration.script,
+            get_config().script.expiration,
         ))
         .order_by_desc(script::Column::CreatedAt)
         .offset(offset)
@@ -70,7 +70,7 @@ pub async fn update(
         .filter(where_condition)
         .filter(super::unexpired(
             script::Column::CreatedAt,
-            get_config().expiration.script,
+            get_config().script.expiration,
         ))
         .exec(&get_db()?)
         .await?;

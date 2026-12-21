@@ -26,7 +26,7 @@ pub async fn list(
         .filter(where_condition)
         .filter(super::unexpired(
             prefix::Column::CreatedAt,
-            get_config().expiration.prefix,
+            get_config().prefix.expiration,
         ))
         .order_by_desc(prefix::Column::CreatedAt)
         .offset(offset)
