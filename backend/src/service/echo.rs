@@ -26,7 +26,7 @@ pub fn get_echo_data(parts: &Parts, ip: &str, duration: Duration) -> Value {
         ),
         "path": uri.path().to_string(),
         "params": parse_params(uri.query().unwrap_or_default()),
-        "headers": parse_headers(&headers),
+        "headers": parse_headers(headers),
         "ip": utils::get_ip_info(ip).unwrap_or(serde_json::Value::Null),
         "duration": utils::format_duration(duration)
     })
