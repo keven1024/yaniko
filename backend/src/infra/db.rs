@@ -1,60 +1,91 @@
 use std::{
     error::Error,
     panic::{AssertUnwindSafe, resume_unwind},
+    sync::OnceLock,
 };
 
 use futures_lite::FutureExt;
 use sea_orm::{
-    Database, DatabaseConnection, DatabaseTransaction, DbErr, SqliteTransactionMode,
-    TransactionOptions, TransactionTrait,
+    Database, DatabaseConnection, DatabaseTransaction, SqliteTransactionMode, TransactionOptions,
+    TransactionTrait,
 };
-use tokio::sync::OnceCell;
 
-static DB: OnceCell<DatabaseConnection> = OnceCell::const_new();
+type DbResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
-pub async fn init_db(url: &str) -> Result<(), Box<dyn Error>> {
-    let db = Database::connect(url).await.map_err(|e| e.to_string())?;
-    // 将数据库架构与实体定义同步
-    db.get_schema_registry("backend::schema::*")
-        .sync(&db)
-        .await?;
-    DB.set(db).map_err(|_| "database already initialized")?;
-    Ok(())
+#[derive(Default)]
+pub struct DB {
+    conn: OnceLock<DatabaseConnection>,
 }
 
-pub fn get_db() -> Result<DatabaseConnection, Box<dyn Error + Send + Sync>> {
-    DB.get()
-        .cloned()
-        .ok_or_else(|| "database has not been initialized".into())
+impl DB {
+    pub fn set(&self, db: DatabaseConnection) -> DbResult<()> {
+        self.conn
+            .set(db)
+            .map_err(|_| "database already initialized".into())
+    }
+
+    pub fn get(&self) -> DbResult<DatabaseConnection> {
+        self.conn
+            .get()
+            .cloned()
+            .ok_or_else(|| "database has not been initialized".into())
+    }
+
+    pub async fn init(&self, url: &str) -> DbResult<()> {
+        let db = Database::connect(url).await?;
+        db.get_schema_registry("backend::schema::*")
+            .sync(&db)
+            .await?;
+        self.set(db)
+    }
+
+    pub async fn with_tx<T>(
+        &self,
+        action: impl AsyncFnOnce(&DatabaseTransaction) -> DbResult<T>,
+    ) -> DbResult<T> {
+        let txn = self
+            .get()?
+            .begin_with_options(TransactionOptions {
+                sqlite_transaction_mode: Some(SqliteTransactionMode::Immediate),
+                ..Default::default()
+            })
+            .await?;
+        match AssertUnwindSafe(async { action(&txn).await })
+            .catch_unwind()
+            .await
+        {
+            Ok(Ok(value)) => {
+                txn.commit().await?;
+                Ok(value)
+            }
+            Ok(Err(err)) => {
+                txn.rollback().await?;
+                Err(err)
+            }
+            Err(panic) => {
+                if let Err(err) = txn.rollback().await {
+                    tracing::error!(%err, "Failed to roll back transaction after panic");
+                }
+                resume_unwind(panic)
+            }
+        }
+    }
+}
+
+static DB_INSTANCE: DB = DB {
+    conn: OnceLock::new(),
+};
+
+pub async fn init_db(url: &str) -> DbResult<()> {
+    DB_INSTANCE.init(url).await
+}
+
+pub fn get_db() -> DbResult<DatabaseConnection> {
+    DB_INSTANCE.get()
 }
 
 pub async fn with_tx<T>(
-    db: &DatabaseConnection,
-    action: impl AsyncFnOnce(&DatabaseTransaction) -> Result<T, DbErr>,
-) -> Result<T, DbErr> {
-    let txn = db
-        .begin_with_options(TransactionOptions {
-            sqlite_transaction_mode: Some(SqliteTransactionMode::Immediate),
-            ..Default::default()
-        })
-        .await?;
-    match AssertUnwindSafe(async { action(&txn).await })
-        .catch_unwind()
-        .await
-    {
-        Ok(Ok(value)) => {
-            txn.commit().await?;
-            Ok(value)
-        }
-        Ok(Err(err)) => {
-            txn.rollback().await?;
-            Err(err)
-        }
-        Err(panic) => {
-            if let Err(err) = txn.rollback().await {
-                tracing::error!(%err, "Failed to roll back transaction after panic");
-            }
-            resume_unwind(panic)
-        }
-    }
+    action: impl AsyncFnOnce(&DatabaseTransaction) -> DbResult<T>,
+) -> DbResult<T> {
+    DB_INSTANCE.with_tx(action).await
 }
