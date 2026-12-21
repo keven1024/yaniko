@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import AsyncButton from "@/components/async-button";
 import { toast } from "@/components/ui/toast";
 import showDialog from "@/utils/show-dialog";
-import { fetchList } from "./fetch-list";
+import { api } from "@/lib/api";
 
 type Prefix = { prefix: string };
 
 export default function Prefixes() {
-  const { data, error, isLoading, mutate } = useSWR("/prefix?limit=10", fetchList<Prefix>);
+  const { data, error, isLoading, mutate } = useSWR("/prefix?limit=10", api<Prefix[]>);
 
   const openPrefixDialog = (prefix?: string) =>
     showDialog({
@@ -27,12 +27,13 @@ export default function Prefixes() {
             variant={prefix ? "destructive" : "default"}
             onClick={async () => {
               try {
-                const response = prefix
-                  ? await fetch(`/prefix/${encodeURIComponent(prefix)}`, { method: "DELETE" })
-                  : await fetch("/prefix", { method: "POST" });
-                const { success, data, msg } = await response.json();
-                if (!response.ok || !success) throw new Error(msg);
-                toast.add({ title: prefix ? "Prefix deleted" : "Prefix created", description: prefix ?? data.prefix, type: "success" });
+                if (prefix) {
+                  await api(`/prefix/${encodeURIComponent(prefix)}`, { method: "DELETE" });
+                  toast.add({ title: "Prefix deleted", description: prefix, type: "success" });
+                } else {
+                  const { prefix } = await api<Prefix>("/prefix", { method: "POST" });
+                  toast.add({ title: "Prefix created", description: prefix, type: "success" });
+                }
               } catch (error) {
                 toast.add({
                   title: prefix ? "Failed to delete prefix" : "Failed to create prefix",
