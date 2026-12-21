@@ -12,10 +12,12 @@ use futures_core::Stream;
 use futures_lite::StreamExt;
 use rand::prelude::IndexedRandom;
 use serde_json::Value;
+use std::error::Error as _;
+use std::io::{Error, ErrorKind};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep, sleep_until};
 
 pub type BodyStream<T> = Pin<Box<dyn Stream<Item = Result<T, std::io::Error>> + Send>>;
 
@@ -44,12 +46,25 @@ pub fn to_body_stream<T: Send + 'static>(body: Vec<T>, delay: Vec<Duration>) -> 
 fn encode_chunks<T>(
     body: BodyStream<Value>,
     guard: Arc<RequestGuard>,
+    deadline: Option<Instant>,
     mut on_compress: impl FnMut(&Value) -> Result<T, axum::Error>,
     on_finish: impl FnOnce() -> Result<Option<T>, axum::Error>,
 ) -> impl Stream<Item = Result<T, axum::Error>> {
     try_stream! {
         let mut body = body.enumerate();
-        while let Some((index, chunk)) = body.next().await {
+        let timer = deadline.map(sleep_until);
+        tokio::pin!(timer);
+        loop {
+            let next = match timer.as_mut().as_pin_mut() {
+                Some(timer) => tokio::select! {
+                    biased;
+                    _ = timer => Err(axum::Error::new(Error::from(ErrorKind::ConnectionAborted))),
+                    chunk = body.next(), if timer.deadline() > Instant::now() => Ok(chunk),
+                }?,
+                None => body.next().await,
+            };
+            let Some((index, chunk)) = next else { break };
+
             if chunk.is_err() {
                 guard.update_request_log(Some(Outcome::Failed), None).await;
             }
@@ -69,12 +84,14 @@ pub fn stream_response(
     body: BodyStream<Value>,
     guard: Arc<RequestGuard>,
     encoding: &str,
+    deadline: Option<Instant>,
 ) -> std::io::Result<Body> {
     let encoder = utils::Encoder::new(encoding)?;
     let encoder = Arc::new(Mutex::new(Some(encoder)));
     let body_stream = encode_chunks(
         body,
         guard,
+        deadline,
         {
             let encoder = encoder.clone();
             move |chunk| {
@@ -112,12 +129,24 @@ fn sse_event(chunk: &Value) -> Result<Event, axum::Error> {
     }
 }
 
-pub fn sse_response(body: BodyStream<Value>, guard: Arc<RequestGuard>) -> impl IntoResponse {
-    let stream = encode_chunks(body, guard, sse_event, || Ok(None)).map(|event| {
-        Ok::<_, std::convert::Infallible>(
-            event.unwrap_or_else(|error| Event::default().event("error").data(error.to_string())),
-        )
-    });
+pub fn sse_response(
+    body: BodyStream<Value>,
+    guard: Arc<RequestGuard>,
+    deadline: Option<Instant>,
+) -> impl IntoResponse {
+    let stream =
+        encode_chunks(body, guard, deadline, sse_event, || Ok(None)).map(|event| match event {
+            Ok(event) => Ok(event),
+            Err(error)
+                if error
+                    .source()
+                    .and_then(|source| source.downcast_ref::<Error>())
+                    .is_some_and(|e| e.kind() == ErrorKind::ConnectionAborted) =>
+            {
+                Err(error)
+            }
+            Err(error) => Ok(Event::default().event("error").data(error.to_string())),
+        });
     Sse::new(stream).keep_alive(
         KeepAlive::new()
             .interval(Duration::from_secs(15))

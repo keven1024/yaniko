@@ -1,4 +1,4 @@
-use crate::domain::request_log::Outcome;
+use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
 use crate::handler::response;
 use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
@@ -7,7 +7,7 @@ use crate::service::{self, BodyStream};
 use crate::utils;
 use axum::{
     Extension,
-    body::Body,
+    body::{Body, Bytes},
     extract::Request,
     http::{
         HeaderMap, HeaderValue, StatusCode,
@@ -19,7 +19,8 @@ use futures_lite::StreamExt;
 use json_patch::merge;
 use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
-use tokio::time::Instant;
+use std::io::{Error, ErrorKind};
+use tokio::time::{Instant, sleep_until};
 
 pub async fn handle_http(
     Extension(user_info): Extension<UserInfo>,
@@ -96,22 +97,35 @@ pub async fn handle_http(
     {
         tracing::warn!(%error, "failed to initialize request log");
     }
+    let deadline = command.abort.map(|abort| started_at + abort);
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
             let response = if kind == "sse" {
-                (status, response_headers, service::sse_response(body, guard)).into_response()
+                (
+                    status,
+                    response_headers,
+                    service::sse_response(body, guard, deadline),
+                )
+                    .into_response()
             } else {
-                let stream = service::stream_response(body, guard, &command.encoding)
+                let stream = service::stream_response(body, guard, &command.encoding, deadline)
                     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
                 (status, response_headers, stream).into_response()
             };
             (response, Value::Null)
         }
         _ => {
-            let response_body = body
-                .next()
-                .await
+            let response_body = match deadline {
+                Some(deadline) => tokio::select! {
+                    biased;
+                    _ = sleep_until(deadline) => return Ok(Body::from_stream(futures_lite::stream::once(
+                        Err::<Bytes, _>(Error::from(ErrorKind::ConnectionAborted))
+                    )).into_response()),
+                    chunk = body.next(), if deadline > Instant::now() => chunk,
+                },
+                None => body.next().await,
+            }
                 .transpose()
                 .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
                 .unwrap_or_else(|| response::wrap(true, None, data));
@@ -143,4 +157,5 @@ pub async fn handle_http(
                 .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?,
         );
     }
+    Ok::<_, (StatusCode, String)>(response)
 }
