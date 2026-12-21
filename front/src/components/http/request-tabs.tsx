@@ -80,7 +80,7 @@ const cmdOptions: CommandOptions[] = [
     Fields: [{ com: InputField, key: "value", label: "Delay", placeholder: "1 or 1:2:3" }],
     cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
     formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
-    desc: "Supports d:1 for a fixed delay and d:1:2:3 for staged delays.",
+    desc: "Use d:1 for a fixed delay or d:1:2:3 for staged delays. Each delay can be 0–120 seconds.",
   },
   {
     label: "encoding",
