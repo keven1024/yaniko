@@ -6,7 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Spinner } from "@/components/ui/spinner";
 import type { Script } from "../library/scripts";
 import ScriptForm from "./form";
-import { requestScript } from "./request";
+import { api } from "@/lib/api";
 
 export default function ScriptDetail() {
   const { id } = useParams();
@@ -16,7 +16,7 @@ export default function ScriptDetail() {
     error,
     isValidating,
     mutate: refresh,
-  } = useSWR<Script>(url, requestScript, {
+  } = useSWR(url, api<Script>, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
@@ -58,11 +58,7 @@ export default function ScriptDetail() {
       key={data.id}
       defaultValues={{ url: `${location.origin}/s:${data.id}`, name: data.name ?? "", source: data.source }}
       onSave={async (changes) => {
-        await requestScript(url, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(changes),
-        });
+        await api(url, { method: "PUT", body: changes });
         await refresh({ ...data, ...changes }, false);
         void mutate("/script?limit=20");
       }}

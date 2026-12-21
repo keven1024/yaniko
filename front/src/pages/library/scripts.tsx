@@ -4,12 +4,12 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 import { CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block";
-import { fetchList } from "./fetch-list";
+import { api } from "@/lib/api";
 
 export type Script = { id: string; name?: string | null; source: string };
 
 export default function Scripts() {
-  const { data, error, isLoading } = useSWR("/script?limit=20", fetchList<Script>);
+  const { data, error, isLoading } = useSWR("/script?limit=20", api<Script[]>);
 
   return (
     <section className="space-y-3">
