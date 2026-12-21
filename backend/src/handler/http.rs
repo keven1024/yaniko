@@ -1,6 +1,8 @@
 use crate::domain::request_log::Outcome;
 use crate::handler::response;
+use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
+use crate::repo::{RequestInteractionRepo, RequestLogRepo};
 use crate::service::{self, BodyStream};
 use crate::utils;
 use axum::{
@@ -25,6 +27,10 @@ pub async fn handle_http(
     req: Request,
 ) -> impl IntoResponse {
     let started_at = Instant::now();
+    let db = get_db();
+    let log_repo = RequestLogRepo::new(db);
+    let interaction_repo = RequestInteractionRepo::new(db);
+
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
     let mut command = service::parse_http_command(path.as_ref())
         .await
@@ -68,7 +74,7 @@ pub async fn handle_http(
         response_headers.remove(CONTENT_LENGTH);
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
-    let guard = service::RequestGuard::new(started_at);
+    let guard = service::RequestGuard::new(started_at, log_repo, interaction_repo);
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream")) => {
             let guard = guard.clone();
@@ -97,16 +103,17 @@ pub async fn handle_http(
         }
     };
 
-    match service::create_http_request_log(
-        user_info.session_id,
-        ip_info.ip,
-        &parts,
-        request_body_info,
-        status,
-        response.headers(),
-        response_body,
-    )
-    .await
+    match guard
+        .create_http_request_log(
+            user_info.session_id,
+            ip_info.ip,
+            &parts,
+            request_body_info,
+            status,
+            response.headers(),
+            response_body,
+        )
+        .await
     {
         Ok(log) => {
             response.headers_mut().insert(

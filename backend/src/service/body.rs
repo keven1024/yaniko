@@ -1,4 +1,4 @@
-use super::{RequestGuard, log::log_response_chunk};
+use super::RequestGuard;
 use crate::{domain::request_log::Outcome, utils};
 use async_stream::{stream, try_stream};
 use axum::{
@@ -55,7 +55,7 @@ fn encode_chunks<T>(
             }
             let chunk = chunk.map_err(axum::Error::new)?;
             let encoded = on_compress(&chunk)?;
-            log_response_chunk(guard.id.get().copied(), index, chunk).await;
+            guard.create_interaction_log(index, chunk).await;
             yield encoded;
         }
         if let Some(tail) = on_finish()? {

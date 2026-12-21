@@ -13,6 +13,7 @@ use crate::{
     schema::{request_interaction, request_log},
 };
 
+#[derive(Clone, Copy)]
 pub struct RequestLogRepo<'a> {
     conn: &'a DB,
 }

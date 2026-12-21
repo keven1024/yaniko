@@ -1,6 +1,7 @@
 use super::script::{ScriptResult, execute_script};
 use crate::{
-    repo::script,
+    infra::get_db,
+    repo::ScriptRepo,
     service::{BodyStream, get_body_chunks, to_body_stream},
     utils::{self, CommandError},
 };
@@ -105,7 +106,10 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                 }
                 "s" | "script" => {
                     let id = args.first().ok_or("missing script id")?;
-                    let script = script::get_by_id(id).await?.ok_or("script not found")?;
+                    let script = ScriptRepo::new(get_db())
+                        .get_by_id(id)
+                        .await?
+                        .ok_or("script not found")?;
                     result.script = script.source
                 }
                 _ => {}

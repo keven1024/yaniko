@@ -1,6 +1,7 @@
 use crate::{
     handler::http::handle_http,
     middleware::{IPInfo, cookie::UserInfo},
+    repo::{RequestInteractionRepo, RequestLogRepo},
     service::{self, BodyStream, RequestGuard, execute_script_http_command, sse_response},
 };
 use axum::{
@@ -33,6 +34,15 @@ async fn invalid_command_returns_bad_request() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
+fn request_guard() -> std::sync::Arc<RequestGuard> {
+    let db = crate::infra::get_db();
+    RequestGuard::new(
+        Instant::now(),
+        RequestLogRepo::new(db),
+        RequestInteractionRepo::new(db),
+    )
+}
+
 async fn script_response(script: &str) -> axum::response::Response {
     crate::service::script::init_script();
     let mut command = service::HttpCommand {
@@ -44,7 +54,7 @@ async fn script_response(script: &str) -> axum::response::Response {
         .await
         .unwrap();
     assert_eq!(command.stream.as_deref(), Some("sse"));
-    sse_response(body, RequestGuard::new(Instant::now())).into_response()
+    sse_response(body, request_guard()).into_response()
 }
 
 // 验证 URL 和脚本生成的 SSE 文本使用相同的编码。
@@ -54,7 +64,7 @@ async fn sse_text_is_independent_of_source() {
         .await
         .unwrap()
         .build_body_stream(&Value::Null);
-    let response = sse_response(body, RequestGuard::new(Instant::now())).into_response();
+    let response = sse_response(body, request_guard()).into_response();
     for response in [
         response,
         script_response("function* handle() { yield 'hello'; }").await,
