@@ -11,8 +11,9 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
+    infra::get_db,
     middleware::cookie::UserInfo,
-    repo::{prefix, request_log},
+    repo::{PrefixRepo, RequestLogRepo},
     schema::{prefix::Column as PrefixColumn, request_log::Column},
 };
 
@@ -64,6 +65,9 @@ pub async fn handle_log_list(
     Extension(user_info): Extension<UserInfo>,
     Query(mut query): Query<ListQuery>,
 ) -> Response {
+    let prefix_repo = PrefixRepo::new(get_db());
+    let log_repo = RequestLogRepo::new(get_db());
+
     if let Err(error) = query.validate() {
         return response::error(StatusCode::BAD_REQUEST, error);
     }
@@ -71,14 +75,15 @@ pub async fn handle_log_list(
     if !query.prefix.is_empty() {
         query.prefix.sort_unstable();
         query.prefix.dedup();
-        match prefix::list(
-            Condition::all()
-                .add(PrefixColumn::SessionId.eq(&user_info.session_id))
-                .add(PrefixColumn::Prefix.is_in(query.prefix.iter().cloned())),
-            0,
-            query.prefix.len() as u64,
-        )
-        .await
+        match prefix_repo
+            .list(
+                Condition::all()
+                    .add(PrefixColumn::SessionId.eq(&user_info.session_id))
+                    .add(PrefixColumn::Prefix.is_in(query.prefix.iter().cloned())),
+                0,
+                query.prefix.len() as u64,
+            )
+            .await
         {
             Ok(owned) if owned.len() != query.prefix.len() => {
                 return response::error(StatusCode::FORBIDDEN, "Invalid or inaccessible prefix");
@@ -88,8 +93,7 @@ pub async fn handle_log_list(
         }
     }
 
-    let mut condition = match request_log::scope(&user_info.session_id, query.session, query.prefix)
-    {
+    let mut condition = match log_repo.scope(&user_info.session_id, query.session, query.prefix) {
         Ok(scope) => Condition::all().add(scope),
         Err(error) => return response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     };
@@ -135,23 +139,24 @@ pub async fn handle_log_list(
 
     let offset = query.offset.unwrap_or_default();
     let limit = query.limit.filter(|limit| *limit != 0).unwrap_or(20);
-    return match request_log::list(
-        condition,
-        match query.sort.unwrap_or(Sort::CreatedAt) {
-            Sort::CreatedAt => Column::CreatedAt,
-            Sort::Method => Column::Method,
-            Sort::Status => Column::Status,
-            Sort::Protocol => Column::Protocol,
-        },
-        if query.desc.unwrap_or(true) {
-            Order::Desc
-        } else {
-            Order::Asc
-        },
-        offset,
-        limit,
-    )
-    .await
+    return match log_repo
+        .list(
+            condition,
+            match query.sort.unwrap_or(Sort::CreatedAt) {
+                Sort::CreatedAt => Column::CreatedAt,
+                Sort::Method => Column::Method,
+                Sort::Status => Column::Status,
+                Sort::Protocol => Column::Protocol,
+            },
+            if query.desc.unwrap_or(true) {
+                Order::Desc
+            } else {
+                Order::Asc
+            },
+            offset,
+            limit,
+        )
+        .await
     {
         Ok((logs, total)) => response::ok(json!({
             "data": logs,
@@ -162,6 +167,8 @@ pub async fn handle_log_list(
 }
 
 pub async fn handle_log_detail(Path(id): Path<String>) -> Response {
+    let log_repo = RequestLogRepo::new(get_db());
+
     let Ok(id) = Uuid::parse_str(&id) else {
         return response::error(StatusCode::BAD_REQUEST, "Invalid log ID");
     };
@@ -169,7 +176,7 @@ pub async fn handle_log_detail(Path(id): Path<String>) -> Response {
     // UUID v4 有 122 位随机数，两个独立 ID 的碰撞概率为 2^-122。
     // 有 N 条有效日志时，随机猜一次命中任意一条的概率为 N / 2^122。
     // 详情不校验会话，持有 yaniko-request-id 即可读取有效期内的日志。
-    match request_log::get_by_id(id).await {
+    match log_repo.get_by_id(id).await {
         Ok(Some(log)) => response::ok(log),
         Ok(None) => response::error(StatusCode::NOT_FOUND, "Log not found"),
         Err(error) => {

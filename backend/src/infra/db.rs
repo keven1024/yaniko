@@ -10,7 +10,7 @@ use sea_orm::{
     TransactionTrait,
 };
 
-type DbResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
+pub(crate) type DbResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
 #[derive(Default)]
 pub struct DB {
@@ -80,12 +80,6 @@ pub async fn init_db(url: &str) -> DbResult<()> {
     DB_INSTANCE.init(url).await
 }
 
-pub fn get_db() -> DbResult<DatabaseConnection> {
-    DB_INSTANCE.get()
-}
-
-pub async fn with_tx<T>(
-    action: impl AsyncFnOnce(&DatabaseTransaction) -> DbResult<T>,
-) -> DbResult<T> {
-    DB_INSTANCE.with_tx(action).await
+pub fn get_db() -> &'static DB {
+    &DB_INSTANCE
 }

@@ -1,50 +1,57 @@
-use std::error::Error;
+use crate::infra::{DB, DbResult};
 
 use sea_orm::{
     ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
-use crate::{config::get_config, domain::prefix::Model, infra::get_db, schema::prefix};
+use crate::{config::get_config, domain::prefix::Model, schema::prefix};
 
-pub async fn create(session_id: &str) -> Result<Model, Box<dyn Error + Send + Sync>> {
-    prefix::ActiveModel {
-        session_id: Set(session_id.to_owned()),
-        ..Default::default()
+pub struct PrefixRepo<'a> {
+    conn: &'a DB,
+}
+
+impl<'a> PrefixRepo<'a> {
+    pub fn new(conn: &'a DB) -> Self {
+        Self { conn }
     }
-    .insert(&get_db()?)
-    .await
-    .map(Into::into)
-    .map_err(Into::into)
-}
 
-pub async fn list(
-    where_condition: Condition,
-    offset: u64,
-    limit: u64,
-) -> Result<Vec<Model>, Box<dyn Error + Send + Sync>> {
-    prefix::Entity::find()
-        .filter(where_condition)
-        .filter(super::unexpired(
-            prefix::Column::CreatedAt,
-            get_config().prefix.expiration,
-        ))
-        .order_by_desc(prefix::Column::CreatedAt)
-        .offset(offset)
-        .limit(limit)
-        .all(&get_db()?)
-        .await
-        .map(|models| models.into_iter().map(Into::into).collect())
-        .map_err(Into::into)
-}
+    pub async fn create(&self, session_id: &str) -> DbResult<Option<Model>> {
+        let prefix = prefix::ActiveModel {
+            session_id: Set(session_id.to_owned()),
+            ..Default::default()
+        }
+        .insert(&self.conn.get()?)
+        .await?;
+        Ok(Some(prefix.into()))
+    }
 
-pub async fn delete(
-    prefix: String,
-    where_condition: Condition,
-) -> Result<bool, Box<dyn Error + Send + Sync>> {
-    Ok(prefix::Entity::delete_by_id(prefix)
-        .filter(where_condition)
-        .exec(&get_db()?)
-        .await?
-        .rows_affected
-        > 0)
+    pub async fn list(
+        &self,
+        where_condition: Condition,
+        offset: u64,
+        limit: u64,
+    ) -> DbResult<Vec<Model>> {
+        prefix::Entity::find()
+            .filter(where_condition)
+            .filter(super::unexpired(
+                prefix::Column::CreatedAt,
+                get_config().prefix.expiration,
+            ))
+            .order_by_desc(prefix::Column::CreatedAt)
+            .offset(offset)
+            .limit(limit)
+            .all(&self.conn.get()?)
+            .await
+            .map(|models| models.into_iter().map(Into::into).collect())
+            .map_err(Into::into)
+    }
+
+    pub async fn delete(&self, prefix: String, where_condition: Condition) -> DbResult<bool> {
+        Ok(prefix::Entity::delete_by_id(prefix)
+            .filter(where_condition)
+            .exec(&self.conn.get()?)
+            .await?
+            .rows_affected
+            > 0)
+    }
 }
