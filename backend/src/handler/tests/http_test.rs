@@ -16,22 +16,38 @@ use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::time::Instant;
 
-// 验证无效命令返回 400，不会触发 panic。
-#[tokio::test]
-async fn invalid_command_returns_bad_request() {
-    let response = handle_http(
+async fn http_response(path: &str) -> axum::response::Response {
+    handle_http(
         Extension(UserInfo {
             session_id: String::new(),
         }),
         Extension(IPInfo { ip: String::new() }),
-        Request::builder()
-            .uri("/c:999")
-            .body(Body::empty())
-            .unwrap(),
+        Request::builder().uri(path).body(Body::empty()).unwrap(),
     )
     .await
-    .into_response();
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    .into_response()
+}
+
+// 验证无效命令返回 400，不会触发 panic。
+#[tokio::test]
+async fn invalid_command_returns_bad_request() {
+    for path in [
+        "/c:999",
+        "/a:-1",
+        "/abort:NaN",
+        "/a:inf",
+        "/a:1:2",
+        "/a:1e30",
+        "/abort:120.001",
+        "/delay:1:120.001",
+        "/a:",
+    ] {
+        assert_eq!(
+            http_response(path).await.status(),
+            StatusCode::BAD_REQUEST,
+            "{path}"
+        );
+    }
 }
 
 fn request_guard() -> std::sync::Arc<RequestGuard> {
