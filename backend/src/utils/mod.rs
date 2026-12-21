@@ -1,3 +1,4 @@
+pub mod active_value;
 pub mod body;
 pub mod command;
 pub mod duration;
@@ -10,6 +11,7 @@ pub mod session;
 pub mod shutdown;
 pub mod unescape;
 
+pub use active_value::*;
 pub use body::*;
 pub use command::*;
 pub use duration::*;
