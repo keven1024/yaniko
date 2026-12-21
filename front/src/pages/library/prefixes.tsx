@@ -1,4 +1,3 @@
-import useSWR from "swr";
 import { Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,11 +5,10 @@ import AsyncButton from "@/components/async-button";
 import { toast } from "@/components/ui/toast";
 import showDialog from "@/utils/show-dialog";
 import { api } from "@/lib/api";
-
-type Prefix = { prefix: string };
+import { useAppPrefixList, type Prefix } from "@/hooks/use-app";
 
 export default function Prefixes() {
-  const { data, error, isLoading, mutate } = useSWR("/prefix?limit=10", api<Prefix[]>);
+  const { data, error, isLoading, mutate } = useAppPrefixList();
 
   const openPrefixDialog = (prefix?: string) =>
     showDialog({

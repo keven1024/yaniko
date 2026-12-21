@@ -1,15 +1,12 @@
 import { Link } from "react-router";
-import useSWR from "swr";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 import { CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block";
-import { api } from "@/lib/api";
-
-export type Script = { id: string; name?: string | null; source: string };
+import { useAppScriptList, type Script } from "@/hooks/use-app";
 
 export default function Scripts() {
-  const { data, error, isLoading } = useSWR("/script?limit=20", api<Script[]>);
+  const { data, error, isLoading } = useAppScriptList();
 
   return (
     <section className="space-y-3">
