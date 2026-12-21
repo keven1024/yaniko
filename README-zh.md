@@ -101,7 +101,8 @@ cd backend && cargo run
 | `c` 或 `code` | HTTP 状态码（200–599） | `c:201` |
 | `h` 或 `header` | 响应头名称与值 | `h:content-type:application/json` |
 | `b` 或 `body` | 响应正文，可重复添加 | `b:hello` |
-| `d` 或 `delay` | 延迟秒数，可重复添加 | `d:0.5` |
+| `d` 或 `delay` | 延迟秒数，每个值为 0–120 秒 | `d:0.5` |
+| `a` 或 `abort` | 立即或在 0–120 秒后异常中断。默认回显和其他响应如果提前完成，就不会被中断。 | `/d:5/a:3`、`/stream/b:a:b:c/d:1/a:2.5` |
 | `e` 或 `encoding` | 响应编码：`gzip`、`deflate`、`br`、`zstd`、`identity` 或 `none` | `e:gzip` |
 | `s` 或 `script` | 引用已保存的脚本 | `s:<脚本ID>` |
 | `sse` | 以 Server-Sent Events 返回 | `/sse` |

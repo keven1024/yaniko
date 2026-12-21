@@ -101,7 +101,8 @@ Commands live in the request URL path as `/command:argument/command:argument` an
 | `c` or `code` | HTTP status code (200–599) | `c:201` |
 | `h` or `header` | Response header name and value | `h:content-type:application/json` |
 | `b` or `body` | Response body; repeatable | `b:hello` |
-| `d` or `delay` | Delay in seconds; repeatable | `d:0.5` |
+| `d` or `delay` | Delay in seconds (0–120 per value) | `d:0.5` |
+| `a` or `abort` | Abort immediately or after 0–120 seconds. Responses that finish earlier, including the default echo, are unaffected. | `/d:5/a:3`, `/stream/b:a:b:c/d:1/a:2.5` |
 | `e` or `encoding` | Response encoding: `gzip`, `deflate`, `br`, `zstd`, `identity` or `none` | `e:gzip` |
 | `s` or `script` | Reference a saved script | `s:<script-id>` |
 | `sse` | Respond with Server-Sent Events | `/sse` |
