@@ -8,7 +8,7 @@ use tokio::time::{Duration, Instant};
 async fn empty_body_yields_one_delayed_echo() {
     let data = json!({"duration": "1ms", "message": {"text": "/d:0.01"}});
     let mut body = WsCommand {
-        delay: vec![0.01],
+        delay: vec![Duration::from_millis(10)],
         ..Default::default()
     }
     .build_body_stream(data.clone());
@@ -23,7 +23,7 @@ async fn empty_body_yields_one_delayed_echo() {
 async fn sends_chunks_in_order_with_delay_between_frames() {
     let mut body = WsCommand {
         body: vec!["first".into(), "second".into()],
-        delay: vec![0.0, 0.01],
+        delay: vec![Duration::ZERO, Duration::from_millis(10)],
     }
     .build_body_stream(Value::Null);
     assert_eq!(body.next().await.unwrap().unwrap(), "first");

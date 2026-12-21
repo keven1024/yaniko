@@ -14,7 +14,7 @@ async fn happy_path() {
         assert_eq!(command.headers["content-type"], "application-json");
         assert_eq!(command.headers["x-key"], "value");
         assert_eq!(command.body, vec!["hello".to_string()]);
-        assert!(command.delay.iter().any(|&value| value > 0.0));
+        assert!(command.delay.iter().any(|value| !value.is_zero()));
     }
 }
 
