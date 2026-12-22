@@ -132,8 +132,14 @@ impl<'a> RequestLogRepo<'a> {
                 request_log::Column::CreatedAt,
                 get_config().log.expiration,
             ));
-        let total = query.clone().count(&db).await?;
+        let total = query
+            .clone()
+            .select_only()
+            .column(request_log::Column::Id)
+            .count(&db)
+            .await?;
         let logs = query
+            .select_except([request_log::Column::Payload])
             .order_by(sort, order)
             .order_by_desc(request_log::Column::Id)
             .offset(offset)

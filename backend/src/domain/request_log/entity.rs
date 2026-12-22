@@ -16,7 +16,8 @@ pub struct Model {
     pub duration: Option<f64>,
     pub path: String,
     pub ip: String,
-    pub payload: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payload: Option<serde_json::Value>,
     #[serde(default)]
     pub interactions: Vec<InteractionModel>,
     pub created_at: i64,

@@ -48,7 +48,7 @@ pub struct Model {
     #[sea_orm(indexed)]
     pub path: String,
     pub ip: String,
-    pub payload: Json,
+    pub payload: Option<Json>,
     #[sea_orm(indexed)]
     pub created_at: i64,
     #[sea_orm(has_many)]

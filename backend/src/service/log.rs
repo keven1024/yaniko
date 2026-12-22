@@ -57,7 +57,7 @@ impl RequestGuard {
                         id,
                         outcome,
                         duration,
-                        payload: payload.unwrap_or_default(),
+                        payload,
                         ..Default::default()
                     })
                     .await
