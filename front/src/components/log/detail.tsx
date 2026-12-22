@@ -61,42 +61,50 @@ type LogDetailProps = Omit<ComponentProps<typeof Sheet>, "id" | "open" | "defaul
 };
 
 export default function LogDetail({ id, ...props }: LogDetailProps) {
-  const { data: entry, error } = useSWR(id ? `/log/${encodeURIComponent(id)}` : null, api<RequestLog>);
-  const { request, respond } = entry?.payload || {};
-
   return (
     <Sheet open={Boolean(id)} {...props}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl!">
-        {entry ? (
-          <>
-            <SheetHeader className="gap-2 border-b p-4 pr-14">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold">{entry.method}</span>
-                <StatusPill status={entry.status} />
-              </div>
-              <SheetTitle className="break-all font-mono text-sm leading-6">{entry.path}</SheetTitle>
-              <SheetDescription className="flex flex-wrap items-center gap-1 text-xs">
-                <Outcome value={entry.outcome} /> · <span>{dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")}</span> ·
-                <span>{entry.protocol.toUpperCase()}</span> ·
-                <span className="font-mono tabular-nums">
-                  {entry.duration == null ? "—" : prettyMilliseconds(entry.duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
-                </span>
-              </SheetDescription>
-            </SheetHeader>
-
-            <Accordion multiple defaultValue={["Request", "Response"]} className="shrink-0 rounded-none border-0">
-              <MessageDetail label="Request" {...request} />
-              {respond && <MessageDetail label="Response" {...respond} />}
-            </Accordion>
-          </>
-        ) : (
-          <SheetHeader>
-            <SheetTitle>Request log</SheetTitle>
-            <SheetDescription>{error ? "Could not load request log." : "Loading request log…"}</SheetDescription>
-          </SheetHeader>
-        )}
+        {id && <LogDetailContent id={id} />}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function LogDetailContent({ id }: { id: string }) {
+  const { data: entry, error } = useSWR(`/log/${encodeURIComponent(id)}`, api<RequestLog>);
+
+  if (!entry) {
+    return (
+      <SheetHeader>
+        <SheetTitle>Request log</SheetTitle>
+        <SheetDescription>{error ? "Could not load request log." : "Loading request log…"}</SheetDescription>
+      </SheetHeader>
+    );
+  }
+
+  const { request, respond } = entry.payload ?? {};
+  return (
+    <>
+      <SheetHeader className="gap-2 border-b p-4 pr-14">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs font-semibold">{entry.method}</span>
+          <StatusPill status={entry.status} />
+        </div>
+        <SheetTitle className="break-all font-mono text-sm leading-6">{entry.path}</SheetTitle>
+        <SheetDescription className="flex flex-wrap items-center gap-1 text-xs">
+          <Outcome value={entry.outcome} /> · <span>{dayjs(entry.created_at).format("YYYY-MM-DD HH:mm:ss.SSS")}</span> ·
+          <span>{entry.protocol.toUpperCase()}</span> ·
+          <span className="font-mono tabular-nums">
+            {entry.duration == null ? "—" : prettyMilliseconds(entry.duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+          </span>
+        </SheetDescription>
+      </SheetHeader>
+
+      <Accordion multiple defaultValue={["Request", "Response"]} className="shrink-0 rounded-none border-0">
+        <MessageDetail label="Request" {...request} />
+        {respond && <MessageDetail label="Response" {...respond} />}
+      </Accordion>
+    </>
   );
 }
 
