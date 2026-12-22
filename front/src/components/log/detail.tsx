@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/u
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import Interactions, { type Interaction } from "./interactions";
 
 export type LogMessage<T = unknown> = {
   header?: Record<string, string>;
@@ -28,6 +29,7 @@ export type RequestLog = {
   status: number;
   path: string;
   ip: string;
+  interactions: Interaction[];
   payload: { request: LogMessage<{ type?: string; content?: unknown } | null>; respond: LogMessage } | null;
   created_at: number;
 };
@@ -103,6 +105,7 @@ function LogDetailContent({ id }: { id: string }) {
       <Accordion multiple defaultValue={["Request", "Response"]} className="shrink-0 rounded-none border-0">
         <MessageDetail label="Request" {...request} />
         {respond && <MessageDetail label="Response" {...respond} />}
+        <Interactions interactions={entry.interactions} />
       </Accordion>
     </>
   );
