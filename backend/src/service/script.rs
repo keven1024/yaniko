@@ -67,45 +67,36 @@ async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
     script: String,
     props: impl Serialize,
 ) -> Result<ScriptResult<T, Chunk>, Box<dyn Error + Send + Sync>> {
-    let (executor, mut context) = utils::get_context().map_err(|e| e.to_string())?;
-    let props = serde_json::to_string(&props)?;
-    let value = utils::run_script(
-        &executor,
-        &mut context,
-        &format!("{script}\nhandle({props});"),
-    )
-    .await
-    .map_err(|e| e.to_string())?;
-
-    if let Some(generator) = utils::ScriptGenerator::from_value(&value, &mut context) {
-        let (tx, mut requests) = mpsc::channel::<NextRequest<Chunk>>(1);
-        tokio::task::spawn_local(async move {
-            // 每次响应体请求下一块时才推进生成器。
-            while let Some(mut reply) = requests.recv().await {
-                let result = tokio::select! {
-                    biased;
-                    _ = reply.closed() => return,
-                    result = generator.next(&executor, &mut context) => result
-                        .map_err(|e| io::Error::other(e.to_string()))
-                        .and_then(|item| item.map(serde_json::from_value).transpose().map_err(io::Error::from)),
-                };
-                let done = !matches!(result, Ok(Some(_)));
-                if reply.send(result).is_err() || done {
-                    break;
-                }
-            }
-        });
-        return Ok(ScriptResult::Stream(script_stream(tx)));
-    }
-
-    if !value.is_object() {
-        return Err("expected JavaScript object".into());
-    }
-    let json = value
-        .to_json(&mut context)
+    let mut generator = match utils::ScriptRuntime::new()
         .map_err(|e| e.to_string())?
-        .ok_or("cannot convert JavaScript value to JSON")?;
-    Ok(ScriptResult::Value(serde_json::from_value(json)?))
+        .run(&script, props)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        utils::ScriptOutput::Value(value) => {
+            return Ok(ScriptResult::Value(serde_json::from_value(value)?));
+        }
+        utils::ScriptOutput::Generator(generator) => generator,
+    };
+
+    let (tx, mut requests) = mpsc::channel::<NextRequest<Chunk>>(1);
+    tokio::task::spawn_local(async move {
+        // 每次响应体请求下一块时才推进生成器。
+        while let Some(mut reply) = requests.recv().await {
+            let result = tokio::select! {
+                biased;
+                _ = reply.closed() => return,
+                result = generator.next() => result
+                    .map_err(|e| io::Error::other(e.to_string()))
+                    .and_then(|item| item.map(serde_json::from_value).transpose().map_err(io::Error::from)),
+            };
+            let done = !matches!(result, Ok(Some(_)));
+            if reply.send(result).is_err() || done {
+                break;
+            }
+        }
+    });
+    Ok(ScriptResult::Stream(script_stream(tx)))
 }
 
 pub fn script_stream<T: Send + 'static>(tx: mpsc::Sender<NextRequest<T>>) -> BodyStream<T> {

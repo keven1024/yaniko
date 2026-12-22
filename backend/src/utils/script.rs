@@ -18,6 +18,19 @@ pub struct ScriptRuntime {
     context: Context,
 }
 
+pub enum ScriptOutput {
+    Value(serde_json::Value),
+    Generator(ScriptGenerator),
+}
+enum Generator {
+    Sync(JsGenerator),
+    Async(JsAsyncGenerator),
+}
+pub struct ScriptGenerator {
+    runtime: Box<ScriptRuntime>,
+    generator: Generator,
+}
+
 impl ScriptRuntime {
     pub fn new() -> Result<Self, Box<dyn Error>> {
         let executor = Rc::new(SimpleJobExecutor::new());
@@ -50,10 +63,10 @@ impl ScriptRuntime {
     }
 
     pub async fn run(
-        &mut self,
+        mut self,
         source: &str,
         props: impl serde::Serialize,
-    ) -> Result<JsValue, Box<dyn Error>> {
+    ) -> Result<ScriptOutput, Box<dyn Error>> {
         let context = &mut self.context;
         let module = Module::parse(Source::from_bytes(source), None, context)?;
         let promise = module.load_link_evaluate(context);
@@ -66,10 +79,30 @@ impl ScriptRuntime {
             .ok_or("expected a default function export")?;
         let props = JsValue::from_json(&serde_json::to_value(props)?, context)?;
         let result = entry.call(&JsValue::undefined(), &[props], context)?;
-        match result.as_promise() {
-            Some(promise) => self.resolve(promise).await,
-            None => Ok(result),
+        let value = match result.as_promise() {
+            Some(promise) => self.resolve(promise).await?,
+            None => result,
+        };
+        if !value.is_object() {
+            return Err("expected JavaScript object".into());
         }
+
+        let context = &mut self.context;
+        if let Ok(generator) = JsGenerator::try_from_js(&value, context)
+            .map(Generator::Sync)
+            .or_else(|_| JsAsyncGenerator::try_from_js(&value, context).map(Generator::Async))
+        {
+            return Ok(ScriptOutput::Generator(ScriptGenerator {
+                runtime: Box::new(self),
+                generator,
+            }));
+        }
+
+        Ok(ScriptOutput::Value(
+            value
+                .to_json(context)?
+                .ok_or("cannot convert JavaScript value to JSON")?,
+        ))
     }
 
     async fn resolve(&mut self, promise: JsPromise) -> Result<JsValue, Box<dyn Error>> {
@@ -85,34 +118,21 @@ impl ScriptRuntime {
             PromiseState::Pending => Err("script promise is still pending".into()),
         }
     }
+}
 
-    pub fn to_json(&mut self, value: &JsValue) -> boa_engine::JsResult<Option<serde_json::Value>> {
-        value.to_json(&mut self.context)
-    }
-
-    pub fn generator(&mut self, value: &JsValue) -> Option<ScriptGenerator> {
-        JsGenerator::try_from_js(value, &mut self.context)
-            .map(ScriptGenerator::Sync)
-            .or_else(|_| {
-                JsAsyncGenerator::try_from_js(value, &mut self.context).map(ScriptGenerator::Async)
-            })
-            .ok()
-    }
-
-    pub async fn next(
-        &mut self,
-        generator: &ScriptGenerator,
-    ) -> Result<Option<serde_json::Value>, Box<dyn Error>> {
-        let result = match generator {
-            ScriptGenerator::Sync(generator) => {
-                generator.next(JsValue::undefined(), &mut self.context)?
+impl ScriptGenerator {
+    pub async fn next(&mut self) -> Result<Option<serde_json::Value>, Box<dyn Error>> {
+        let runtime = &mut self.runtime;
+        let result = match &self.generator {
+            Generator::Sync(generator) => {
+                generator.next(JsValue::undefined(), &mut runtime.context)?
             }
-            ScriptGenerator::Async(generator) => {
-                let promise = generator.next(JsValue::undefined(), &mut self.context)?;
-                self.resolve(promise).await?
+            Generator::Async(generator) => {
+                let promise = generator.next(JsValue::undefined(), &mut runtime.context)?;
+                runtime.resolve(promise).await?
             }
         };
-        let context = &mut self.context;
+        let context = &mut runtime.context;
         let result = result.as_object().ok_or("invalid generator result")?;
         if result.get(JsString::from("done"), context)?.to_boolean() {
             return Ok(None);
@@ -123,9 +143,4 @@ impl ScriptRuntime {
             .map(Some)
             .ok_or_else(|| "yield must contain a JSON value".into())
     }
-}
-
-pub enum ScriptGenerator {
-    Sync(JsGenerator),
-    Async(JsAsyncGenerator),
 }
