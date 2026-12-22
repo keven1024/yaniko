@@ -2,7 +2,7 @@ use axum::Extension;
 use axum::{
     extract::{
         Request,
-        ws::{Message, WebSocketUpgrade},
+        ws::{CloseFrame, Message, WebSocketUpgrade, close_code},
     },
     response::Response,
 };
@@ -16,6 +16,12 @@ use crate::middleware::IPInfo;
 use crate::service::{WsCommand, parse_ws_command};
 use crate::{service, utils};
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Disconnect {
+    Abort,
+    Close,
+}
+
 pub async fn handle_websocket(
     ws: WebSocketUpgrade,
     Extension(ip_info): Extension<IPInfo>,
@@ -27,9 +33,35 @@ pub async fn handle_websocket(
         .on_upgrade(move |mut socket| async move {
             let (parts, _) = req.into_parts();
             let data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
-            let _ = socket.send(Message::Text(data.to_string().into())).await;
-
-            while let Some(Ok(message)) = socket.recv().await {
+            let mut body = WsCommand::default().build_body_stream(data);
+            let mut disconnect = None;
+            loop {
+                let next_message = async {
+                    while let Some(Ok(chunk)) = body.next().await {
+                        socket
+                            .send(Message::Text(chunk.to_string().into()))
+                            .await
+                            .ok()?;
+                    }
+                    socket.recv().await?.ok()
+                };
+                let message = match disconnect {
+                    Some((deadline, action)) => tokio::select! {
+                        biased;
+                        _ = tokio::time::sleep_until(deadline) => {
+                            if action == Disconnect::Close {
+                                let _ = socket.send(Message::Close(Some(CloseFrame {
+                                    code: close_code::NORMAL,
+                                    reason: "".into(),
+                                }))).await;
+                            }
+                            return;
+                        }
+                        msg = next_message, if Instant::now() < deadline => msg,
+                    },
+                    None => next_message.await,
+                };
+                let Some(message) = message else { return };
                 started_at = Instant::now();
                 let msg = parse_message(message);
                 let command: WsCommand = match (msg.get("type"), msg.get("text")) {
@@ -57,16 +89,16 @@ pub async fn handle_websocket(
 
                 let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
                 data["message"] = msg;
-                let mut body = command.build_body_stream(data);
-                while let Some(Ok(chunk)) = body.next().await {
-                    if socket
-                        .send(Message::Text(chunk.to_string().into()))
-                        .await
-                        .is_err()
-                    {
-                        return;
-                    }
-                }
+                // 计时跨消息生效，最早的截止时间优先，同一时刻优先异常断开。
+                disconnect = [
+                    disconnect,
+                    command.abort.map(|d| (started_at + d, Disconnect::Abort)),
+                    command.close.map(|d| (started_at + d, Disconnect::Close)),
+                ]
+                .into_iter()
+                .flatten()
+                .min();
+                body = command.build_body_stream(data);
             }
         })
 }
