@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { cn } from "cn";
 import { useForm, useFormState } from "react-hook-form";
 import { Link } from "react-router";
 import { ArrowLeft, Save } from "lucide-react";
@@ -48,7 +49,7 @@ export default function ScriptForm({ children, defaultValues, onSave }: ScriptFo
 
   return (
     <HookForm form={form}>
-      <div className="grid min-w-0 flex-1 grid-cols-1 lg:grid-cols-2">
+      <div className={cn("grid min-w-0 flex-1 grid-cols-1", children ? "lg:grid-cols-[1fr_20rem]" : "lg:grid-cols-2")}>
         <ScriptEditor
           action={children ? "Create" : "Save"}
           onSave={async () => {
