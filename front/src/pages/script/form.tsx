@@ -6,13 +6,12 @@ import FormButton from "@/components/field/form-button";
 import { InputField, MonacoField } from "@/components/field";
 import { toast } from "@/components/ui/toast";
 import HookForm from "@/components/field/hook-form";
-import { formatJson } from "@/utils/format";
 import { encodeUrl } from "@/utils/url";
 import RequestHeader from "@/components/http/request-header";
 import { requestInit, type HttpFormValues } from "@/components/http/request-init";
 import RequestTabs from "@/components/http/request-tabs";
-import { StatusPill } from "@/components/log/detail";
 import { useAppScriptList, type Script } from "@/hooks/use-app";
+import Response, { type ResponseResult } from "./response";
 
 type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
@@ -63,7 +62,7 @@ export default function ScriptForm({ defaultValues, onSave }: ScriptFormProps) {
 }
 
 function ScriptRequest({ isNew, onBeforeSend }: { isNew: boolean; onBeforeSend: () => Promise<boolean> }) {
-  const [result, setResult] = useState<{ status: number; headers: Headers; body: string }>();
+  const [result, setResult] = useState<ResponseResult>();
 
   return (
     <main className="relative isolate min-w-0">
@@ -72,34 +71,22 @@ function ScriptRequest({ isNew, onBeforeSend }: { isNew: boolean; onBeforeSend: 
           onSend={async (values, signal) => {
             if (!(await onBeforeSend())) return;
             setResult(undefined);
+            const start = performance.now();
             const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal });
-            setResult({ status: response.status, headers: response.headers, body: await response.text() });
+            const bytes = await response.arrayBuffer();
+            setResult({
+              status: response.status,
+              headers: response.headers,
+              duration: performance.now() - start,
+              size: bytes.byteLength,
+              body: new TextDecoder().decode(bytes),
+            });
           }}
         />
         <section className="min-w-0 overflow-auto">
           <RequestTabs />
         </section>
-        <section className="min-w-0 overflow-auto border-t">
-          <header className="flex h-10 items-center gap-2 border-b px-4 text-sm font-medium">
-            Response
-            {result && <StatusPill status={result.status} />}
-          </header>
-          {result ? (
-            <div className="space-y-3 p-4 text-xs">
-              <details>
-                <summary className="cursor-pointer text-muted-foreground">Headers</summary>
-                {Array.from(result.headers, ([key, value]) => (
-                  <div key={key} className="mt-1 font-mono break-all">
-                    {key}: {value}
-                  </div>
-                ))}
-              </details>
-              <pre className="break-words whitespace-pre-wrap">{formatJson(result.body) || "Empty response body"}</pre>
-            </div>
-          ) : (
-            <p className="p-4 text-xs text-muted-foreground">No response yet.</p>
-          )}
-        </section>
+        <Response result={result} className="min-w-0 overflow-auto border-t" />
       </div>
       {isNew && (
         <div className="absolute inset-0 z-10 grid place-items-center bg-background/70 p-4 text-center text-sm backdrop-blur-[2px]">

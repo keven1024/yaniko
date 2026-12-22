@@ -116,7 +116,6 @@ function MessageDetail({
   header,
   body,
 }: ({ label: "Request" } & NonNullable<RequestLog["payload"]>["request"]) | ({ label: "Response" } & LogMessage)) {
-  const headers = Object.entries(header ?? {});
   const bodyValue = label === "Request" && body && "content" in body ? body.content : body;
   const type = label === "Request" ? body?.type : "json";
 
@@ -126,32 +125,7 @@ function MessageDetail({
       <AccordionContent className="space-y-4">
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Headers</h2>
-          {headers.length > 0 ? (
-            <div className="overflow-hidden">
-              <Table aria-label={`${label} headers`} className="table-fixed font-mono text-xs">
-                <TableBody>
-                  {headers.map(([name, value]) => (
-                    <TableRow key={name}>
-                      <TableHead
-                        scope="row"
-                        className="h-auto w-2/5 bg-muted/30 py-2 align-top wrap-anywhere whitespace-normal text-muted-foreground"
-                      >
-                        {name}
-                      </TableHead>
-                      <TableCell className="align-top">
-                        <div className="flex items-start gap-2">
-                          <span className="flex-1 wrap-anywhere whitespace-pre-wrap">{value}</span>
-                          <CodeBlockCopyButton value={value} title={`Copy ${name} value`} className="-my-1 text-muted-foreground" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>
-          )}
+          <HeaderTable label={label} headers={Object.entries(header ?? {})} />
         </section>
 
         <section className="space-y-2">
@@ -168,6 +142,32 @@ function MessageDetail({
         </section>
       </AccordionContent>
     </AccordionItem>
+  );
+}
+
+export function HeaderTable({ label, headers }: { label: "Request" | "Response"; headers: [string, string][] }) {
+  if (!headers.length) return <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>;
+
+  return (
+    <div className="overflow-hidden">
+      <Table aria-label={`${label} headers`} className="table-fixed font-mono text-xs">
+        <TableBody>
+          {headers.map(([name, value]) => (
+            <TableRow key={name}>
+              <TableHead scope="row" className="h-auto w-2/5 bg-muted/30 py-2 align-top wrap-anywhere whitespace-normal text-muted-foreground">
+                {name}
+              </TableHead>
+              <TableCell className="align-top">
+                <div className="flex items-start gap-2">
+                  <span className="flex-1 wrap-anywhere whitespace-pre-wrap">{value}</span>
+                  <CodeBlockCopyButton value={value} title={`Copy ${name} value`} className="-my-1 text-muted-foreground" />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
