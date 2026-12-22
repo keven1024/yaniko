@@ -109,3 +109,65 @@ script:
             yield event("response.completed", { response: completed });
           })();
         }
+    - name: Anthropic Messages
+      source: |-
+        export default function ({ body }) {
+          const { model = "claude-sonnet-4-6", stream } = body?.content ?? {};
+          const parts = ["Hello", " from", " Yaniko", "!"];
+          const message = {
+            id: "msg_" + Date.now(), type: "message", role: "assistant", model,
+            content: [], stop_reason: null, stop_sequence: null,
+            usage: { input_tokens: 8, output_tokens: 0 },
+          };
+          const stop = { stop_reason: "end_turn", stop_sequence: null };
+          const usage = { output_tokens: 6 };
+
+          if (!stream) {
+            return { body: {
+              ...message, ...stop, usage: { ...message.usage, ...usage },
+              content: [{ type: "text", text: parts.join("") }],
+            } };
+          }
+
+          return (async function* () {
+            const event = (type, data = {}) => ({ event: type, data: { type, ...data } });
+            yield event("message_start", { message });
+            yield event("content_block_start", { index: 0, content_block: { type: "text", text: "" } });
+            for (const text of parts) {
+              await sleep(100);
+              yield event("content_block_delta", { index: 0, delta: { type: "text_delta", text } });
+            }
+            yield event("content_block_stop", { index: 0 });
+            yield event("message_delta", { delta: stop, usage });
+            yield event("message_stop");
+          })();
+        }
+    - name: Google Gemini
+      source: |-
+        export default function ({ path, params, body }) {
+          const modelVersion = path?.match(/models\/([^/:]+)/)?.[1] ?? body?.content?.model ?? "gemini-2.5-flash";
+          const responseId = "gemini-" + Date.now();
+          const parts = ["Hello", " from", " Yaniko", "!"];
+          const chunk = (text, done) => ({
+            modelVersion, responseId,
+            candidates: [{
+              index: 0, content: { role: "model", parts: [{ text }] },
+              ...(done && { finishReason: "STOP" }),
+            }],
+            ...(done && {
+              usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 6, totalTokenCount: 14 },
+            }),
+          });
+
+          // Use ?alt=sse on the script URL to simulate streamGenerateContent.
+          if (params?.alt !== "sse" && !path?.endsWith(":streamGenerateContent") && !body?.content?.stream) {
+            return { body: chunk(parts.join(""), true) };
+          }
+
+          return (async function* () {
+            for (const [index, text] of parts.entries()) {
+              await sleep(100);
+              yield chunk(text, index === parts.length - 1);
+            }
+          })();
+        }
