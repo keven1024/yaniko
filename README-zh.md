@@ -17,7 +17,7 @@ Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径
 - 🧩 **路径命令构造响应** - 在 URL 路径中组合状态码、响应头、响应体与延迟，无需编写后端代码
 - 🗜️ **多种响应压缩** - 支持 gzip、deflate、Brotli 与 Zstandard，并自动写入 `Content-Encoding`
 - 🧠 **JavaScript 脚本响应** - 内置 Boa 引擎，脚本可读取请求上下文并动态返回响应；保存后可通过脚本 ID 复用
-- 📡 **SSE 与流式响应** - `sse` / `stream` 命令按分片依次推送，SSE 自带 15 秒 keep-alive
+- 📡 **SSE 与流式响应** - `sse` / `stream` 命令按分片依次推送，SSE 心跳间隔可配置，默认 15 秒
 - 🔌 **WebSocket mock** - `/ws/{*path}` 支持路径命令，按延迟逐条回放消息，兼容文本、二进制、ping/pong 与关闭帧
 - 🖥️ **现代化工作台** - 基于 React 19 + Tailwind CSS 4 + Base UI 的响应式界面，内置 Monaco 编辑器与 Shiki 高亮
 
@@ -106,6 +106,7 @@ cd backend && cargo run
 | `e` 或 `encoding` | 响应编码：`gzip`、`deflate`、`br`、`zstd`、`identity` 或 `none` | `e:gzip` |
 | `s` 或 `script` | 引用已保存的脚本 | `s:<脚本ID>` |
 | `sse` | 以 Server-Sent Events 返回 | `/sse` |
+| `ka` 或 `keepalive` | 仅对 SSE 生效。空闲达到指定间隔时发送心跳注释，间隔为 0–120 秒，默认 15 秒，设为 0 关闭。 | `/sse/ka:5/d:12/b:hello`、`/sse/ka:0` |
 | `stream` | 以分片流式响应返回 | `/stream` |
 
 例如：

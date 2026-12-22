@@ -17,7 +17,7 @@ English | [中文](README-zh.md)
 - 🧩 **Path-based response commands** - Combine status code, headers, body and delays in the URL path, no backend code required
 - 🗜️ **Response compression** - gzip, deflate, Brotli and Zstandard, with `Content-Encoding` set automatically
 - 🧠 **JavaScript response scripts** - Embedded Boa engine; scripts read the request context and return dynamic responses, reusable by script ID
-- 📡 **SSE and streaming** - `sse` / `stream` commands emit body chunks in order, with a 15-second SSE keep-alive
+- 📡 **SSE and streaming** - `sse` / `stream` commands emit body chunks in order, with a configurable SSE keep-alive (default 15 seconds)
 - 🔌 **WebSocket mocking** - `/ws/{*path}` accepts path commands and replays messages with delays, covering text, binary, ping/pong and close frames
 - 🖥️ **Modern workbench** - Responsive React 19 + Tailwind CSS 4 + Base UI interface with Monaco editor and Shiki highlighting
 
@@ -106,6 +106,7 @@ Commands live in the request URL path as `/command:argument/command:argument` an
 | `e` or `encoding` | Response encoding: `gzip`, `deflate`, `br`, `zstd`, `identity` or `none` | `e:gzip` |
 | `s` or `script` | Reference a saved script | `s:<script-id>` |
 | `sse` | Respond with Server-Sent Events | `/sse` |
+| `ka` or `keepalive` | SSE only. Send a keep-alive comment after each idle interval (0–120 seconds, default 15). Set to 0 to disable. | `/sse/ka:5/d:12/b:hello`, `/sse/ka:0` |
 | `stream` | Respond with a chunked stream | `/stream` |
 
 For example:

@@ -121,6 +121,17 @@ async fn script_failure_preserves_message() {
     assert!(error.to_string().contains("oops"));
 }
 
+// 验证 SSE 默认心跳间隔为 15 秒，支持关闭和 120 秒上限。
+#[tokio::test]
+async fn sse_keep_alive_defaults_and_limits() {
+    for (path, seconds) in [("/sse", 15), ("/sse/ka:0", 0), ("/keepalive:120/sse", 120)] {
+        assert_eq!(
+            parse_http_command(path).await.unwrap().keep_alive,
+            std::time::Duration::from_secs(seconds)
+        );
+    }
+}
+
 // 验证 abort 和 delay 支持小数秒和 120 秒上限，并拒绝无效的延迟值。
 #[tokio::test]
 async fn abort_and_delay_parse_fractional_seconds() {

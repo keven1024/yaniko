@@ -82,11 +82,34 @@ async fn abort_interrupts_stream_and_sse_after_first_chunk() {
     }
 }
 
+// 验证 SSE 等待首条数据时按指定间隔发送心跳，关闭后只发送业务数据。
+#[tokio::test]
+async fn sse_keep_alive_can_be_configured_or_disabled() {
+    let mut body = http_response("/sse/ka:0.01/b:hello/d:1")
+        .await
+        .into_body()
+        .into_data_stream();
+    assert_eq!(body.next().await.unwrap().unwrap(), ": keep-alive\n\n");
+
+    let response = http_response("/keepalive:0/sse/b:hello/d:0.02").await;
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap(),
+        "data: hello\n\n"
+    );
+}
+
 // 验证无效命令返回 400，不会触发 panic。
 #[tokio::test]
 async fn invalid_command_returns_bad_request() {
     for path in [
         "/c:999",
+        "/sse/ka",
+        "/sse/ka:1:2",
+        "/sse/keepalive:-1",
+        "/sse/ka:120.001",
+        "/sse/ka:NaN",
         "/a:-1",
         "/abort:NaN",
         "/a:inf",
@@ -128,7 +151,7 @@ async fn script_response(script: &str) -> axum::response::Response {
         .await
         .unwrap();
     assert_eq!(command.stream.as_deref(), Some("sse"));
-    sse_response(body, request_guard(), None).into_response()
+    sse_response(body, request_guard(), None, command.keep_alive)
 }
 
 // 验证 URL 和脚本生成的 SSE 文本使用相同的编码。
@@ -138,7 +161,7 @@ async fn sse_text_is_independent_of_source() {
         .await
         .unwrap()
         .build_body_stream(&Value::Null);
-    let response = sse_response(body, request_guard(), None).into_response();
+    let response = sse_response(body, request_guard(), None, Duration::ZERO);
     for response in [
         response,
         script_response("export default function* () { yield 'hello'; }").await,
