@@ -248,6 +248,30 @@ The frontend build output lives in `front/dist/` and can be served by any static
 
 Lefthook formats staged files on commit: Prettier for the frontend and rustfmt for the backend.
 
+### HTTP benchmark before log write optimization
+
+Both runs scheduled 108,299 iterations. All requests returned HTTP 200. The run with synchronous log writes dropped 7,421 iterations before sending a request, so they did not count toward the HTTP failure rate. The health check completed every iteration. Comparing different endpoints cannot isolate the cost of log writes.
+
+| Metric | Health check (`/health`) | Synchronous log writes |
+| --- | ---: | ---: |
+| P95 latency | 1.17 ms | 1,250 ms |
+| Dropped iterations (`dropped_iterations`) | 0 | 7,421 |
+| HTTP request failure rate | 0.00% | 0.00% |
+| HTTP 200 check pass rate | 100.00% | 100.00% |
+| Total requests | 108,299 | 100,878 |
+| Average throughput over the full run | 601.65 req/s | 560.42 req/s |
+| Mean latency | 524.27 µs | 642.32 ms |
+| P50 latency | 315 µs | 846.18 ms |
+| P90 latency | 888 µs | 1,180 ms |
+| Maximum latency | 198.59 ms | 1,940 ms |
+| Peak virtual users | 21 | 1,000 |
+
+Run `k6 run perf/http.js` from the repository root. The script defaults to `GET http://127.0.0.1:5101/hi`. Override the target with `BASE_URL` and `ENDPOINT`. Each iteration sends one request. The target rate starts at 20 iterations/s and ramps to 100, 500, and 1,000 in successive 30-second stages. It holds at 1,000 for 60 seconds, then ramps down to zero over 30 seconds. The table covers the full three minutes.
+
+Run `k6 run -e ENDPOINT=/health perf/http.js` to repeat the health check.
+
+After optimizing log writes, repeat the test with the same environment, endpoint, and load profile. Add an “After” column and compare P95 latency and dropped iterations first.
+
 ## 📝 Roadmap
 
 ### Completed ✅
