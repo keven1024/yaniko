@@ -75,13 +75,7 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
         path,
         |mut result: HttpCommand, cmd: String, args: Vec<String>| async move {
             match cmd.as_str() {
-                "a" | "abort" => {
-                    result.abort = Some(match args.len() {
-                        0 => Duration::ZERO,
-                        1 => utils::parse_duration_cmd(args)?[0],
-                        _ => return Err("abort accepts at most one duration".into()),
-                    });
-                }
+                "a" | "abort" => result.abort = Some(utils::parse_timeout_cmd("abort", args)?),
                 "b" | "body" => result.body = utils::parse_body_cmd(args)?,
                 "c" | "code" => {
                     if let Some(code) = args.first() {

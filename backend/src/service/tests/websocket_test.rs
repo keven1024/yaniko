@@ -1,4 +1,4 @@
-use crate::service::WsCommand;
+use crate::service::{WsCommand, parse_ws_command};
 use futures_lite::StreamExt;
 use serde_json::{Value, json};
 use tokio::time::{Duration, Instant};
@@ -24,6 +24,7 @@ async fn sends_chunks_in_order_with_delay_between_frames() {
     let mut body = WsCommand {
         body: vec!["first".into(), "second".into()],
         delay: vec![Duration::ZERO, Duration::from_millis(10)],
+        ..Default::default()
     }
     .build_body_stream(Value::Null);
     assert_eq!(body.next().await.unwrap().unwrap(), "first");
@@ -31,4 +32,18 @@ async fn sends_chunks_in_order_with_delay_between_frames() {
     assert_eq!(body.next().await.unwrap().unwrap(), "second");
     assert!(start.elapsed() >= Duration::from_millis(10));
     assert!(body.next().await.is_none());
+}
+
+// 验证两种断开命令支持立即执行和小数秒，并拒绝无效时长或多个参数。
+#[tokio::test]
+async fn parses_disconnect_commands() {
+    let cmd = parse_ws_command("/a/close:0.025").await.unwrap();
+    assert_eq!(cmd.abort, Some(Duration::ZERO));
+    assert_eq!(cmd.close, Some(Duration::from_millis(25)));
+    let cmd = parse_ws_command("/abort:120/c").await.unwrap();
+    assert_eq!(cmd.abort, Some(Duration::from_secs(120)));
+    assert_eq!(cmd.close, Some(Duration::ZERO));
+    for path in ["/a:-1", "/close:121", "/abort:NaN", "/c:1:2"] {
+        assert!(parse_ws_command(path).await.is_err());
+    }
 }

@@ -8,6 +8,8 @@ use std::time::Duration;
 #[serde(default)]
 #[derive(Default)]
 pub struct WsCommand {
+    pub abort: Option<Duration>,
+    pub close: Option<Duration>,
     pub body: Vec<String>,
     pub delay: Vec<Duration>,
 }
@@ -28,6 +30,8 @@ pub async fn parse_ws_command(path: &str) -> Result<WsCommand, CommandError> {
         path,
         |mut result: WsCommand, cmd: String, args: Vec<String>| async move {
             match cmd.as_str() {
+                "a" | "abort" => result.abort = Some(utils::parse_timeout_cmd("abort", args)?),
+                "c" | "close" => result.close = Some(utils::parse_timeout_cmd("close", args)?),
                 "b" | "body" => result.body = utils::parse_body_cmd(args)?,
                 "d" | "delay" => result.delay = utils::parse_duration_cmd(args)?,
                 _ => {}

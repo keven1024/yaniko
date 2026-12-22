@@ -41,3 +41,11 @@ pub fn parse_duration_cmd(args: Vec<String>) -> Result<Vec<Duration>, CommandErr
         })
         .collect()
 }
+
+pub fn parse_timeout_cmd(name: &str, args: Vec<String>) -> Result<Duration, CommandError> {
+    match args.len() {
+        0 => Ok(Duration::ZERO),
+        1 => Ok(parse_duration_cmd(args)?[0]),
+        _ => Err(format!("{name} accepts at most one duration").into()),
+    }
+}
