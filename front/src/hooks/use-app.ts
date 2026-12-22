@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 type AppConfig = {
   log: { expiration: number | null };
   prefix: { expiration: number | null; max: number };
-  script: { expiration: number | null; max: number };
+  script: { expiration: number | null; max: number; examples: { name: string; source: string }[] };
 };
 
 export type Prefix = { prefix: string };
