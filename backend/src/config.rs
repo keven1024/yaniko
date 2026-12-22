@@ -2,7 +2,7 @@ use arc_swap::ArcSwap;
 use config::{Config, Environment, File};
 use dotenvy::dotenv;
 use garde::Validate;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
 #[derive(Validate, Deserialize)]
