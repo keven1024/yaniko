@@ -125,10 +125,10 @@ http://localhost:5100/users/c:201/h:content-type:application/json/b:hello/d:0.5
 
 ### JavaScript 脚本
 
-脚本需定义 `handle(data)`，并返回一个包含 `status`、`headers`、`body`、`delay`、`encoding` 等字段的对象。返回的 `body`、`delay`、`status`（200–599）与 `headers` 仅在非空时覆盖路径命令中的设置；`encoding` 始终按脚本返回值生效，未指定时为 `identity`（不压缩）。
+使用 `export default` 导出函数。函数接收请求数据，并返回一个包含 `status`、`headers`、`body`、`delay`、`encoding` 等字段的对象。返回的 `body`、`delay`、`status`（200–599）与 `headers` 仅在非空时覆盖路径命令中的设置；`encoding` 始终按脚本返回值生效，未指定时为 `identity`（不压缩）。
 
 ```js
-function handle(data) {
+export default function (data) {
   return {
     status: 200,
     headers: { "content-type": "application/json" },
@@ -142,6 +142,16 @@ function handle(data) {
 ```bash
 curl -X POST --data-binary @script.js http://localhost:5101/script
 # => {"success":true,"data":{"id":"..."}}
+```
+
+生成器脚本默认返回 SSE 流。每次 `yield` 发送一个事件。仅当对象恰好包含 `event` 和 `data` 两个字段，且 `event` 是不含回车或换行的字符串时，Yaniko 才使用该事件名并发送 `data` 的值。其他值整体作为数据发送。字符串按原文发送，其他数据按 JSON 编码。
+
+```js
+export default function* () {
+  yield { event: "message_start", data: { type: "message_start" } };
+  yield { event: "delta", data: "hello" };
+  yield "[DONE]";
+}
 ```
 
 ## 🏗️ 技术架构

@@ -125,10 +125,10 @@ Notes:
 
 ### JavaScript scripts
 
-A script must define `handle(data)` and return an object with `status`, `headers`, `body`, `delay`, `encoding` and related fields. Returned `body`, `delay`, `status` (200–599) and `headers` override the path commands only when non-empty; `encoding` always follows the script result and defaults to `identity` (no compression).
+Export a function as the default export. It receives the request data and returns an object with `status`, `headers`, `body`, `delay`, `encoding` and related fields. Returned `body`, `delay`, `status` (200–599) and `headers` override the path commands only when non-empty; `encoding` always follows the script result and defaults to `identity` (no compression).
 
 ```js
-function handle(data) {
+export default function (data) {
   return {
     status: 200,
     headers: { "content-type": "application/json" },
@@ -142,6 +142,16 @@ function handle(data) {
 ```bash
 curl -X POST --data-binary @script.js http://localhost:5101/script
 # => {"success":true,"data":{"id":"..."}}
+```
+
+Generator scripts default to SSE. Each `yield` sends one event. An object with exactly two fields, `event` and `data`, sends a named event with `data` as its payload if `event` is a string without carriage returns or line feeds. Otherwise, Yaniko sends the entire value as the payload. Strings are sent as plain text and other payloads as JSON.
+
+```js
+export default function* () {
+  yield { event: "message_start", data: { type: "message_start" } };
+  yield { event: "delta", data: "hello" };
+  yield "[DONE]";
+}
 ```
 
 ## 🏗️ Technical Architecture
