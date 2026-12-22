@@ -110,7 +110,7 @@ async fn stream_delays_each_chunk_on_demand() {
 async fn script_failure_preserves_message() {
     crate::service::script::init_script();
     let mut command = crate::service::HttpCommand {
-        script: "function handle() { throw 'oops'; }".into(),
+        script: "export default function () { throw 'oops'; }".into(),
         ..Default::default()
     };
     let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
