@@ -245,6 +245,9 @@ importers:
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2
+      pretty-bytes:
+        specifier: ^7.2.0
+        version: 7.2.0
       pretty-ms:
         specifier: ^10.0.0
         version: 10.0.0
@@ -2243,6 +2246,10 @@ packages:
     resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
+
+  pretty-bytes@7.2.0:
+    resolution: {integrity: sha512-T2kroepGB5DRVbkN/nOpW03+VRWqdtJhZNuCW3wYk3chdPjgi4GcTBOaxWfHq1MIM0ypidxsSWbQaAiRpxnXmg==}
+    engines: {node: '>=20'}
 
   pretty-ms@10.0.0:
     resolution: {integrity: sha512-6BWuxY2dCNgT45VnGzZcfNy7WeLqXiZqhhy4aHThTE6KI56R2ZBw9HQ7spPFKYchDizvJbPxTEknIpmW4FSmQA==}
@@ -4524,6 +4531,8 @@ snapshots:
   powershell-utils@0.2.1: {}
 
   prettier@3.10.2: {}
+
+  pretty-bytes@7.2.0: {}
 
   pretty-ms@10.0.0: {}
 
