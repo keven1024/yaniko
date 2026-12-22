@@ -19,6 +19,7 @@ pub struct HttpCommand {
     pub headers: HashMap<String, String>,
     pub body: Vec<String>,
     pub abort: Option<Duration>,
+    pub keep_alive: Duration,
     pub delay: Vec<Duration>,
     pub stream: Option<String>,
     pub encoding: String,
@@ -48,6 +49,7 @@ impl Default for HttpCommand {
             headers: HashMap::new(),
             body: Vec::new(),
             abort: None,
+            keep_alive: Duration::from_secs(15),
             delay: Vec::new(),
             stream: None,
             encoding: "identity".to_owned(), // 不压缩
@@ -107,6 +109,12 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                         return Err("header key and value cannot be empty".into());
                     }
                     result.headers.insert(k.clone(), v.clone());
+                }
+                "ka" | "keepalive" => {
+                    if args.len() != 1 {
+                        return Err("keepalive requires exactly one duration".into());
+                    }
+                    result.keep_alive = utils::parse_duration_cmd(args)?[0];
                 }
                 "sse" => {
                     result.stream = Some("sse".to_string());

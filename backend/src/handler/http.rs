@@ -105,7 +105,7 @@ pub async fn handle_http(
                 (
                     status,
                     response_headers,
-                    service::sse_response(body, guard, deadline),
+                    service::sse_response(body, guard, deadline, command.keep_alive),
                 )
                     .into_response()
             } else {

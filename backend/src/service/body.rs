@@ -133,7 +133,8 @@ pub fn sse_response(
     body: BodyStream<Value>,
     guard: Arc<RequestGuard>,
     deadline: Option<Instant>,
-) -> impl IntoResponse {
+    keep_alive: Duration,
+) -> axum::response::Response {
     let stream =
         encode_chunks(body, guard, deadline, sse_event, || Ok(None)).map(|event| match event {
             Ok(event) => Ok(event),
@@ -147,9 +148,10 @@ pub fn sse_response(
             }
             Err(error) => Ok(Event::default().event("error").data(error.to_string())),
         });
-    Sse::new(stream).keep_alive(
-        KeepAlive::new()
-            .interval(Duration::from_secs(15))
-            .text("keep-alive"),
-    )
+    let sse = Sse::new(stream);
+    if keep_alive.is_zero() {
+        return sse.into_response();
+    }
+    sse.keep_alive(KeepAlive::new().interval(keep_alive).text("keep-alive"))
+        .into_response()
 }
