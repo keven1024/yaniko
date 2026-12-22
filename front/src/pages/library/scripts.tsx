@@ -1,9 +1,8 @@
 import { Link } from "react-router";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useHighlightedCode } from "@/hooks/use-highlighted-code";
-import { CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block";
-import { useAppScriptList, type Script } from "@/hooks/use-app";
+import ScriptCard from "@/components/script-card";
+import { useAppScriptList } from "@/hooks/use-app";
 
 export default function Scripts() {
   const { data, error, isLoading } = useAppScriptList();
@@ -19,36 +18,10 @@ export default function Scripts() {
       </div>
       <div className="flex flex-wrap gap-2">
         {data?.map((script) => (
-          <ScriptCard key={script.id} {...script} />
+          <ScriptCard key={script.id} com={Link} to={`/script/${script.id}`} {...script} />
         ))}
         {!data?.length && <p className="text-sm text-muted-foreground">{error ? "Failed to load scripts" : isLoading ? "Loading…" : "No scripts"}</p>}
       </div>
     </section>
-  );
-}
-
-function ScriptCard({ id, name, source }: Script) {
-  const lines = useHighlightedCode(source, "js");
-
-  return (
-    <Link
-      to={`/script/${id}`}
-      className="group flex w-32 cursor-pointer flex-col gap-1 rounded-lg p-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:outline-none"
-    >
-      <CodeBlockContent
-        wrap
-        lineNumbers
-        className="h-16 overflow-hidden rounded-md border p-1 text-[0.2rem] transition-colors group-hover:border-foreground/20"
-      >
-        {lines.map((line, index) => (
-          <CodeBlockLine key={index} className="mx-0 px-0 before:min-w-2 in-data-numbered:gap-x-1">
-            {line}
-          </CodeBlockLine>
-        ))}
-      </CodeBlockContent>
-      <div className="w-full truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
-        {name || id}
-      </div>
-    </Link>
   );
 }
