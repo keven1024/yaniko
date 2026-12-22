@@ -26,6 +26,14 @@ pub struct PrefixConfig {
     pub max: u32,
 }
 
+#[derive(Validate, Deserialize, Serialize)]
+pub struct ScriptExample {
+    #[garde(length(min = 1))]
+    pub name: String,
+    #[garde(length(min = 1))]
+    pub source: String,
+}
+
 #[derive(Validate, Deserialize)]
 pub struct ScriptConfig {
     #[garde(range(min = 1))]
@@ -33,6 +41,9 @@ pub struct ScriptConfig {
     /// 每个 session 的未过期记录上限。
     #[garde(range(min = 1))]
     pub max: u32,
+    #[serde(default)]
+    #[garde(dive)]
+    pub examples: Vec<ScriptExample>,
 }
 
 #[derive(Validate, Deserialize)]

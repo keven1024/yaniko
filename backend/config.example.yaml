@@ -17,3 +17,20 @@ prefix:
 script:
   expiration: 2592000
   max: 20
+  # Optional. These examples are public via /system/config. Keep secrets out of them.
+  examples:
+    - name: http
+      source: |-
+        export default function ({ method, path }) {
+          return {
+            status: 200,
+            body: { method, path },
+          };
+        }
+    - name: SSE
+      source: |-
+        export default function* () {
+          yield { event: "message_start", data: { type: "message_start" } };
+          yield { event: "delta", data: "hello" };
+          yield "[DONE]";
+        }
