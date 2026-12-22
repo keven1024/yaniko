@@ -83,6 +83,28 @@ const cmdOptions: CommandOptions[] = [
     desc: "Use d:1 for a fixed delay or d:1:2:3 for staged delays. Each delay can be 0–120 seconds.",
   },
   {
+    label: "abort",
+    prefix: ["a", "abort"],
+    Fields: [
+      {
+        com: InputField,
+        key: "value",
+        label: "Abort after (seconds)",
+        placeholder: "0",
+        rules: {
+          validate: (value) => {
+            if (!value) return true;
+            const seconds = Number(value);
+            return (seconds >= 0 && seconds <= 120) || "Enter a duration between 0 and 120 seconds";
+          },
+        },
+      },
+    ],
+    cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
+    formToCmd: ({ value }, command) => (value ? `${command}:${value}` : command),
+    desc: "Leave blank or enter 0 to abort immediately. Use a:2.5 to abort after 2.5 seconds if the response is still pending.",
+  },
+  {
     label: "encoding",
     prefix: ["e", "encoding"],
     Fields: [
@@ -115,6 +137,28 @@ const cmdOptions: CommandOptions[] = [
     label: "sse",
     prefix: ["sse"],
     desc: "Enable a Server-Sent Events response.",
+  },
+  {
+    label: "keepalive",
+    prefix: ["ka", "keepalive"],
+    Fields: [
+      {
+        com: InputField,
+        key: "value",
+        label: "Idle interval (seconds)",
+        placeholder: "15",
+        rules: {
+          required: "Interval is required",
+          validate: (value) => {
+            const seconds = Number(value);
+            return String(value).trim() && seconds >= 0 && seconds <= 120 ? true : "Interval must be between 0 and 120 seconds";
+          },
+        },
+      },
+    ],
+    cmdToForm: (cmd) => ({ value: splitUnescaped(cmd, ":").slice(1).join(":") }),
+    formToCmd: (values, command) => `${command}:${values.value ?? ""}`,
+    desc: "SSE sends a keep-alive comment after 15 idle seconds by default. Use ka:5 for 5 seconds or ka:0 to disable it.",
   },
 ];
 
