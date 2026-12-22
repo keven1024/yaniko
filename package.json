@@ -8,6 +8,7 @@
     "dev:backend": "cd backend && bacon run --headless",
     "test": "concurrently -n backend -c green 'pnpm:test:backend'",
     "test:backend": "cd backend && cargo test",
+    "perf:http": "K6_WEB_DASHBOARD=true k6 run perf/http.js",
     "fmt": "lefthook run pre-commit",
     "prepare": "lefthook install"
   },

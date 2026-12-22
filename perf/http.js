@@ -3,7 +3,7 @@ import { check } from "k6";
 
 const {
   BASE_URL = "http://127.0.0.1:5101",
-  ENDPOINT = "/hi",
+  ENDPOINT = "/b:hello",
 } = __ENV;
 
 export const options = {
@@ -31,6 +31,7 @@ export const options = {
   },
 };
 
+// 每次迭代发送一个 GET 请求，预期返回 HTTP 200。
 export default function () {
   check(http.get(`${BASE_URL}${ENDPOINT}`, { redirects: 0, timeout: "5s" }), {
     "HTTP 200": ({ status }) => status === 200,
