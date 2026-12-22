@@ -12,6 +12,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 type SidebarLink = {
@@ -31,9 +33,10 @@ const Menu: SidebarLink[] = [
 
 function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: boolean }) {
   const { name, url, icon: Icon } = data;
+  const { setOpenMobile } = useSidebar();
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton render={<Link to={url} />} isActive={isActive}>
+      <SidebarMenuButton render={<Link to={url} onClick={() => setOpenMobile(false)} />} isActive={isActive}>
         <Icon />
         {name}
       </SidebarMenuButton>
@@ -55,6 +58,7 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
             <div className="truncate font-sans text-sm font-semibold tracking-[-0.02em] text-[#2F3437]">Yaniko</div>
             <p className="truncate pt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[#787774]">API mock &amp; testing workspace</p>
           </div>
+          <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" aria-label="Close sidebar" />
         </div>
       </SidebarHeader>
       <SidebarContent>
