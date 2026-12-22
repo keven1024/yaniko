@@ -96,11 +96,15 @@ async fn invalid_command_returns_bad_request() {
         "/delay:1:120.001",
         "/a:",
     ] {
-        assert_eq!(
-            http_response(path).await.status(),
-            StatusCode::BAD_REQUEST,
-            "{path}"
-        );
+        let response = http_response(path).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(response.headers()[CONTENT_TYPE], "application/json");
+        let body = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap();
+        let error: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(error["success"], false);
+        assert!(!error["msg"].as_str().unwrap().is_empty());
     }
 }
 
@@ -137,7 +141,7 @@ async fn sse_text_is_independent_of_source() {
     let response = sse_response(body, request_guard(), None).into_response();
     for response in [
         response,
-        script_response("function* handle() { yield 'hello'; }").await,
+        script_response("export default function* () { yield 'hello'; }").await,
     ] {
         assert_eq!(
             axum::body::to_bytes(response.into_body(), 1024)
@@ -152,7 +156,8 @@ async fn sse_text_is_independent_of_source() {
 #[tokio::test]
 async fn script_sse_preserves_json_and_text() {
     let response =
-        script_response(r#"function* handle({path}) { yield {path}; yield "[DONE]"; }"#).await;
+        script_response(r#"export default function* ({path}) { yield {path}; yield "[DONE]"; }"#)
+            .await;
     assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
     let body = axum::body::to_bytes(response.into_body(), 1024)
         .await
@@ -164,7 +169,7 @@ async fn script_sse_preserves_json_and_text() {
 #[tokio::test]
 async fn script_sse_emits_named_events() {
     let response = script_response(
-        r#"async function* handle() {
+        r#"export default async function* () {
             yield { event: "message_start", data: { type: "message_start" } };
             yield { event: "delta", data: "first\nsecond" };
             yield { event: "count", data: 0 };
@@ -191,7 +196,7 @@ async fn script_sse_emits_named_events() {
 #[tokio::test]
 async fn script_sse_preserves_other_objects() {
     let response = script_response(
-        r#"function* handle() {
+        r#"export default function* () {
             yield { data: 1 };
             yield { event: "only" };
             yield { event: "bad\r\nname", data: 2 };
@@ -223,7 +228,7 @@ async fn script_sse_preserves_other_objects() {
 #[tokio::test]
 async fn script_sse_reports_async_failure() {
     let response = script_response(
-        "async function* handle() { yield await Promise.resolve(42); throw 'oops'; }",
+        "export default async function* () { yield await Promise.resolve(42); throw 'oops'; }",
     )
     .await;
     let body = axum::body::to_bytes(response.into_body(), 1024)
@@ -236,12 +241,13 @@ async fn script_sse_reports_async_failure() {
 #[tokio::test]
 async fn script_sse_can_drop_an_unfinished_stream() {
     tokio::time::timeout(Duration::from_secs(3), async {
-        let response = script_response("function* handle() { while (true) yield 1; }").await;
+        let response =
+            script_response("export default function* () { while (true) yield 1; }").await;
         let mut body = response.into_body().into_data_stream();
         assert_eq!(body.next().await.unwrap().unwrap(), "data: 1\n\n");
         drop(body);
         let mut command = service::HttpCommand {
-            script: "function handle() { return {status: 201, body: 'ok'}; }".into(),
+            script: "export default function () { return {status: 201, body: 'ok'}; }".into(),
             ..Default::default()
         };
         let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
