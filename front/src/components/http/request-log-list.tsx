@@ -72,7 +72,7 @@ export default function RequestLogList({ data, error, isLoading, onRefresh }: Re
           </div>
         )
       )}
-      <LogDetail entry={selected ? (data.find(({ id }) => id === selected) ?? null) : null} onOpenChange={(open) => !open && setSelected(null)} />
+      <LogDetail id={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }

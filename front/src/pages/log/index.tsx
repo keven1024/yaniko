@@ -96,7 +96,7 @@ const columns = helper.columns([
 export type LogTable = ReactTable<typeof features, RequestLog>;
 
 export default function Log() {
-  const [selected, setSelected] = useState<RequestLog | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [now] = useState(() => dayjs().startOf("minute"));
   const form = useForm<LogForm>({
@@ -186,7 +186,7 @@ export default function Log() {
               <TableBody>
                 {rows.length > 0 ? (
                   rows.map((row) => (
-                    <TableRow key={row.id} onClick={() => setSelected(row.original)} className="cursor-pointer">
+                    <TableRow key={row.id} onClick={() => setSelected(row.id)} className="cursor-pointer">
                       {row.getAllCells().map((cell) => (
                         <TableCell key={cell.id} className="px-3 py-2">
                           <table.FlexRender cell={cell} />
@@ -205,7 +205,7 @@ export default function Log() {
         </div>
       </HookForm>
 
-      <LogDetail entry={selected} onOpenChange={(open) => !open && setSelected(null)} />
+      <LogDetail id={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+import useSWR from "swr";
 import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
 import { CircleCheck, CircleSlash, CircleX, Minus } from "lucide-react";
@@ -8,6 +10,7 @@ import { CodeBlockCopyButton } from "@/components/ui/code-block";
 import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -53,18 +56,18 @@ export function Outcome({ value, iconOnly }: { value: RequestLog["outcome"]; ico
   );
 }
 
-type LogDetailProps = {
-  entry: RequestLog | null;
-  onOpenChange: (open: boolean) => void;
+type LogDetailProps = Omit<ComponentProps<typeof Sheet>, "id" | "open" | "defaultOpen" | "children"> & {
+  id: string | null;
 };
 
-export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
+export default function LogDetail({ id, ...props }: LogDetailProps) {
+  const { data: entry, error } = useSWR(id ? `/log/${encodeURIComponent(id)}` : null, api<RequestLog>);
   const { request, respond } = entry?.payload || {};
 
   return (
-    <Sheet open={Boolean(entry)} onOpenChange={onOpenChange}>
+    <Sheet open={Boolean(id)} {...props}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl!">
-        {entry && (
+        {entry ? (
           <>
             <SheetHeader className="gap-2 border-b p-4 pr-14">
               <div className="flex flex-wrap items-center gap-2">
@@ -86,6 +89,11 @@ export default function LogDetail({ entry, onOpenChange }: LogDetailProps) {
               {respond && <MessageDetail label="Response" {...respond} />}
             </Accordion>
           </>
+        ) : (
+          <SheetHeader>
+            <SheetTitle>Request log</SheetTitle>
+            <SheetDescription>{error ? "Could not load request log." : "Loading request log…"}</SheetDescription>
+          </SheetHeader>
         )}
       </SheetContent>
     </Sheet>
