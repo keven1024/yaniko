@@ -3,7 +3,7 @@ use crate::handler::response;
 use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{RequestInteractionRepo, RequestLogRepo};
-use crate::service::{self, BodyStream};
+use crate::service;
 use crate::utils;
 use axum::{
     Extension,
@@ -49,14 +49,14 @@ pub async fn handle_http(
         }),
     );
 
-    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
-    if command.script.is_empty() {
-        body = command.build_body_stream(&data);
+    let mut body = if command.script.is_empty() {
+        command.build_body_stream(&data)
     } else {
-        service::execute_script_http_command(&mut command, &mut body, &data)
+        command
+            .execute_script(&data)
             .await
-            .map_err(|e| response::error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
-    }
+            .map_err(|e| response::error(StatusCode::INTERNAL_SERVER_ERROR, e))?
+    };
 
     let status = StatusCode::from_u16(command.status)
         .map_err(|e| response::error(StatusCode::BAD_REQUEST, e))?;
