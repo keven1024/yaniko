@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import ScriptForm from "./form";
 import { api } from "@/lib/api";
-import Example from "./example";
+import ExampleScriptList from "./example";
 
 export default function NewScript() {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export default function NewScript() {
         await navigate(`/script/${id}`, { replace: true });
       }}
     >
-      <Example />
+      <ExampleScriptList />
     </ScriptForm>
   );
 }

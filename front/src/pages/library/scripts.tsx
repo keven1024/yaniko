@@ -1,8 +1,23 @@
 import { Link } from "react-router";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ScriptCard from "@/components/script-card";
-import { useAppConfig, useAppScriptList } from "@/hooks/use-app";
+import ScriptPreview from "@/components/script-preview";
+import { useAppConfig, useAppScriptList, type Script } from "@/hooks/use-app";
+
+function ScriptCard({ id, name, source }: Script) {
+  return (
+    <Link
+      to={`/script/${id}`}
+      aria-label={name || id}
+      className="group flex w-32 cursor-pointer flex-col gap-1 rounded-lg p-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:outline-none"
+    >
+      <ScriptPreview source={source} />
+      <div className="w-full truncate text-center text-xs transition-colors group-hover:text-foreground" title={id}>
+        {name || id}
+      </div>
+    </Link>
+  );
+}
 
 export default function Scripts() {
   const { data: config } = useAppConfig();
@@ -26,7 +41,7 @@ export default function Scripts() {
       </div>
       <div className="flex flex-wrap gap-2">
         {data?.map((script) => (
-          <ScriptCard key={script.id} com={Link} to={`/script/${script.id}`} {...script} />
+          <ScriptCard key={script.id} {...script} />
         ))}
         {!data?.length && <p className="text-sm text-muted-foreground">{error ? "Failed to load scripts" : isLoading ? "Loading…" : "No scripts"}</p>}
       </div>
