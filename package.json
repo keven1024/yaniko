@@ -6,10 +6,12 @@
     "dev": "concurrently -n front,backend -c orange,green 'pnpm:dev:front' 'pnpm:dev:backend'",
     "dev:front": "cd front && pnpm run dev",
     "dev:backend": "cd backend && bacon run --headless",
+    "lint": "concurrently -n front,backend -c orange,green 'pnpm:lint:front' 'pnpm:lint:backend'",
+    "lint:front": "pnpm --dir front run lint",
+    "lint:backend": "cd backend && cargo clippy --locked --all-targets",
     "test": "concurrently -n backend -c green 'pnpm:test:backend'",
     "test:backend": "cd backend && cargo test",
     "perf:http": "K6_WEB_DASHBOARD=true k6 run perf/http.js",
-    "fmt": "lefthook run pre-commit",
     "prepare": "lefthook install"
   },
   "keywords": [],

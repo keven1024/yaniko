@@ -1,4 +1,4 @@
-name: Lint
+name: Lint and Test
 
 on:
     push:
@@ -28,6 +28,7 @@ jobs:
                           - '.gitea/workflows/lint.yaml'
                       backend:
                           - 'backend/**'
+                          - 'package.json'
                           - '.gitea/workflows/lint.yaml'
 
     lint-front:
@@ -48,6 +49,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
+            - uses: pnpm/setup@v3
             - uses: actions/cache@v4
               with:
                   path: |
@@ -60,6 +62,7 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   workspaces: backend
-            - name: Run Clippy
-              working-directory: backend
-              run: cargo clippy --locked --all-targets
+            - name: Run backend lint
+              run: pnpm lint:backend
+            - name: Run backend tests
+              run: pnpm test:backend

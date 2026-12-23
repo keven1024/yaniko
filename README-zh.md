@@ -70,7 +70,7 @@ Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径
 
 ## 🤝 贡献指南
 
-欢迎提交 Issue 和 Pull Request 来改进这个项目。提交前建议先运行 `pnpm fmt` 与 `pnpm test`。
+欢迎提交 Issue 和 Pull Request 来改进这个项目。提交前建议先运行 `pnpm test`。
 
 ## 📄 许可证
 
