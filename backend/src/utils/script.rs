@@ -7,7 +7,7 @@ use boa_engine::{
     context::{Context, ContextBuilder},
     job::{JobExecutor, SimpleJobExecutor},
     module::IdleModuleLoader,
-    object::builtins::{JsAsyncGenerator, JsGenerator, JsPromise},
+    object::builtins::{JsAsyncGenerator, JsGenerator},
 };
 use std::error::Error;
 use std::time::Duration;
@@ -15,20 +15,17 @@ use std::{cell::RefCell, rc::Rc};
 
 pub struct ScriptRuntime {
     executor: Rc<SimpleJobExecutor>,
-    context: Context,
+    pub context: Context,
 }
 
-pub enum ScriptOutput {
-    Value(serde_json::Value),
-    Generator(ScriptGenerator),
+pub struct ScriptGeneratorRuntime {
+    runtime: ScriptRuntime,
+    generator: ScriptGenerator,
 }
-enum Generator {
+
+enum ScriptGenerator {
     Sync(JsGenerator),
     Async(JsAsyncGenerator),
-}
-pub struct ScriptGenerator {
-    runtime: Box<ScriptRuntime>,
-    generator: Generator,
 }
 
 impl ScriptRuntime {
@@ -63,14 +60,14 @@ impl ScriptRuntime {
     }
 
     pub async fn run(
-        mut self,
+        &mut self,
         source: &str,
         props: impl serde::Serialize,
-    ) -> Result<ScriptOutput, Box<dyn Error>> {
+    ) -> Result<JsValue, Box<dyn Error>> {
         let context = &mut self.context;
         let module = Module::parse(Source::from_bytes(source), None, context)?;
         let promise = module.load_link_evaluate(context);
-        self.resolve(promise).await?;
+        self.resolve(promise.into()).await?;
 
         let context = &mut self.context;
         let entry = module
@@ -79,33 +76,28 @@ impl ScriptRuntime {
             .ok_or("expected a default function export")?;
         let props = JsValue::from_json(&serde_json::to_value(props)?, context)?;
         let result = entry.call(&JsValue::undefined(), &[props], context)?;
-        let value = match result.as_promise() {
-            Some(promise) => self.resolve(promise).await?,
-            None => result,
-        };
-        if !value.is_object() {
-            return Err("expected JavaScript object".into());
-        }
-
-        let context = &mut self.context;
-        if let Ok(generator) = JsGenerator::try_from_js(&value, context)
-            .map(Generator::Sync)
-            .or_else(|_| JsAsyncGenerator::try_from_js(&value, context).map(Generator::Async))
-        {
-            return Ok(ScriptOutput::Generator(ScriptGenerator {
-                runtime: Box::new(self),
-                generator,
-            }));
-        }
-
-        Ok(ScriptOutput::Value(
-            value
-                .to_json(context)?
-                .ok_or("cannot convert JavaScript value to JSON")?,
-        ))
+        self.resolve(result).await
     }
 
-    async fn resolve(&mut self, promise: JsPromise) -> Result<JsValue, Box<dyn Error>> {
+    // 转换失败时归还运行时，调用方仍可使用原上下文解析普通值。
+    pub fn try_generator(mut self, value: &JsValue) -> Result<ScriptGeneratorRuntime, Self> {
+        match JsGenerator::try_from_js(value, &mut self.context)
+            .map(ScriptGenerator::Sync)
+            .or_else(|_| {
+                JsAsyncGenerator::try_from_js(value, &mut self.context).map(ScriptGenerator::Async)
+            }) {
+            Ok(generator) => Ok(ScriptGeneratorRuntime {
+                runtime: self,
+                generator,
+            }),
+            Err(_) => Err(self),
+        }
+    }
+
+    pub async fn resolve(&mut self, value: JsValue) -> Result<JsValue, Box<dyn Error>> {
+        let Some(promise) = value.as_promise() else {
+            return Ok(value);
+        };
         self.executor
             .clone()
             .run_jobs_async(&RefCell::new(&mut self.context))
@@ -120,16 +112,16 @@ impl ScriptRuntime {
     }
 }
 
-impl ScriptGenerator {
+impl ScriptGeneratorRuntime {
     pub async fn next(&mut self) -> Result<Option<serde_json::Value>, Box<dyn Error>> {
-        let runtime = &mut self.runtime;
-        let result = match &self.generator {
-            Generator::Sync(generator) => {
+        let Self { runtime, generator } = self;
+        let result = match generator {
+            ScriptGenerator::Sync(generator) => {
                 generator.next(JsValue::undefined(), &mut runtime.context)?
             }
-            Generator::Async(generator) => {
+            ScriptGenerator::Async(generator) => {
                 let promise = generator.next(JsValue::undefined(), &mut runtime.context)?;
-                runtime.resolve(promise).await?
+                runtime.resolve(promise.into()).await?
             }
         };
         let context = &mut runtime.context;
