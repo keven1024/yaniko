@@ -125,9 +125,10 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct ScriptHttpResponse {
+    body: Value,
+    protocol: Option<String>,
     status: Option<u16>,
     headers: HashMap<String, String>,
-    body: Value,
     encoding: Option<String>,
 }
 

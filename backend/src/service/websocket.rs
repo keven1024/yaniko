@@ -1,6 +1,8 @@
 use super::{
-    BodyStream, parse_script_cmd,
-    script::{ScriptResult, execute_script},
+    BodyStream,
+    body::resolve_body,
+    parse_script_cmd,
+    script::{execute_script, generator_stream},
     to_body_stream,
 };
 use crate::utils::{self, CommandError};
@@ -24,11 +26,17 @@ impl WsCommand {
     pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
         if !self.script.is_empty() {
             return Box::pin(async_stream::try_stream! {
-                let mut frames = match execute_script::<Value, Value>(self.script, data)
-                    .await.map_err(std::io::Error::other)? {
-                    ScriptResult::Value(value) => to_body_stream(vec![value], self.delay),
-                    ScriptResult::Stream(frames) => frames,
-                };
+                let mut frames = execute_script(self.script, data, async move |mut runtime, value| {
+                    let object = value.as_object().ok_or("expected JavaScript object")?;
+                    let body = resolve_body(&mut runtime, object).await?;
+                    match runtime.try_generator(&body) {
+                        Ok(generator) => Ok(generator_stream(generator)),
+                        Err(mut runtime) => {
+                            let frame = body.to_json(&mut runtime.context)?.ok_or("missing field `body`")?;
+                            Ok(to_body_stream(vec![frame], self.delay))
+                        }
+                    }
+                }).await.map_err(std::io::Error::other)?;
                 while let Some(frame) = frames.next().await {
                     yield frame?;
                 }
