@@ -3,6 +3,7 @@ use serde_json::json;
 
 use crate::utils::{parse_multipart_body, parse_urlencoded_body};
 
+// 表单解码应保留重复字段、空值和中文。
 #[test]
 fn parses_urlencoded_fields_and_preserves_duplicates() {
     let body = b"name=John+Doe&tag=rust&tag=web&empty=&city=%E5%8F%B0%E5%8C%97";
@@ -18,6 +19,7 @@ fn parses_urlencoded_fields_and_preserves_duplicates() {
     );
 }
 
+// 多段表单中的文本字段和纯文本文件都应解析为文本。
 #[tokio::test]
 async fn parses_multipart_text_fields_and_plain_text_files() {
     let boundary = "test-boundary";

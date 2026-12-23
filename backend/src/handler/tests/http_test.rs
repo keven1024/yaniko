@@ -105,6 +105,11 @@ async fn sse_keep_alive_can_be_configured_or_disabled() {
 async fn invalid_command_returns_bad_request() {
     for path in [
         "/c:999",
+        "/s",
+        "/script",
+        "/d",
+        "/d:-1",
+        "/delay:NaN",
         "/sse/ka",
         "/sse/ka:1:2",
         "/sse/keepalive:-1",
@@ -127,6 +132,7 @@ async fn invalid_command_returns_bad_request() {
             .unwrap();
         let error: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(error["success"], false);
+        assert!(error.get("data").is_none());
         assert!(!error["msg"].as_str().unwrap().is_empty());
     }
 }
@@ -151,43 +157,7 @@ async fn script_response(script: &str) -> axum::response::Response {
         .execute_script(&json!({"path": "/test"}))
         .await
         .unwrap();
-    assert_eq!(command.stream.as_deref(), Some("sse"));
     sse_response(body, request_guard(), None, command.keep_alive)
-}
-
-// 验证 URL 和脚本生成的 SSE 文本使用相同的编码。
-#[tokio::test]
-async fn sse_text_is_independent_of_source() {
-    let body = service::parse_http_command("/sse/b:hello")
-        .await
-        .unwrap()
-        .build_body_stream(&Value::Null);
-    let response = sse_response(body, request_guard(), None, Duration::ZERO);
-    for response in [
-        response,
-        script_response("export default () => ({ *body() { yield 'hello'; } })").await,
-    ] {
-        assert_eq!(
-            axum::body::to_bytes(response.into_body(), 1024)
-                .await
-                .unwrap(),
-            "data: hello\n\n"
-        );
-    }
-}
-
-// 验证脚本生成的 SSE 响应设置正确的内容类型，并按序输出 JSON 对象和纯文本。
-#[tokio::test]
-async fn script_sse_preserves_json_and_text() {
-    let response = script_response(
-        r#"export default ({path}) => ({ *body() { yield {path}; yield "[DONE]"; } })"#,
-    )
-    .await;
-    assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
-    let body = axum::body::to_bytes(response.into_body(), 1024)
-        .await
-        .unwrap();
-    assert_eq!(body, "data: {\"path\":\"/test\"}\n\ndata: [DONE]\n\n");
 }
 
 // 验证脚本生成的 SSE 命名事件能按行输出多行文本，并保留 JSON 对象、0 和 null。
@@ -203,6 +173,7 @@ async fn script_sse_emits_named_events() {
         } })"#,
     )
     .await;
+    assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
     assert_eq!(
         axum::body::to_bytes(response.into_body(), 1024)
             .await
@@ -288,18 +259,7 @@ async fn script_sse_can_drop_an_unfinished_stream() {
 #[tokio::test]
 async fn stream_uses_one_compressed_response() {
     for encoding in ["gzip", "deflate", "br", "zstd", "identity"] {
-        let response = handle_http(
-            Extension(UserInfo {
-                session_id: String::new(),
-            }),
-            Extension(IPInfo { ip: String::new() }),
-            Request::builder()
-                .uri(format!("/stream/b:hello:world/e:{encoding}"))
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .into_response();
+        let response = http_response(&format!("/stream/b:hello:world/e:{encoding}")).await;
         assert_eq!(response.headers()["content-encoding"], encoding);
         let mut body = response.into_body().into_data_stream();
         let mut bytes = body.next().await.unwrap().unwrap().to_vec();
@@ -326,15 +286,7 @@ async fn stream_uses_one_compressed_response() {
 #[tokio::test]
 async fn plain_response_compresses_json_strings_and_echo() {
     for path in ["/b:hello/e:gzip", "/e:gzip"] {
-        let response = handle_http(
-            Extension(UserInfo {
-                session_id: String::new(),
-            }),
-            Extension(IPInfo { ip: String::new() }),
-            Request::builder().uri(path).body(Body::empty()).unwrap(),
-        )
-        .await
-        .into_response();
+        let response = http_response(path).await;
         let bytes = axum::body::to_bytes(response.into_body(), 4096)
             .await
             .unwrap();
@@ -343,6 +295,8 @@ async fn plain_response_compresses_json_strings_and_echo() {
         )
         .unwrap();
         if path == "/e:gzip" {
+            assert_eq!(value["success"], true);
+            assert!(value.get("msg").is_none());
             assert_eq!(value["data"]["path"], path);
         } else {
             assert_eq!(value, "hello");

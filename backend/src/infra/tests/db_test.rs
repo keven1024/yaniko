@@ -5,6 +5,7 @@ use sea_orm::{ConnectionTrait, Database};
 
 use crate::infra::DB;
 
+// 事务返回错误或发生 panic 时都应回滚写入。
 #[tokio::test]
 async fn with_tx_rolls_back_errors_and_panics() {
     let db = Database::connect("sqlite::memory:").await.unwrap();
@@ -39,6 +40,7 @@ async fn with_tx_rolls_back_errors_and_panics() {
     }
 }
 
+// 各数据库实例独立初始化，重复设置连接应失败。
 #[tokio::test]
 async fn db_initialization_is_once_per_instance() {
     let first = DB::default();

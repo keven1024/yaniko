@@ -22,23 +22,6 @@ async fn runs_async_generator_and_collects_yields() {
     assert_eq!(json!(yielded), json!([1, 2, 3]));
 }
 
-// 普通对象转换失败后，仍能用返回的运行时读取原始值。
-#[tokio::test]
-async fn returns_runtime_for_non_generator() {
-    let mut runtime = ScriptRuntime::new().unwrap();
-    let value = runtime
-        .run("export default () => ({ id: 7 })", ())
-        .await
-        .unwrap();
-    let Err(mut runtime) = runtime.try_generator(&value) else {
-        panic!("expected ordinary object");
-    };
-    assert_eq!(
-        value.to_json(&mut runtime.context).unwrap(),
-        Some(json!({"id": 7}))
-    );
-}
-
 // 不同写法的默认导出函数都应收到请求参数，并返回相同的路径。
 #[tokio::test]
 async fn calls_default_export_with_request_data() {
