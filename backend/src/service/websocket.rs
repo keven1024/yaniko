@@ -22,6 +22,18 @@ pub struct WsCommand {
 
 impl WsCommand {
     pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
+        if !self.script.is_empty() {
+            return Box::pin(async_stream::try_stream! {
+                let mut frames = match execute_script::<Value, Value>(self.script, data)
+                    .await.map_err(std::io::Error::other)? {
+                    ScriptResult::Value(value) => to_body_stream(vec![value], self.delay),
+                    ScriptResult::Stream(frames) => frames,
+                };
+                while let Some(frame) = frames.next().await {
+                    yield frame?;
+                }
+            });
+        }
         let chunks = if self.body.is_empty() {
             vec![data]
         } else {

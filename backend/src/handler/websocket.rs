@@ -27,17 +27,18 @@ pub async fn handle_websocket(
     Extension(ip_info): Extension<IPInfo>,
     req: Request,
 ) -> Response {
-    let mut started_at = Instant::now();
+    let conn_started_at = Instant::now();
     let cfg = get_config();
     ws.max_message_size(cfg.max_body_size)
         .on_upgrade(move |mut socket| async move {
             let (parts, _) = req.into_parts();
-            let data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
-            let mut body = WsCommand::default().build_body_stream(data);
+            let echo = service::get_echo_data(&parts, &ip_info.ip, conn_started_at.elapsed());
+            let mut body = WsCommand::default().build_body_stream(echo.clone());
             let mut disconnect = None;
             loop {
-                let next_message = async {
-                    while let Some(Ok(chunk)) = body.next().await {
+                let get_async_next_message = async {
+                    while let Some(chunk) = body.next().await {
+                        let chunk = chunk.unwrap_or_else(|e| json!({"error": e.to_string()}));
                         socket
                             .send(Message::Text(chunk.to_string().into()))
                             .await
@@ -57,12 +58,12 @@ pub async fn handle_websocket(
                             }
                             return;
                         }
-                        msg = next_message, if Instant::now() < deadline => msg,
+                        msg = get_async_next_message, if Instant::now() < deadline => msg,
                     },
-                    None => next_message.await,
+                    None => get_async_next_message.await,
                 };
                 let Some(message) = message else { return };
-                started_at = Instant::now();
+                let msg_started_at = Instant::now();
                 let msg = parse_message(message);
                 let command: WsCommand = match (msg.get("type"), msg.get("text")) {
                     (Some(Value::String(t)), Some(Value::String(v))) => {
@@ -87,13 +88,18 @@ pub async fn handle_websocket(
                     _ => WsCommand::default(),
                 };
 
-                let mut data = service::get_echo_data(&parts, &ip_info.ip, started_at.elapsed());
-                data["message"] = msg;
+                let mut data = echo.clone();
+                data["duration"] = utils::format_duration(msg_started_at.elapsed()).into();
+                data["body"] = msg;
                 // 计时跨消息生效，最早的截止时间优先，同一时刻优先异常断开。
                 disconnect = [
                     disconnect,
-                    command.abort.map(|d| (started_at + d, Disconnect::Abort)),
-                    command.close.map(|d| (started_at + d, Disconnect::Close)),
+                    command
+                        .abort
+                        .map(|d| (msg_started_at + d, Disconnect::Abort)),
+                    command
+                        .close
+                        .map(|d| (msg_started_at + d, Disconnect::Close)),
                 ]
                 .into_iter()
                 .flatten()
