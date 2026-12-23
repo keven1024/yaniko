@@ -1,4 +1,4 @@
-use crate::service::script::{ScriptResult, execute_script, init_script, script_stream};
+use crate::service::script::{execute_script, generator_stream, init_script, script_stream};
 use futures_lite::{StreamExt, future::poll_once};
 use serde_json::Value;
 use tokio::sync::mpsc::{self, error::TryRecvError};

@@ -141,3 +141,134 @@ async fn abort_and_delay_parse_fractional_seconds() {
         assert!(parse_http_command(path).await.is_err(), "{path}");
     }
 }
+
+// 普通脚本响应转换为单项流后仍应遵守路径延迟，保留 JSON 对象。
+#[tokio::test]
+async fn script_body_keeps_path_delay() {
+    use futures_lite::StreamExt;
+    crate::service::script::init_script();
+    let mut command = parse_http_command("/d:0.01").await.unwrap();
+    command.script = "export default () => ({body: {ok: true}})".into();
+    let mut body = command.execute_script(&Value::Null).await.unwrap();
+    let start = tokio::time::Instant::now();
+    assert_eq!(
+        body.next().await.unwrap().unwrap(),
+        serde_json::json!({"ok": true})
+    );
+    assert!(start.elapsed() >= std::time::Duration::from_millis(10));
+    assert!(body.next().await.is_none());
+}
+
+// 脚本指定普通分块流时应覆盖路径的 SSE，并保留响应元数据和方法的 this。
+#[tokio::test]
+async fn script_stream_keeps_response_metadata() {
+    use futures_lite::StreamExt;
+    crate::service::script::init_script();
+    let mut command = parse_http_command("/sse").await.unwrap();
+    command.script = r#"export default async function () { return Object.freeze({
+        status: 202, headers: {"x-test": "ok"}, encoding: "gzip", protocol: "stream",
+        async *body() { yield this.status; yield await Promise.resolve("done"); }
+    }); }"#
+        .into();
+    let mut body = command.execute_script(&Value::Null).await.unwrap();
+    assert_eq!(command.stream.as_deref(), Some("stream"));
+    assert_eq!(command.status, 202);
+    assert_eq!(command.headers["x-test"], "ok");
+    assert_eq!(command.headers["content-encoding"], "gzip");
+    assert_eq!(body.next().await.unwrap().unwrap(), 202);
+    assert_eq!(body.next().await.unwrap().unwrap(), "done");
+    assert!(body.next().await.is_none());
+}
+
+// 生成器实例沿用路径协议，显式 http 覆盖路径，普通值也可以作为单条 SSE 发送。
+#[tokio::test]
+async fn script_protocol_overrides_path() {
+    use futures_lite::StreamExt;
+    crate::service::script::init_script();
+    for (path, fields, expected) in [
+        ("/", "*body() { yield 1 }", None),
+        (
+            "/stream",
+            "body: (function* () { yield 1 })()",
+            Some("stream"),
+        ),
+        (
+            "/stream",
+            "protocol: 'http', async body() { return 1 }",
+            None,
+        ),
+        ("/stream", "protocol: 'sse', body: 1", Some("sse")),
+        ("/", "protocol: 'ws', *body() { yield 1 }", Some("ws")),
+    ] {
+        let mut command = parse_http_command(path).await.unwrap();
+        command.script = format!("export default () => ({{ {fields} }})");
+        let mut body = command.execute_script(&Value::Null).await.unwrap();
+        assert_eq!(command.stream.as_deref(), expected);
+        assert_eq!(body.next().await.unwrap().unwrap(), 1);
+        assert!(body.next().await.is_none());
+    }
+}
+
+// 数组、函数和生成器都是对象，HTTP 应读取它们的 body 属性。
+#[tokio::test]
+async fn accepts_object_responses() {
+    use futures_lite::StreamExt;
+    crate::service::script::init_script();
+    for object in ["[]", "() => {}", "(function* () {})()"] {
+        let mut command = crate::service::HttpCommand {
+            script: format!("export default () => Object.assign({object}, {{body: 42}})"),
+            ..Default::default()
+        };
+        let mut body = command.execute_script(&Value::Null).await.unwrap();
+        assert_eq!(body.next().await.unwrap().unwrap(), 42);
+    }
+}
+
+// body 应先于其他字段读取且只读一次，生成器自身的属性无需序列化。
+#[tokio::test]
+async fn resolves_body_before_response_fields() {
+    use futures_lite::StreamExt;
+    crate::service::script::init_script();
+    let mut command = crate::service::HttpCommand {
+        script: r#"export default () => {
+            let reads = 0;
+            return {
+                status: 200,
+                get unused() { throw Error("unexpected read") },
+                get body() {
+                    this.status += ++reads;
+                    return Object.assign((function* () { yield reads })(), { extra: 1n });
+                }
+            };
+        }"#
+        .into(),
+        ..Default::default()
+    };
+    let mut body = command.execute_script(&Value::Null).await.unwrap();
+    assert_eq!(command.status, 201);
+    assert_eq!(body.next().await.unwrap().unwrap(), 1);
+}
+
+// 非对象返回值、未知协议和普通 HTTP 搭配生成器时应明确报错。
+#[tokio::test]
+async fn rejects_invalid_script_response() {
+    crate::service::script::init_script();
+    for (script, message) in [
+        ("export default () => 42", "expected JavaScript object"),
+        (
+            "export default () => ({protocol: 'unknown'})",
+            "protocol must be",
+        ),
+        (
+            "export default () => ({protocol: 'http', *body() {}})",
+            "cannot use a generator",
+        ),
+    ] {
+        let mut command = crate::service::HttpCommand {
+            script: script.into(),
+            ..Default::default()
+        };
+        let error = command.execute_script(&Value::Null).await.err().unwrap();
+        assert!(error.to_string().contains(message), "{error}");
+    }
+}
