@@ -1,6 +1,5 @@
 use arc_swap::ArcSwap;
-use config::{Config, Environment, File};
-use dotenvy::dotenv;
+use config::Config;
 use garde::Validate;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
@@ -72,11 +71,7 @@ static CONFIG: LazyLock<ArcSwap<APPConfig>> =
     LazyLock::new(|| ArcSwap::from_pointee(load_config()));
 
 pub fn load_config() -> APPConfig {
-    if let Err(err) = dotenv() {
-        println!("load .env err:{err}");
-    }
-    let cfg = Config::builder()
-        // config.toml / config.yaml 等
+    let builder = Config::builder()
         .set_default("host", "127.0.0.1")
         .expect("invalid default host")
         .set_default("port", 5101)
@@ -95,13 +90,30 @@ pub fn load_config() -> APPConfig {
         .set_default("script.expiration", 30 * 86_400)
         .expect("invalid default script.expiration")
         .set_default("script.max", 20)
-        .expect("invalid default script.max")
-        .add_source(File::with_name("config").required(false))
-        // 环境变量覆盖
-        .add_source(Environment::default().separator("_"))
+        .expect("invalid default script.max");
+
+    #[cfg(not(test))]
+    let builder = {
+        if let Err(err) = dotenvy::dotenv() {
+            println!("load .env err:{err}");
+        }
+        builder
+            .add_source(config::File::with_name("config").required(false))
+            .add_source(config::Environment::default().separator("_"))
+    };
+
+    #[cfg(test)]
+    let builder = builder
+        .set_default("url", "http://localhost:5101")
+        .unwrap()
+        .set_default("database.url", "sqlite::memory:")
+        .unwrap()
+        .set_default("token", "test-only-token-at-least-32-characters")
+        .unwrap();
+
+    let config = builder
         .build()
-        .expect("read config error");
-    let config = cfg
+        .expect("read config error")
         .try_deserialize::<APPConfig>()
         .expect("parse config error");
     config.validate().expect("valid config err");
