@@ -5,9 +5,10 @@ import AsyncButton from "@/components/async-button";
 import { toast } from "@/components/ui/toast";
 import showDialog from "@/utils/show-dialog";
 import { api } from "@/lib/api";
-import { useAppPrefixList, type Prefix } from "@/hooks/use-app";
+import { useAppConfig, useAppPrefixList, type Prefix } from "@/hooks/use-app";
 
 export default function Prefixes() {
+  const { data: config } = useAppConfig();
   const { data, error, isLoading, mutate } = useAppPrefixList();
 
   const openPrefixDialog = (prefix?: string) =>
@@ -53,7 +54,14 @@ export default function Prefixes() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Prefixes</h2>
+        <h2 className="text-base font-semibold">
+          Prefixes{" "}
+          {data && config && (
+            <span className="text-sm font-normal text-muted-foreground tabular-nums">
+              ({data.length}/{config.prefix.max})
+            </span>
+          )}
+        </h2>
         <Button variant="outline" size="sm" onClick={() => void openPrefixDialog()} className="cursor-pointer">
           <Plus />
           New
