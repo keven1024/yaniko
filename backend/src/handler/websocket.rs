@@ -1,137 +1,127 @@
-use axum::Extension;
 use axum::{
     extract::{
-        Request,
-        ws::{CloseFrame, Message, WebSocketUpgrade, close_code},
+        FromRequestParts,
+        ws::{Message, WebSocket, WebSocketUpgrade},
     },
-    response::Response,
+    http::request::Parts,
+    response::{IntoResponse, Response},
 };
 use futures_lite::StreamExt;
 use humansize::{BINARY, format_size};
 use serde_json::{Value, json};
+use std::sync::Arc;
 use tokio::time::Instant;
 
-use crate::config::get_config;
-use crate::middleware::IPInfo;
-use crate::service::{WsCommand, parse_ws_command};
-use crate::{service, utils};
+use crate::{
+    config::get_config,
+    domain::{request_interaction::Direction, request_log::Outcome},
+    service::{BodyStream, RequestGuard, get_body_chunks, parse_http_command},
+    utils,
+};
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Disconnect {
-    Abort,
-    Close,
-}
-
-pub async fn handle_websocket(
-    ws: WebSocketUpgrade,
-    Extension(ip_info): Extension<IPInfo>,
-    req: Request,
-) -> Response {
-    let conn_started_at = Instant::now();
-    let cfg = get_config();
-    ws.max_message_size(cfg.max_body_size)
+pub async fn ws_response(
+    parts: &mut Parts,
+    mut body: BodyStream<Value>,
+    mut data: Value,
+    guard: Arc<RequestGuard>,
+    mut deadline: Option<Instant>,
+) -> Result<Response, Response> {
+    let ws = WebSocketUpgrade::from_request_parts(parts, &())
+        .await
+        .map_err(IntoResponse::into_response)?;
+    Ok(ws
+        .max_message_size(get_config().max_body_size)
         .on_upgrade(move |mut socket| async move {
-            let (parts, _) = req.into_parts();
-            let echo = service::get_echo_data(&parts, &ip_info.ip, conn_started_at.elapsed());
-            let mut command = WsCommand::default();
-            let mut data = echo.clone();
-            let mut disconnect = None;
-            loop {
-                let get_async_next_message = async {
-                    let mut body = if command.script.is_empty() {
-                        command.build_body_stream(data)
-                    } else {
-                        command.execute_script(data).await.unwrap_or_else(|error| {
-                            Box::pin(futures_lite::stream::once(Err(std::io::Error::other(
-                                error,
-                            ))))
-                        })
-                    };
-                    while let Some(chunk) = body.next().await {
-                        let chunk = chunk.unwrap_or_else(|e| json!({"error": e.to_string()}));
-                        socket
-                            .send(Message::Text(chunk.to_string().into()))
-                            .await
-                            .ok()?;
-                    }
-                    socket.recv().await?.ok()
-                };
-                let message = match disconnect {
-                    Some((deadline, action)) => tokio::select! {
-                        biased;
-                        _ = tokio::time::sleep_until(deadline) => {
-                            if action == Disconnect::Close {
-                                let _ = socket.send(Message::Close(Some(CloseFrame {
-                                    code: close_code::NORMAL,
-                                    reason: "".into(),
-                                }))).await;
+            let mut index = 0;
+            let outcome = loop {
+                let cutoff = deadline;
+                let next = async {
+                    let message = tokio::select! {
+                        message = socket.recv() => match message.transpose()? {
+                            Some(Message::Close(_)) | None => return Ok(false),
+                            Some(Message::Ping(_) | Message::Pong(_)) => return Ok(true),
+                            Some(message) => message,
+                        },
+                        chunk = body.next() => {
+                            if let Some(chunk) = chunk {
+                                let value = chunk.unwrap_or_else(|e| json!({"error": e.to_string()}));
+                                send_frame(&mut socket, &guard, &mut index, value).await?;
+                            } else {
+                                body = Box::pin(futures_lite::stream::pending());
                             }
-                            return;
+                            return Ok(true);
                         }
-                        msg = get_async_next_message, if Instant::now() < deadline => msg,
-                    },
-                    None => get_async_next_message.await,
-                };
-                let Some(message) = message else { return };
-                let msg_started_at = Instant::now();
-                let msg = parse_message(message);
-                command = match msg.get("text") {
-                    Some(Value::String(v)) => {
-                        if let Ok(cmd) = parse_ws_command(v).await {
-                            cmd
-                        } else {
-                            let _ = socket
-                                .send(Message::Text(
-                                    json!({
-                                        "error":"parse command fail"
-                                    })
-                                    .to_string()
-                                    .into(),
-                                ))
-                                .await;
-                            WsCommand::default()
+                    };
+                    let started_at = Instant::now();
+                    let msg = parse_message(message);
+                    guard.create_interaction_log(Direction::Inbound, index, msg.clone()).await;
+                    index += 1;
+                    let Ok(mut command) = parse_http_command(msg["text"].as_str().unwrap_or_default()).await else {
+                        send_frame(&mut socket, &guard, &mut index, json!({"error":"parse command fail"})).await?;
+                        return Ok(true);
+                    };
+                    // 单独的 abort 只设置断开时间，不替换当前流。
+                    if let Some(delay) = command.abort {
+                        let at = started_at + delay;
+                        deadline = Some(deadline.map_or(at, |old| old.min(at)));
+                    }
+                    // 覆盖 parse_http_command 的默认设置
+                    command.stream = Some("ws".into());
+
+                    data["duration"] = utils::format_duration(started_at.elapsed()).into();
+                    data["body"] = msg;
+                    if !command.script.is_empty() {
+                        let input = data.clone();
+                        body = Box::pin(async_stream::try_stream! {
+                            let mut frames = command.execute_script(&input).await.map_err(std::io::Error::other)?;
+                            while let Some(frame) = frames.next().await {
+                                yield frame?;
+                            }
+                        });
+                    } else if !command.body.is_empty() || !command.delay.is_empty() {
+                        body = command.build_body_stream(&data);
+                    } else if command.abort.is_none() {
+                        // 普通消息独立回显，保留正在等待下一帧的流。
+                        for value in get_body_chunks(&command.body, &data) {
+                            send_frame(&mut socket, &guard, &mut index, value).await?;
                         }
                     }
-                    _ => WsCommand::default(),
+                    Ok::<_, axum::Error>(true)
                 };
-
-                data = echo.clone();
-                data["duration"] = utils::format_duration(msg_started_at.elapsed()).into();
-                data["body"] = msg;
-                // 计时跨消息生效，最早的截止时间优先，同一时刻优先异常断开。
-                disconnect = [
-                    disconnect,
-                    command
-                        .abort
-                        .map(|d| (msg_started_at + d, Disconnect::Abort)),
-                    command
-                        .close
-                        .map(|d| (msg_started_at + d, Disconnect::Close)),
-                ]
-                .into_iter()
-                .flatten()
-                .min();
-            }
-        })
+                let result = match cutoff {
+                    Some(at) => tokio::select! {
+                        biased;
+                        _ = tokio::time::sleep_until(at) => break Outcome::Aborted,
+                        result = next, if Instant::now() < at => result,
+                    },
+                    None => next.await,
+                };
+                match result {
+                    Ok(true) => {}
+                    Ok(false) => break Outcome::Completed,
+                    Err(_) => break Outcome::Aborted,
+                }
+            };
+            guard.update_request_log(Some(outcome), None).await;
+        }))
 }
 
-fn parse_message(message: Message) -> serde_json::Value {
+async fn send_frame(
+    socket: &mut WebSocket,
+    guard: &RequestGuard,
+    index: &mut usize,
+    value: Value,
+) -> Result<(), axum::Error> {
+    socket.send(Message::Text(value.to_string().into())).await?;
+    guard
+        .create_interaction_log(Direction::Outbound, *index, value)
+        .await;
+    *index += 1;
+    Ok(())
+}
+
+fn parse_message(message: Message) -> Value {
     match message {
-        Message::Ping(_) => {
-            json!({
-                "type":"ping",
-            })
-        }
-        Message::Pong(_) => {
-            json!({
-                "type":"pong",
-            })
-        }
-        Message::Close(_) => {
-            json!({
-                "type":"close",
-            })
-        }
         Message::Binary(byte) => {
             if let Ok(mime) = utils::get_mime_form_byte(&byte) {
                 json!({
@@ -144,6 +134,7 @@ fn parse_message(message: Message) -> serde_json::Value {
                 json!(Value::Null)
             }
         }
+        Message::Ping(_) | Message::Pong(_) | Message::Close(_) => Value::Null,
         Message::Text(text) => {
             json!({
                 "type":"text",

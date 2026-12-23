@@ -1,6 +1,6 @@
 use super::RequestGuard;
 use crate::{
-    domain::request_log::Outcome,
+    domain::{request_interaction::Direction, request_log::Outcome},
     utils::{self, ScriptRuntime},
 };
 use async_stream::{stream, try_stream};
@@ -74,7 +74,7 @@ fn encode_chunks<T>(
             }
             let chunk = chunk.map_err(axum::Error::new)?;
             let encoded = on_compress(&chunk)?;
-            guard.create_interaction_log(index, chunk).await;
+            guard.create_interaction_log(Direction::Outbound, index, chunk).await;
             yield encoded;
         }
         if let Some(tail) = on_finish()? {
