@@ -23,6 +23,6 @@ TODO
 | `prefix.max` | 每个会话最多可保留的未过期前缀数 | `5` |
 | `script.expiration` | 脚本有效期（秒） | `2592000`（30 天） |
 | `script.max` | 每个会话最多可保留的未过期脚本数 | `20` |
-| `script.examples` | 可选的脚本示例列表，每项需填写非空的名称 `name` 和源码 `source` | 省略时为 `[]` |
+| `script.examples` | 实例自定义脚本示例，每项包含非空的 `name` 和 `source` | `[]` |
 
-示例配置文件在 `script.examples` 中预置了 HTTP、SSE 和多个 AI 接口的脚本。**`GET /system/config` 会公开返回示例名称和完整源码，请勿在示例中写入密钥或其他敏感信息。**
+新建脚本页面内置 HTTP、SSE 和多个 AI 接口的[脚本示例](../front/src/pages/script/examples)。自定义示例按配置顺序追加在内置示例之后，同名示例会同时显示。**`GET /system/config` 会公开返回示例名称和完整源码，请勿填写密钥或其他敏感信息。**

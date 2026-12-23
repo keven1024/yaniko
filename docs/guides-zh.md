@@ -34,7 +34,11 @@ http://localhost:5101/users/c:201/h:content-type:application%5C%2Fjson/b:hello/d
 
 ## WebSocket
 
-连接 `/ws/` 后，以文本消息发送命令。`/a` 或 `/abort` 直接断开连接，`/c` 或 `/close` 发送正常关闭帧（1000）。两者默认立即执行，也可指定 0–120 秒的延迟。例如 `/b:hello/close:0.5` 先回复 `"hello"`，再于收到命令 0.5 秒后关闭连接。后续消息不会取消计时，多个断开命令以最早到期的为准。
+使用 WebSocket 客户端连接 `/ws/`。可以在握手路径中指定命令，也可以在连接后发送文本命令。例如连接 `/ws/b:ready` 会先收到一帧 `"ready"`，再发送 `/b:hello:world` 会依次收到 `"hello"` 和 `"world"`。未指定响应体或脚本时，与 SSE 和普通流一样，按顶层字段逐帧回显请求数据。
+
+收到含 `script`、`body` 或 `delay` 的新命令时，停止当前响应流，改为发送新响应。普通文本和二进制消息会独立回显，Ping 和 Pong 不会打断当前流。
+
+单独发送 `/abort:10` 时，当前流会继续输出，连接在 10 秒后断开。`/a` 或 `/abort` 默认立即断开连接，可指定 0–120 秒的延迟。例如 `/b:hello/abort:0.5` 先回复 `"hello"`，再于收到命令 0.5 秒后断开。后续消息不会取消计时，多个断开命令以最早到期的为准。
 
 | 命令 | 说明 | 示例 |
 | --- | --- | --- |
@@ -42,7 +46,6 @@ http://localhost:5101/users/c:201/h:content-type:application%5C%2Fjson/b:hello/d
 | `d` 或 `delay` | 每条消息发送前的延迟（0–120 秒） | `/b:hello/d:0.5` |
 | `s` 或 `script` | 使用已保存的脚本生成消息 | `/s:<脚本ID>` |
 | `a` 或 `abort` | 直接断开连接 | `/a:1` |
-| `c` 或 `close` | 正常关闭连接 | `/c:1` |
 
 ## JavaScript 脚本
 
@@ -80,7 +83,7 @@ export default ({ body }) => ({
 });
 ```
 
-HTTP 脚本的 `protocol` 可选 `http`（普通响应，仅支持非生成器）、`sse`（事件流）或 `stream`（普通分块流）。省略时保留路径设置。路径也未指定 `/sse` 或 `/stream` 时，按普通 HTTP 响应处理，生成器只会读取第一项。
+HTTP 脚本的 `protocol` 可选 `http`（普通响应，仅支持非生成器）、`sse`（事件流）、`stream`（普通分块流）或 `ws`（需 WebSocket 握手）。省略时保留路径设置。路径也未指定 `/sse`、`/stream` 或 `/ws` 时，按普通 HTTP 响应处理，生成器只会读取第一项。
 
 在 SSE 模式下，每次 `yield` 发送一个事件。仅当对象恰好包含 `event` 和 `data` 两个字段，且 `event` 是不含回车或换行的字符串时，Yaniko 才使用该事件名并发送 `data` 的值。其他值整体作为数据发送。字符串按原文发送，其他数据按 JSON 编码。
 
