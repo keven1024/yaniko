@@ -9,7 +9,10 @@ use axum::{
 use futures_lite::StreamExt;
 use humansize::{BINARY, format_size};
 use serde_json::{Value, json};
-use std::sync::Arc;
+use std::{
+    ops::ControlFlow::{Break, Continue},
+    sync::Arc,
+};
 use tokio::time::Instant;
 
 use crate::{
@@ -38,8 +41,8 @@ pub async fn ws_response(
                 let next = async {
                     let message = tokio::select! {
                         message = socket.recv() => match message.transpose()? {
-                            Some(Message::Close(_)) | None => return Ok(false),
-                            Some(Message::Ping(_) | Message::Pong(_)) => return Ok(true),
+                            Some(Message::Close(_)) | None => return Ok(Break(Outcome::Completed)),
+                            Some(Message::Ping(_) | Message::Pong(_)) => return Ok(Continue(())),
                             Some(message) => message,
                         },
                         chunk = body.next() => {
@@ -49,7 +52,7 @@ pub async fn ws_response(
                             } else {
                                 body = Box::pin(futures_lite::stream::pending());
                             }
-                            return Ok(true);
+                            return Ok(Continue(()));
                         }
                     };
                     let started_at = Instant::now();
@@ -58,7 +61,7 @@ pub async fn ws_response(
                     index += 1;
                     let Ok(mut command) = parse_http_command(msg["text"].as_str().unwrap_or_default()).await else {
                         send_frame(&mut socket, &guard, &mut index, json!({"error":"parse command fail"})).await?;
-                        return Ok(true);
+                        return Ok(Continue(()));
                     };
                     // 单独的 abort 只设置断开时间，不替换当前流。
                     if let Some(delay) = command.abort {
@@ -86,7 +89,7 @@ pub async fn ws_response(
                             send_frame(&mut socket, &guard, &mut index, value).await?;
                         }
                     }
-                    Ok::<_, axum::Error>(true)
+                    Ok::<_, axum::Error>(Continue(()))
                 };
                 let result = match cutoff {
                     Some(at) => tokio::select! {
@@ -97,8 +100,8 @@ pub async fn ws_response(
                     None => next.await,
                 };
                 match result {
-                    Ok(true) => {}
-                    Ok(false) => break Outcome::Completed,
+                    Ok(Continue(())) => continue,
+                    Ok(Break(outcome)) => break outcome,
                     Err(_) => break Outcome::Aborted,
                 }
             };
