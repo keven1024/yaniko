@@ -1,5 +1,5 @@
 use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
-use crate::handler::response;
+use crate::handler::{response, ws_response};
 use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{RequestInteractionRepo, RequestLogRepo};
@@ -37,7 +37,7 @@ pub async fn handle_http(
         .await
         .map_err(|e| response::error(StatusCode::BAD_REQUEST, e))?;
 
-    let (parts, body) = req.into_parts();
+    let (mut parts, body) = req.into_parts();
     let request_body_info = service::parse_body(&parts.headers, body)
         .await
         .map_err(|e| response::error(StatusCode::BAD_REQUEST, e))?;
@@ -76,46 +76,50 @@ pub async fn handle_http(
     }
     // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
     let guard = service::RequestGuard::new(started_at, log_repo, interaction_repo);
-    let protocol = if request_body_info["type"] == "grpc" {
-        Protocol::Grpc
-    } else if command.stream.as_deref() == Some("sse") {
-        Protocol::Sse
-    } else {
-        Protocol::Http
-    };
-    if let Err(error) = guard
-        .create_request_log(RequestLog {
-            session_id: user_info.session_id,
-            ip: ip_info.ip,
-            method: parts.method.to_string(),
-            path: parts.uri.path().to_owned(),
-            protocol,
-            status: status.as_u16(),
-            ..Default::default()
-        })
-        .await
-    {
-        tracing::warn!(%error, "failed to initialize request log");
-    }
     let deadline = command.abort.map(|abort| started_at + abort);
+    let protocol = match command.stream.as_deref() {
+        Some("ws") => Protocol::WebSocket,
+        _ if request_body_info["type"] == "grpc" => Protocol::Grpc,
+        Some("sse") => Protocol::Sse,
+        _ => Protocol::Http,
+    };
+    let mut log = RequestLog {
+        session_id: user_info.session_id,
+        ip: ip_info.ip,
+        method: parts.method.to_string(),
+        path: parts.uri.path().to_owned(),
+        protocol,
+        ..Default::default()
+    };
+    let log_request = async |status: StatusCode| {
+        log.status = status.as_u16();
+        if let Err(error) = guard.create_request_log(log).await {
+            tracing::warn!(%error, "failed to initialize request log");
+        }
+    };
     let (mut response, response_body) = match command.stream.as_deref() {
-        Some(kind @ ("sse" | "stream")) => {
-            let guard = guard.clone();
-            let response = if kind == "sse" {
-                (
+        Some(kind @ ("sse" | "stream" | "ws")) => {
+            let response = match kind {
+                "ws" => ws_response(&mut parts, body, data, guard.clone(), deadline).await?,
+                "sse" => (
                     status,
                     response_headers,
-                    service::sse_response(body, guard, deadline, command.keep_alive),
+                    service::sse_response(body, guard.clone(), deadline, command.keep_alive),
                 )
-                    .into_response()
-            } else {
-                let stream = service::stream_response(body, guard, &command.encoding, deadline)
-                    .map_err(|e| response::error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
-                (status, response_headers, stream).into_response()
+                    .into_response(),
+                _ => (
+                    status,
+                    response_headers,
+                    service::stream_response(body, guard.clone(), &command.encoding, deadline)
+                        .map_err(|e| response::error(StatusCode::INTERNAL_SERVER_ERROR, e))?,
+                )
+                    .into_response(),
             };
+            log_request(response.status()).await;
             (response, Value::Null)
         }
         _ => {
+            log_request(status).await;
             let response_body = match deadline {
                 Some(deadline) => tokio::select! {
                     biased;
@@ -144,9 +148,12 @@ pub async fn handle_http(
         response.headers(),
         response_body,
     );
-    let completed = !matches!(command.stream.as_deref(), Some("sse" | "stream"))
+    let completed = command.stream.is_none()
         || parts.method == axum::http::Method::HEAD
-        || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED);
+        || matches!(
+            response.status(),
+            StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED
+        );
     if let Some(id) = guard
         .update_request_log(completed.then_some(Outcome::Completed), Some(payload))
         .await
