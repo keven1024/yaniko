@@ -1,4 +1,5 @@
 pub mod body;
+pub mod command;
 pub mod echo;
 pub mod http;
 pub mod log;
@@ -7,6 +8,7 @@ pub mod script;
 pub mod websocket;
 
 pub use body::*;
+pub use command::*;
 pub use echo::*;
 pub use http::*;
 pub use log::*;

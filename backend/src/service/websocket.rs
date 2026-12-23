@@ -1,5 +1,10 @@
-use super::{BodyStream, to_body_stream};
+use super::{
+    BodyStream, parse_script_cmd,
+    script::{ScriptResult, execute_script},
+    to_body_stream,
+};
 use crate::utils::{self, CommandError};
+use futures_lite::StreamExt;
 use serde::Deserialize;
 use serde_json::Value;
 use std::time::Duration;
@@ -10,6 +15,7 @@ use std::time::Duration;
 pub struct WsCommand {
     pub abort: Option<Duration>,
     pub close: Option<Duration>,
+    pub script: String,
     pub body: Vec<String>,
     pub delay: Vec<Duration>,
 }
@@ -34,6 +40,7 @@ pub async fn parse_ws_command(path: &str) -> Result<WsCommand, CommandError> {
                 "c" | "close" => result.close = Some(utils::parse_timeout_cmd("close", args)?),
                 "b" | "body" => result.body = utils::parse_body_cmd(args)?,
                 "d" | "delay" => result.delay = utils::parse_duration_cmd(args)?,
+                "s" | "script" => result.script = parse_script_cmd(&args).await?,
                 _ => {}
             };
             Ok(result)

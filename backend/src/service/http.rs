@@ -1,17 +1,14 @@
-use super::script::{ScriptResult, execute_script};
-use crate::{
-    infra::get_db,
-    repo::ScriptRepo,
-    service::{BodyStream, get_body_chunks, to_body_stream},
-    utils::{self, CommandError},
+use super::{
+    BodyStream, get_body_chunks, parse_script_cmd,
+    script::{ScriptResult, execute_script},
+    to_body_stream,
 };
+use crate::utils::{self, CommandError};
 use axum::http::header::CONTENT_ENCODING;
 use rand::prelude::IndexedRandom;
 use serde::Deserialize;
 use serde_json::Value;
-use std::collections::HashMap;
-use std::error::Error;
-use std::time::Duration;
+use std::{collections::HashMap, error::Error, time::Duration};
 
 #[derive(Debug)]
 pub struct HttpCommand {
@@ -116,14 +113,7 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                 "stream" => {
                     result.stream = Some("stream".to_string());
                 }
-                "s" | "script" => {
-                    let id = args.first().ok_or("missing script id")?;
-                    let script = ScriptRepo::new(get_db())
-                        .get_by_id(id)
-                        .await?
-                        .ok_or("script not found")?;
-                    result.script = script.source
-                }
+                "s" | "script" => result.script = parse_script_cmd(&args).await?,
                 _ => {}
             }
             Ok(result)
