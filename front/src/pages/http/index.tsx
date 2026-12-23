@@ -36,7 +36,7 @@ export default function Http() {
 
   return (
     <HookForm form={form}>
-      <main className="flex h-svh min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:h-svh">
         <RequestHeader
           onSend={async (values, signal) => {
             const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal });
