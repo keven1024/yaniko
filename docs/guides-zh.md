@@ -46,14 +46,14 @@ http://localhost:5101/users/c:201/h:content-type:application%5C%2Fjson/b:hello/d
 
 ## JavaScript 脚本
 
-使用 `export default` 导出函数。函数接收请求数据，并返回一个包含 `status`、`headers`、`body`、`delay`、`encoding` 等字段的对象。返回的 `body`、`delay`、`status`（200–599）与 `headers` 仅在非空时覆盖路径命令中的设置；`encoding` 始终按脚本返回值生效，未指定时为 `identity`（不压缩）。
+HTTP 脚本使用 `export default` 导出函数，接收请求数据并返回响应对象。可设置 `status`（200–599）、`headers`、`body`、`protocol` 和 `encoding`。SSE 不启用压缩。
 
 ```js
 export default function (data) {
   return {
     status: 200,
     headers: { "content-type": "application/json" },
-    body: [JSON.stringify({ path: data.path, query: data.params })],
+    body: { path: data.path, query: data.params },
   };
 }
 ```
@@ -65,12 +65,34 @@ curl -X POST --data-binary @script.js http://localhost:5101/script
 # => {"success":true,"data":{"id":"..."}}
 ```
 
-生成器脚本默认返回 SSE 流。每次 `yield` 发送一个事件。仅当对象恰好包含 `event` 和 `data` 两个字段，且 `event` 是不含回车或换行的字符串时，Yaniko 才使用该事件名并发送 `data` 的值。其他值整体作为数据发送。字符串按原文发送，其他数据按 JSON 编码。
+HTTP 和 WebSocket 流式脚本都把生成器放在响应对象的 `body` 中，支持 `*body()`、`async *body()` 或生成器实例。旧脚本需将顶层生成器改成下面的写法。WebSocket 返回普通值时用 `{ body: value }` 发送一帧，使用生成器时每次 `yield` 发送一帧。
+
+WebSocket 脚本返回的 `delay` 字段会被忽略。普通消息沿用命令中的延迟。生成器忽略命令延迟，可在异步生成器中使用 `await sleep(毫秒数)` 控制发送间隔。
 
 ```js
-export default function* () {
-  yield { event: "message_start", data: { type: "message_start" } };
-  yield { event: "delta", data: "hello" };
-  yield "[DONE]";
+// WebSocket 依次发送收到的消息和结束标记。
+export default ({ body }) => ({
+  async *body() {
+    yield body;
+    await sleep(100);
+    yield "done";
+  },
+});
+```
+
+HTTP 脚本的 `protocol` 可选 `http`（普通响应，仅支持非生成器）、`sse`（事件流）或 `stream`（普通分块流）。省略时保留路径设置。路径也未指定 `/sse` 或 `/stream` 时，按普通 HTTP 响应处理，生成器只会读取第一项。
+
+在 SSE 模式下，每次 `yield` 发送一个事件。仅当对象恰好包含 `event` 和 `data` 两个字段，且 `event` 是不含回车或换行的字符串时，Yaniko 才使用该事件名并发送 `data` 的值。其他值整体作为数据发送。字符串按原文发送，其他数据按 JSON 编码。
+
+```js
+export default function () {
+  return {
+    protocol: "sse",
+    *body() {
+      yield { event: "message_start", data: { type: "message_start" } };
+      yield { event: "delta", data: "hello" };
+      yield "[DONE]";
+    },
+  };
 }
 ```
