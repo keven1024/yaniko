@@ -63,22 +63,9 @@ pub async fn execute_script<T: Send + 'static>(
     Ok(rx.await??)
 }
 
-async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
-    script: String,
-    props: impl Serialize,
-) -> Result<ScriptResult<T, Chunk>, Box<dyn Error + Send + Sync>> {
-    let mut generator = match utils::ScriptRuntime::new()
-        .map_err(|e| e.to_string())?
-        .run(&script, props)
-        .await
-        .map_err(|e| e.to_string())?
-    {
-        utils::ScriptOutput::Value(value) => {
-            return Ok(ScriptResult::Value(serde_json::from_value(value)?));
-        }
-        utils::ScriptOutput::Generator(generator) => generator,
-    };
-
+pub fn generator_stream<Chunk: DeserializeOwned + Send + 'static>(
+    mut generator: ScriptGeneratorRuntime,
+) -> BodyStream<Chunk> {
     let (tx, mut requests) = mpsc::channel::<NextRequest<Chunk>>(1);
     tokio::task::spawn_local(async move {
         // 每次响应体请求下一块时才推进生成器。
@@ -96,7 +83,7 @@ async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
             }
         }
     });
-    Ok(ScriptResult::Stream(script_stream(tx)))
+    script_stream(tx)
 }
 
 pub fn script_stream<T: Send + 'static>(tx: mpsc::Sender<NextRequest<T>>) -> BodyStream<T> {

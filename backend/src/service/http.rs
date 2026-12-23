@@ -7,7 +7,7 @@ use super::{
 };
 use crate::utils::{self, CommandError, ScriptRuntime};
 use axum::http::header::CONTENT_ENCODING;
-use boa_engine::{JsValue, property::PropertyKey};
+use boa_engine::{JsValue, value::TryFromJs};
 use rand::prelude::IndexedRandom;
 use serde_json::Value;
 use std::{collections::HashMap, error::Error, time::Duration};
@@ -45,13 +45,13 @@ impl HttpCommand {
         data: &Value,
     ) -> Result<BodyStream<Value>, CommandError> {
         let delay = std::mem::take(&mut self.delay);
-        let result = execute_script(
+        let HttpScriptResponse { body, metadata } = execute_script(
             std::mem::take(&mut self.script),
             data.clone(),
             async move |runtime, value| parse_http_response(runtime, value, delay).await,
         )
         .await?;
-        if let Some(protocol) = result.protocol {
+        if let Some(protocol) = metadata.protocol {
             self.stream = match protocol.as_str() {
                 "http" => None,
                 "sse" | "stream" => Some(protocol),
@@ -59,18 +59,18 @@ impl HttpCommand {
             };
         }
 
-        if let Some(status @ 200..=599) = result.status {
+        if let Some(status @ 200..=599) = metadata.status {
             self.status = status;
         }
-        if !result.headers.is_empty() {
-            self.headers = result.headers;
+        if let Some(headers) = metadata.headers.filter(|headers| !headers.is_empty()) {
+            self.headers = headers;
         }
-        if let Some(encoding) = result.encoding {
+        if let Some(encoding) = metadata.encoding {
             self.encoding = parse_encoding(&encoding)?;
         }
         self.headers
             .insert(CONTENT_ENCODING.to_string(), self.encoding.clone());
-        Ok(result.body)
+        Ok(body)
     }
 }
 
@@ -157,11 +157,16 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
     .await
 }
 
-struct ScriptHttpResponse {
+struct HttpScriptResponse {
     body: BodyStream<Value>,
+    metadata: HttpScriptMetaData,
+}
+
+#[derive(TryFromJs)]
+struct HttpScriptMetaData {
     protocol: Option<String>,
     status: Option<u16>,
-    headers: HashMap<String, String>,
+    headers: Option<HashMap<String, String>>,
     encoding: Option<String>,
 }
 
@@ -169,27 +174,12 @@ async fn parse_http_response(
     mut runtime: ScriptRuntime,
     value: JsValue,
     delay: Vec<Duration>,
-) -> Result<ScriptHttpResponse, Box<dyn Error>> {
+) -> Result<HttpScriptResponse, Box<dyn Error>> {
     let object = value.as_object().ok_or("expected JavaScript object")?;
-    let body = resolve_body(&mut runtime, object.clone()).await?;
-    let mut result = runtime.try_generator(&body);
-    let context = match &mut result {
-        Ok(generator) => generator.context_mut(),
-        Err(runtime) => &mut runtime.context,
-    };
-
-    let mut response = serde_json::json!({"headers": {}});
-    for key in object.own_property_keys(context)? {
-        if let PropertyKey::String(key) = key
-            && key != "body"
-            && let Some(json) = object.get(key.clone(), context)?.to_json(context)?
-        {
-            response[key.to_std_string()?] = json;
-        }
-    }
-    let protocol: Option<String> = serde_json::from_value(response["protocol"].take())?;
-    let body = match result {
-        Ok(_) if protocol.as_deref() == Some("http") => {
+    let body = resolve_body(&mut runtime, object).await?;
+    let metadata: HttpScriptMetaData = value.try_js_into(&mut runtime.context)?;
+    let body = match runtime.try_generator(&body) {
+        Ok(_) if metadata.protocol.as_deref() == Some("http") => {
             return Err("protocol http cannot use a generator body".into());
         }
         Ok(generator) => generator_stream(generator),
@@ -198,11 +188,5 @@ async fn parse_http_response(
             delay,
         ),
     };
-    Ok(ScriptHttpResponse {
-        body,
-        protocol,
-        status: serde_json::from_value(response["status"].take())?,
-        headers: serde_json::from_value(response["headers"].take())?,
-        encoding: serde_json::from_value(response["encoding"].take())?,
-    })
+    Ok(HttpScriptResponse { body, metadata })
 }

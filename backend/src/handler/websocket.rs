@@ -33,10 +33,20 @@ pub async fn handle_websocket(
         .on_upgrade(move |mut socket| async move {
             let (parts, _) = req.into_parts();
             let echo = service::get_echo_data(&parts, &ip_info.ip, conn_started_at.elapsed());
-            let mut body = WsCommand::default().build_body_stream(echo.clone());
+            let mut command = WsCommand::default();
+            let mut data = echo.clone();
             let mut disconnect = None;
             loop {
                 let get_async_next_message = async {
+                    let mut body = if command.script.is_empty() {
+                        command.build_body_stream(data)
+                    } else {
+                        command.execute_script(data).await.unwrap_or_else(|error| {
+                            Box::pin(futures_lite::stream::once(Err(std::io::Error::other(
+                                error,
+                            ))))
+                        })
+                    };
                     while let Some(chunk) = body.next().await {
                         let chunk = chunk.unwrap_or_else(|e| json!({"error": e.to_string()}));
                         socket
@@ -65,11 +75,8 @@ pub async fn handle_websocket(
                 let Some(message) = message else { return };
                 let msg_started_at = Instant::now();
                 let msg = parse_message(message);
-                let command: WsCommand = match (msg.get("type"), msg.get("text")) {
-                    (Some(Value::String(t)), Some(Value::String(v))) => {
-                        if t != "text" {
-                            continue;
-                        }
+                command = match msg.get("text") {
+                    Some(Value::String(v)) => {
                         if let Ok(cmd) = parse_ws_command(v).await {
                             cmd
                         } else {
@@ -88,7 +95,7 @@ pub async fn handle_websocket(
                     _ => WsCommand::default(),
                 };
 
-                let mut data = echo.clone();
+                data = echo.clone();
                 data["duration"] = utils::format_duration(msg_started_at.elapsed()).into();
                 data["body"] = msg;
                 // 计时跨消息生效，最早的截止时间优先，同一时刻优先异常断开。
@@ -104,7 +111,6 @@ pub async fn handle_websocket(
                 .into_iter()
                 .flatten()
                 .min();
-                body = command.build_body_stream(data);
             }
         })
 }

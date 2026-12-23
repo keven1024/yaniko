@@ -5,8 +5,8 @@ use super::{
     script::{execute_script, generator_stream},
     to_body_stream,
 };
-use crate::utils::{self, CommandError};
-use futures_lite::StreamExt;
+use crate::utils::{self, CommandError, ScriptRuntime};
+use boa_engine::{JsValue, value::TryFromJs};
 use serde::Deserialize;
 use serde_json::Value;
 use std::time::Duration;
@@ -22,33 +22,48 @@ pub struct WsCommand {
     pub delay: Vec<Duration>,
 }
 
-pub struct WsScriptResponse {
+struct WsScriptResponse {
     body: BodyStream<Value>,
+    metadata: WsScriptMetaData,
+}
+
+#[derive(TryFromJs)]
+struct WsScriptMetaData {}
+
+async fn parse_ws_response(
+    mut runtime: ScriptRuntime,
+    value: JsValue,
+    delay: Vec<Duration>,
+) -> Result<WsScriptResponse, Box<dyn std::error::Error>> {
+    let object = value.as_object().ok_or("expected JavaScript object")?;
+    let body = resolve_body(&mut runtime, object).await?;
+    let metadata = value.try_js_into(&mut runtime.context)?;
+    let body = match runtime.try_generator(&body) {
+        Ok(generator) => generator_stream(generator),
+        Err(mut runtime) => to_body_stream(
+            vec![
+                body.to_json(&mut runtime.context)?
+                    .ok_or("missing field `body`")?,
+            ],
+            delay,
+        ),
+    };
+    Ok(WsScriptResponse { body, metadata })
 }
 
 impl WsCommand {
-    pub fn execute_script(self) -> BodyStream<Value> {
-        if self.script.is_empty() {
-            return;
-        }
-        return Box::pin(async_stream::try_stream! {
-            let mut frames = execute_script(self.script, data, async move |mut runtime, value| {
-                let object = value.as_object().ok_or("expected JavaScript object")?;
-                let body = resolve_body(&mut runtime, object).await?;
-                match runtime.try_generator(&body) {
-                    Ok(generator) => Ok(WsScriptResponse{
-                        body:generator_stream(generator)
-                    }),
-                    Err(mut runtime) => {
-                        let frame = body.to_json(&mut runtime.context)?.ok_or("missing field `body`")?;
-                        Ok(WsScriptResponse { body: to_body_stream(vec![frame], self.delay) })
-                    }
-                }
-            }).await.map_err(std::io::Error::other)?;
-            while let Some(frame) = frames.body.next().await {
-                yield frame?;
-            }
-        });
+    pub async fn execute_script(&mut self, data: Value) -> Result<BodyStream<Value>, CommandError> {
+        let delay = std::mem::take(&mut self.delay);
+        let WsScriptResponse {
+            body,
+            metadata: _metadata,
+        } = execute_script(
+            std::mem::take(&mut self.script),
+            data,
+            async move |runtime, value| parse_ws_response(runtime, value, delay).await,
+        )
+        .await?;
+        Ok(body)
     }
 
     pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
