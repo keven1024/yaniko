@@ -1,12 +1,14 @@
 use super::{
-    BodyStream, get_body_chunks, parse_script_cmd,
-    script::{ScriptResult, execute_script},
+    BodyStream,
+    body::resolve_body,
+    get_body_chunks, parse_script_cmd,
+    script::{execute_script, generator_stream},
     to_body_stream,
 };
-use crate::utils::{self, CommandError};
+use crate::utils::{self, CommandError, ScriptRuntime};
 use axum::http::header::CONTENT_ENCODING;
+use boa_engine::{JsValue, property::PropertyKey};
 use rand::prelude::IndexedRandom;
-use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::HashMap, error::Error, time::Duration};
 
@@ -36,6 +38,39 @@ impl HttpCommand {
                 .collect()
         };
         to_body_stream(chunks, std::mem::take(&mut self.delay))
+    }
+
+    pub async fn execute_script(
+        &mut self,
+        data: &Value,
+    ) -> Result<BodyStream<Value>, CommandError> {
+        let delay = std::mem::take(&mut self.delay);
+        let result = execute_script(
+            std::mem::take(&mut self.script),
+            data.clone(),
+            async move |runtime, value| parse_http_response(runtime, value, delay).await,
+        )
+        .await?;
+        if let Some(protocol) = result.protocol {
+            self.stream = match protocol.as_str() {
+                "http" => None,
+                "sse" | "stream" => Some(protocol),
+                _ => return Err("protocol must be http, sse or stream".into()),
+            };
+        }
+
+        if let Some(status @ 200..=599) = result.status {
+            self.status = status;
+        }
+        if !result.headers.is_empty() {
+            self.headers = result.headers;
+        }
+        if let Some(encoding) = result.encoding {
+            self.encoding = parse_encoding(&encoding)?;
+        }
+        self.headers
+            .insert(CONTENT_ENCODING.to_string(), self.encoding.clone());
+        Ok(result.body)
     }
 }
 
@@ -122,47 +157,52 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
     .await
 }
 
-#[derive(Default, Deserialize)]
-#[serde(default)]
 struct ScriptHttpResponse {
-    body: Value,
+    body: BodyStream<Value>,
     protocol: Option<String>,
     status: Option<u16>,
     headers: HashMap<String, String>,
     encoding: Option<String>,
 }
 
-pub async fn execute_script_http_command(
-    command: &mut HttpCommand,
-    body: &mut BodyStream<Value>,
-    data: &Value,
-) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let result = match execute_script::<ScriptHttpResponse, Value>(
-        std::mem::take(&mut command.script),
-        data.clone(),
-    )
-    .await?
-    {
-        ScriptResult::Value(result) => result,
-        ScriptResult::Stream(events) => {
-            command.stream.get_or_insert_with(|| "sse".into());
-            *body = events;
-            return Ok(());
-        }
+async fn parse_http_response(
+    mut runtime: ScriptRuntime,
+    value: JsValue,
+    delay: Vec<Duration>,
+) -> Result<ScriptHttpResponse, Box<dyn Error>> {
+    let object = value.as_object().ok_or("expected JavaScript object")?;
+    let body = resolve_body(&mut runtime, object.clone()).await?;
+    let mut result = runtime.try_generator(&body);
+    let context = match &mut result {
+        Ok(generator) => generator.context_mut(),
+        Err(runtime) => &mut runtime.context,
     };
 
-    if let Some(status @ 200..=599) = result.status {
-        command.status = status;
+    let mut response = serde_json::json!({"headers": {}});
+    for key in object.own_property_keys(context)? {
+        if let PropertyKey::String(key) = key
+            && key != "body"
+            && let Some(json) = object.get(key.clone(), context)?.to_json(context)?
+        {
+            response[key.to_std_string()?] = json;
+        }
     }
-    if !result.headers.is_empty() {
-        command.headers = result.headers;
-    }
-    if let Some(encoding) = result.encoding {
-        command.encoding = parse_encoding(&encoding)?;
-    }
-    command
-        .headers
-        .insert(CONTENT_ENCODING.to_string(), command.encoding.clone());
-    *body = to_body_stream(vec![result.body], std::mem::take(&mut command.delay));
-    Ok(())
+    let protocol: Option<String> = serde_json::from_value(response["protocol"].take())?;
+    let body = match result {
+        Ok(_) if protocol.as_deref() == Some("http") => {
+            return Err("protocol http cannot use a generator body".into());
+        }
+        Ok(generator) => generator_stream(generator),
+        Err(mut runtime) => to_body_stream(
+            vec![body.to_json(&mut runtime.context)?.unwrap_or_default()],
+            delay,
+        ),
+    };
+    Ok(ScriptHttpResponse {
+        body,
+        protocol,
+        status: serde_json::from_value(response["status"].take())?,
+        headers: serde_json::from_value(response["headers"].take())?,
+        encoding: serde_json::from_value(response["encoding"].take())?,
+    })
 }

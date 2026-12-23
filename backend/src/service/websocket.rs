@@ -22,26 +22,36 @@ pub struct WsCommand {
     pub delay: Vec<Duration>,
 }
 
+pub struct WsScriptResponse {
+    body: BodyStream<Value>,
+}
+
 impl WsCommand {
-    pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
-        if !self.script.is_empty() {
-            return Box::pin(async_stream::try_stream! {
-                let mut frames = execute_script(self.script, data, async move |mut runtime, value| {
-                    let object = value.as_object().ok_or("expected JavaScript object")?;
-                    let body = resolve_body(&mut runtime, object).await?;
-                    match runtime.try_generator(&body) {
-                        Ok(generator) => Ok(generator_stream(generator)),
-                        Err(mut runtime) => {
-                            let frame = body.to_json(&mut runtime.context)?.ok_or("missing field `body`")?;
-                            Ok(to_body_stream(vec![frame], self.delay))
-                        }
-                    }
-                }).await.map_err(std::io::Error::other)?;
-                while let Some(frame) = frames.next().await {
-                    yield frame?;
-                }
-            });
+    pub fn execute_script(self) -> BodyStream<Value> {
+        if self.script.is_empty() {
+            return;
         }
+        return Box::pin(async_stream::try_stream! {
+            let mut frames = execute_script(self.script, data, async move |mut runtime, value| {
+                let object = value.as_object().ok_or("expected JavaScript object")?;
+                let body = resolve_body(&mut runtime, object).await?;
+                match runtime.try_generator(&body) {
+                    Ok(generator) => Ok(WsScriptResponse{
+                        body:generator_stream(generator)
+                    }),
+                    Err(mut runtime) => {
+                        let frame = body.to_json(&mut runtime.context)?.ok_or("missing field `body`")?;
+                        Ok(WsScriptResponse { body: to_body_stream(vec![frame], self.delay) })
+                    }
+                }
+            }).await.map_err(std::io::Error::other)?;
+            while let Some(frame) = frames.body.next().await {
+                yield frame?;
+            }
+        });
+    }
+
+    pub fn build_body_stream(self, data: Value) -> BodyStream<Value> {
         let chunks = if self.body.is_empty() {
             vec![data]
         } else {
