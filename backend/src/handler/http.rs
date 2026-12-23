@@ -1,5 +1,5 @@
 use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
-use crate::handler::{response, ws_response};
+use crate::handler::response;
 use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
 use crate::repo::{RequestInteractionRepo, RequestLogRepo};
@@ -100,7 +100,9 @@ pub async fn handle_http(
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream" | "ws")) => {
             let response = match kind {
-                "ws" => ws_response(&mut parts, body, data, guard.clone(), deadline).await?,
+                "ws" => {
+                    service::ws_response(&mut parts, body, data, guard.clone(), deadline).await?
+                }
                 "sse" => (
                     status,
                     response_headers,
