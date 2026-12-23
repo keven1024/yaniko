@@ -76,7 +76,7 @@ impl RequestGuard {
         }
     }
 
-    pub async fn create_interaction_log(&self, index: usize, chunk: Value) {
+    pub async fn create_interaction_log(&self, direction: Direction, index: usize, chunk: Value) {
         let Some(id) = self.id.get().copied() else {
             return;
         };
@@ -84,7 +84,7 @@ impl RequestGuard {
             .interaction_repo
             .create(Interaction {
                 request_log_id: id,
-                direction: Direction::Outbound,
+                direction,
                 payload: json!({"index": index, "content": chunk}),
                 ..Default::default()
             })

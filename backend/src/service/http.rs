@@ -44,6 +44,7 @@ impl HttpCommand {
         &mut self,
         data: &Value,
     ) -> Result<BodyStream<Value>, CommandError> {
+        let ws = self.stream.as_deref() == Some("ws");
         let delay = std::mem::take(&mut self.delay);
         let HttpScriptResponse { body, metadata } = execute_script(
             std::mem::take(&mut self.script),
@@ -51,11 +52,14 @@ impl HttpCommand {
             async move |runtime, value| parse_http_response(runtime, value, delay).await,
         )
         .await?;
+        if ws {
+            return Ok(body);
+        }
         if let Some(protocol) = metadata.protocol {
             self.stream = match protocol.as_str() {
                 "http" => None,
-                "sse" | "stream" => Some(protocol),
-                _ => return Err("protocol must be http, sse or stream".into()),
+                "sse" | "stream" | "ws" => Some(protocol),
+                _ => return Err("protocol must be http, sse, stream or ws".into()),
             };
         }
 
@@ -109,6 +113,8 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
             match cmd.as_str() {
                 "a" | "abort" => result.abort = Some(utils::parse_timeout_cmd("abort", args)?),
                 "b" | "body" => result.body = utils::parse_body_cmd(args)?,
+                "d" | "delay" => result.delay = utils::parse_duration_cmd(args)?,
+                "s" | "script" => result.script = parse_script_cmd(&args).await?,
                 "c" | "code" => {
                     if let Some(code) = args.first() {
                         let status = code.parse::<u16>()?;
@@ -119,7 +125,6 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                         result.status = status
                     }
                 }
-                "d" | "delay" => result.delay = utils::parse_duration_cmd(args)?,
                 "e" | "encoding" => {
                     let value = args.into_iter().next().ok_or("missing encoding value")?;
                     let value = parse_encoding(&value)?;
@@ -142,13 +147,7 @@ pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError>
                     }
                     result.keep_alive = utils::parse_duration_cmd(args)?[0];
                 }
-                "sse" => {
-                    result.stream = Some("sse".to_string());
-                }
-                "stream" => {
-                    result.stream = Some("stream".to_string());
-                }
-                "s" | "script" => result.script = parse_script_cmd(&args).await?,
+                "sse" | "stream" | "ws" => result.stream = Some(cmd),
                 _ => {}
             }
             Ok(result)

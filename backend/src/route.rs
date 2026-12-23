@@ -23,8 +23,5 @@ pub fn with_router(r: Router) -> Router {
         )
         .route("/prefix/{prefix}", delete(handler::handle_prefix_delete))
         .route("/log/{id}", get(handler::handle_log_detail))
-        .route("/ws", get(handler::handle_websocket))
-        .route("/ws/", get(handler::handle_websocket))
-        .route("/ws/{*path}", get(handler::handle_websocket))
         .fallback(handler::handle_http)
 }
