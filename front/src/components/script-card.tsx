@@ -8,7 +8,6 @@ type ScriptCardProps<T extends ElementType> = Script & { com?: T } & Omit<Compon
 
 export default function ScriptCard<T extends ElementType = "button">({ com, id, name, source, className, ...rest }: ScriptCardProps<T>) {
   const Com: ElementType = com ?? "button";
-  const lines = useHighlightedCode(source, "js");
 
   return (
     <Com
@@ -34,5 +33,21 @@ export default function ScriptCard<T extends ElementType = "button">({ com, id, 
         {name || id}
       </div>
     </Com>
+  );
+}
+
+function ScriptPreview({ source }: Pick<Script, "source">) {
+  return (
+    <CodeBlockContent
+      wrap
+      lineNumbers
+      className="max-h-16 overflow-hidden rounded-md border p-1 text-[0.2rem] transition-colors group-hover:border-foreground/20"
+    >
+      {useHighlightedCode(source, "js").map((line, index) => (
+        <CodeBlockLine key={index} className="mx-0 px-0 before:min-w-2 in-data-numbered:gap-x-1">
+          {line}
+        </CodeBlockLine>
+      ))}
+    </CodeBlockContent>
   );
 }
