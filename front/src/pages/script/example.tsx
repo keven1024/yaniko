@@ -1,8 +1,23 @@
 import { useFormContext } from "react-hook-form";
-import { useAppConfig } from "@/hooks/use-app";
+import { useAppConfig, type ScriptExample } from "@/hooks/use-app";
 import ScriptPreview from "@/components/script-preview";
+import http from "./examples/http.js?raw";
+import sse from "./examples/sse.js?raw";
+import chatCompletions from "./examples/chat-completions.js?raw";
+import responses from "./examples/responses.js?raw";
+import anthropic from "./examples/anthropic.js?raw";
+import gemini from "./examples/gemini.js?raw";
 
-function ScriptCardItem({ name, source }: { name: string; source: string }) {
+const builtInExamples = [
+  { name: "http", source: http.trimEnd() },
+  { name: "SSE", source: sse.trimEnd() },
+  { name: "OpenAI Chat Completions", source: chatCompletions.trimEnd() },
+  { name: "OpenAI Responses API", source: responses.trimEnd() },
+  { name: "Anthropic Messages", source: anthropic.trimEnd() },
+  { name: "Google Gemini", source: gemini.trimEnd() },
+];
+
+function ScriptCardItem({ name, source }: ScriptExample) {
   const { setValue } = useFormContext<{ source: string }>();
 
   return (
@@ -30,8 +45,8 @@ export default function ExampleScriptList() {
       <h2 className="text-base font-semibold">Examples</h2>
       <p className="text-sm text-muted-foreground">Select an example to replace the code in the editor.</p>
       <div className="flex flex-col gap-2">
-        {config?.script.examples.map((example) => (
-          <ScriptCardItem key={example.name} {...example} />
+        {[...builtInExamples, ...(config?.script.examples ?? [])].map((example, index) => (
+          <ScriptCardItem key={`${index}-${example.name}`} {...example} />
         ))}
       </div>
     </main>

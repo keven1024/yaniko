@@ -4,10 +4,12 @@ import useSWR, { type SWRConfiguration } from "swr";
 import useSWRImmutable from "swr/immutable";
 import { api } from "@/lib/api";
 
+export type ScriptExample = { name: string; source: string };
+
 type AppConfig = {
   log: { expiration: number | null };
   prefix: { expiration: number | null; max: number };
-  script: { expiration: number | null; max: number; examples: { name: string; source: string }[] };
+  script: { expiration: number | null; max: number; examples: ScriptExample[] };
 };
 
 export type Prefix = { prefix: string };

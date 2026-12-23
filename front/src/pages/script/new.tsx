@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import ScriptForm from "./form";
 import { api } from "@/lib/api";
+import http from "./examples/http.js?raw";
 import ExampleScriptList from "./example";
 
 export default function NewScript() {
@@ -8,14 +9,7 @@ export default function NewScript() {
 
   return (
     <ScriptForm
-      defaultValues={{
-        source: `export default function ({ method, path }) {
-  return {
-    status: 200,
-    body: { method, path },
-  };
-}`,
-      }}
+      defaultValues={{ source: http.trimEnd() }}
       onSave={async (changes) => {
         const { id } = await api<{ id: string }>("/script", { method: "POST", body: changes });
         await navigate(`/script/${id}`, { replace: true });
