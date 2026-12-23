@@ -9,13 +9,13 @@ function ScriptCardItem({ name, source }: { name: string; source: string }) {
     <button
       type="button"
       aria-label={name}
-      className="group flex cursor-pointer items-center gap-3 rounded-lg p-2 text-left text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2"
+      className="group flex cursor-pointer items-center gap-2 rounded-lg p-2 text-left text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2"
       onClick={() => setValue("source", source, { shouldDirty: true })}
     >
       <div className="w-28 shrink-0">
-        <ScriptPreview source={source} />
+        <ScriptPreview source={source} className="h-10" />
       </div>
-      <span className="truncate" title={name}>
+      <span className="flex-wrap text-xs py-2" title={name}>
         {name}
       </span>
     </button>
