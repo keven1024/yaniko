@@ -1,0 +1,28 @@
+# 快速开始
+
+## 运行 Docker
+
+TODO
+
+## 配置 config.yaml
+
+将 [backend/config.example.yaml](../backend/config.example.yaml) 复制为 `backend/config.yaml`。将 `token` 替换为至少 32 个字符的随机字符串，并将 `url` 设为实际访问地址。
+
+后端依次读取 `config.yaml`、`.env` 与环境变量（环境变量使用 `_` 作为层级分隔符，例如 `DATABASE_URL` 对应 `database.url`）。
+
+| 字段 | 说明 | 默认值或示例 |
+| --- | --- | --- |
+| `host` | 监听地址 | `127.0.0.1` |
+| `port` | 监听端口 | `5101` |
+| `url` | 应用对外 URL，会写入请求回显 | `http://localhost:5101` |
+| `max_body_size` | 请求正文大小上限（字节） | `10485760` |
+| `token` | 会话 cookie 签名密钥，至少 32 个字符 | 请自行设置 |
+| `database.url` | 数据库连接 URL | `sqlite://data.db?mode=rwc` |
+| `log.expiration` | 请求日志保留时间（秒） | `259200`（3 天） |
+| `prefix.expiration` | 前缀有效期（秒） | `604800`（7 天） |
+| `prefix.max` | 每个会话最多可保留的未过期前缀数 | `5` |
+| `script.expiration` | 脚本有效期（秒） | `2592000`（30 天） |
+| `script.max` | 每个会话最多可保留的未过期脚本数 | `20` |
+| `script.examples` | 可选的脚本示例列表，每项需填写非空的名称 `name` 和源码 `source` | 省略时为 `[]` |
+
+示例配置文件在 `script.examples` 中预置了 HTTP、SSE 和多个 AI 接口的脚本。**`GET /system/config` 会公开返回示例名称和完整源码，请勿在示例中写入密钥或其他敏感信息。**
