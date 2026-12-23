@@ -1,5 +1,8 @@
 use super::RequestGuard;
-use crate::{domain::request_log::Outcome, utils};
+use crate::{
+    domain::request_log::Outcome,
+    utils::{self, ScriptRuntime},
+};
 use async_stream::{stream, try_stream};
 use axum::{
     body::Body,
@@ -8,6 +11,7 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
     },
 };
+use boa_engine::{JsObject, JsString, JsValue};
 use futures_core::Stream;
 use futures_lite::StreamExt;
 use rand::prelude::IndexedRandom;
@@ -154,4 +158,16 @@ pub fn sse_response(
     }
     sse.keep_alive(KeepAlive::new().interval(keep_alive).text("keep-alive"))
         .into_response()
+}
+
+pub async fn resolve_body(
+    runtime: &mut ScriptRuntime,
+    object: JsObject,
+) -> Result<JsValue, Box<dyn std::error::Error>> {
+    let body = object.get(JsString::from("body"), &mut runtime.context)?;
+    let body = match body.as_callable() {
+        Some(function) => function.call(&object.into(), &[], &mut runtime.context)?,
+        None => body,
+    };
+    runtime.resolve(body).await
 }

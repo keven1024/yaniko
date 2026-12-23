@@ -1,6 +1,7 @@
 use super::BodyStream;
-use crate::utils;
+use crate::utils::{ScriptGeneratorRuntime, ScriptRuntime};
 use async_stream::try_stream;
+use boa_engine::JsValue;
 use serde::{Serialize, de::DeserializeOwned};
 use std::sync::OnceLock;
 use std::{error::Error, io};
@@ -11,11 +12,6 @@ use tokio::{
 };
 
 type NextRequest<T> = oneshot::Sender<io::Result<Option<T>>>;
-
-pub enum ScriptResult<T, Chunk> {
-    Value(T),
-    Stream(BodyStream<Chunk>),
-}
 
 type Job = Box<dyn FnOnce() + Send>;
 
@@ -39,14 +35,11 @@ pub fn init_script() {
     });
 }
 
-pub async fn execute_script<T, Chunk>(
+pub async fn execute_script<T: Send + 'static>(
     script: String,
     props: impl Serialize + Send + 'static,
-) -> Result<ScriptResult<T, Chunk>, Box<dyn Error + Send + Sync>>
-where
-    T: DeserializeOwned + Send + 'static,
-    Chunk: DeserializeOwned + Send + 'static,
-{
+    parse: impl AsyncFnOnce(ScriptRuntime, JsValue) -> Result<T, Box<dyn Error>> + Send + 'static,
+) -> Result<T, Box<dyn Error + Send + Sync>> {
     let (tx, rx) = oneshot::channel();
 
     EXECUTOR
@@ -54,13 +47,20 @@ where
         .ok_or("script executor not initialized")?
         .send(Box::new(move || {
             tokio::task::spawn_local(async move {
-                let _ = tx.send(run(script, props).await);
+                // Boa 的值和上下文只能在脚本线程内使用。
+                let result = async {
+                    let mut runtime = ScriptRuntime::new()?;
+                    let value = runtime.run(&script, props).await?;
+                    parse(runtime, value).await
+                }
+                .await;
+                let _ = tx.send(result.map_err(|e| e.to_string()));
             });
         }))
         .await
         .map_err(|_| "script executor closed")?;
 
-    rx.await?
+    Ok(rx.await??)
 }
 
 async fn run<T: DeserializeOwned, Chunk: DeserializeOwned + Send + 'static>(
