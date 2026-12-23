@@ -1,3 +1,4 @@
 {
-    "commentTranslate.source": "Bing"
+    "commentTranslate.source": "Google",
+    "rust-analyzer.check.command": "clippy"
 }
