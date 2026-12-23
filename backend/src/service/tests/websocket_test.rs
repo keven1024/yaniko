@@ -63,12 +63,15 @@ async fn requires_script_id() {
 #[tokio::test]
 async fn sends_script_result_as_one_frame() {
     crate::service::script::init_script();
-    let mut body = WsCommand {
-        script: "export default ({body}) => body".into(),
+    let mut command = WsCommand {
+        script: "export default ({body}) => ({body})".into(),
         body: vec!["ignored".into()],
         ..Default::default()
-    }
-    .build_body_stream(json!({"body":{"text":"/s:123"}}));
+    };
+    let mut body = command
+        .execute_script(json!({"body":{"text":"/s:123"}}))
+        .await
+        .unwrap();
     assert_eq!(
         body.next().await.unwrap().unwrap(),
         json!({"text":"/s:123"})
@@ -80,11 +83,12 @@ async fn sends_script_result_as_one_frame() {
 #[tokio::test]
 async fn streams_script_frames_until_error() {
     crate::service::script::init_script();
-    let mut body = WsCommand {
-        script: "export default function* () { yield 1; yield 2; throw Error('failed'); }".into(),
+    let mut command = WsCommand {
+        script: "export default () => ({ *body() { yield 1; yield 2; throw Error('failed'); } })"
+            .into(),
         ..Default::default()
-    }
-    .build_body_stream(Value::Null);
+    };
+    let mut body = command.execute_script(Value::Null).await.unwrap();
     for expected in [1, 2] {
         assert_eq!(body.next().await.unwrap().unwrap(), expected);
     }

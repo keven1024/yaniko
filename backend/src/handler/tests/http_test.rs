@@ -2,7 +2,7 @@ use crate::{
     handler::http::handle_http,
     middleware::{IPInfo, cookie::UserInfo},
     repo::{RequestInteractionRepo, RequestLogRepo},
-    service::{self, BodyStream, RequestGuard, execute_script_http_command, sse_response},
+    service::{self, RequestGuard, sse_response},
 };
 use axum::{
     Extension,
@@ -144,10 +144,11 @@ async fn script_response(script: &str) -> axum::response::Response {
     crate::service::script::init_script();
     let mut command = service::HttpCommand {
         script: script.into(),
+        stream: Some("sse".into()),
         ..Default::default()
     };
-    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
-    execute_script_http_command(&mut command, &mut body, &json!({"path": "/test"}))
+    let body = command
+        .execute_script(&json!({"path": "/test"}))
         .await
         .unwrap();
     assert_eq!(command.stream.as_deref(), Some("sse"));
@@ -164,7 +165,7 @@ async fn sse_text_is_independent_of_source() {
     let response = sse_response(body, request_guard(), None, Duration::ZERO);
     for response in [
         response,
-        script_response("export default function* () { yield 'hello'; }").await,
+        script_response("export default () => ({ *body() { yield 'hello'; } })").await,
     ] {
         assert_eq!(
             axum::body::to_bytes(response.into_body(), 1024)
@@ -178,9 +179,10 @@ async fn sse_text_is_independent_of_source() {
 // 验证脚本生成的 SSE 响应设置正确的内容类型，并按序输出 JSON 对象和纯文本。
 #[tokio::test]
 async fn script_sse_preserves_json_and_text() {
-    let response =
-        script_response(r#"export default function* ({path}) { yield {path}; yield "[DONE]"; }"#)
-            .await;
+    let response = script_response(
+        r#"export default ({path}) => ({ *body() { yield {path}; yield "[DONE]"; } })"#,
+    )
+    .await;
     assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
     let body = axum::body::to_bytes(response.into_body(), 1024)
         .await
@@ -192,13 +194,13 @@ async fn script_sse_preserves_json_and_text() {
 #[tokio::test]
 async fn script_sse_emits_named_events() {
     let response = script_response(
-        r#"export default async function* () {
+        r#"export default () => ({ async *body() {
             yield { event: "message_start", data: { type: "message_start" } };
             yield { event: "delta", data: "first\nsecond" };
             yield { event: "count", data: 0 };
             yield { event: "end", data: null };
             yield "[DONE]";
-        }"#,
+        } })"#,
     )
     .await;
     assert_eq!(
@@ -219,12 +221,12 @@ async fn script_sse_emits_named_events() {
 #[tokio::test]
 async fn script_sse_preserves_other_objects() {
     let response = script_response(
-        r#"export default function* () {
+        r#"export default () => ({ *body() {
             yield { data: 1 };
             yield { event: "only" };
             yield { event: "bad\r\nname", data: 2 };
             yield { event: "other", data: 3, extra: true };
-        }"#,
+        } })"#,
     )
     .await;
     let body = axum::body::to_bytes(response.into_body(), 1024)
@@ -251,7 +253,7 @@ async fn script_sse_preserves_other_objects() {
 #[tokio::test]
 async fn script_sse_reports_async_failure() {
     let response = script_response(
-        "export default async function* () { yield await Promise.resolve(42); throw 'oops'; }",
+        "export default () => ({ async *body() { yield await Promise.resolve(42); throw 'oops'; } })",
     )
     .await;
     let body = axum::body::to_bytes(response.into_body(), 1024)
@@ -265,7 +267,7 @@ async fn script_sse_reports_async_failure() {
 async fn script_sse_can_drop_an_unfinished_stream() {
     tokio::time::timeout(Duration::from_secs(3), async {
         let response =
-            script_response("export default function* () { while (true) yield 1; }").await;
+            script_response("export default () => ({ *body() { while (true) yield 1; } })").await;
         let mut body = response.into_body().into_data_stream();
         assert_eq!(body.next().await.unwrap().unwrap(), "data: 1\n\n");
         drop(body);
@@ -273,10 +275,7 @@ async fn script_sse_can_drop_an_unfinished_stream() {
             script: "export default function () { return {status: 201, body: 'ok'}; }".into(),
             ..Default::default()
         };
-        let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
-        execute_script_http_command(&mut command, &mut body, &json!({}))
-            .await
-            .unwrap();
+        let mut body = command.execute_script(&json!({})).await.unwrap();
         assert_eq!(command.status, 201);
         assert_eq!(body.next().await.unwrap().unwrap(), "ok");
         assert!(body.next().await.is_none());

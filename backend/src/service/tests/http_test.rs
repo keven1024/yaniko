@@ -1,4 +1,4 @@
-use crate::service::{BodyStream, execute_script_http_command, parse_http_command};
+use crate::service::parse_http_command;
 use serde_json::Value;
 
 // 验证简写和全写命令都能解析状态码、响应头、响应体和延迟。
@@ -113,11 +113,7 @@ async fn script_failure_preserves_message() {
         script: "export default function () { throw 'oops'; }".into(),
         ..Default::default()
     };
-    let mut body: BodyStream<Value> = Box::pin(futures_lite::stream::empty());
-    let error = execute_script_http_command(&mut command, &mut body, &Value::Null)
-        .await
-        .err()
-        .unwrap();
+    let error = command.execute_script(&Value::Null).await.err().unwrap();
     assert!(error.to_string().contains("oops"));
 }
 

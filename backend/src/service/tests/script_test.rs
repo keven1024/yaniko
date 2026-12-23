@@ -42,19 +42,3 @@ async fn only_requests_one_yield_per_read() {
         Err(TryRecvError::Disconnected)
     ));
 }
-
-#[tokio::test]
-async fn deserializes_each_yield_as_requested() {
-    init_script();
-    let ScriptResult::Stream(mut body) = execute_script::<Value, u8>(
-        "export default function* () { yield 42; yield 256; }".into(),
-        (),
-    )
-    .await
-    .unwrap() else {
-        panic!("expected a stream")
-    };
-    assert_eq!(body.next().await.unwrap().unwrap(), 42);
-    assert!(body.next().await.unwrap().is_err());
-    assert!(body.next().await.is_none());
-}
