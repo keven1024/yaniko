@@ -1,11 +1,12 @@
 use crate::{
     domain::{
-        request_interaction::Model as Interaction,
+        request_interaction::Model as RequestInteraction,
         request_log::{Model as RequestLog, Outcome},
     },
     infra::{DB, DbResult, get_db},
     repo::{RequestInteractionRepo, RequestLogRepo},
 };
+use LogEvent::{Create, Interaction, Update};
 use serde_json::Value;
 use std::{collections::HashMap, sync::OnceLock, time::Duration};
 use tokio::{
@@ -15,7 +16,7 @@ use tokio::{
 use uuid::Uuid;
 
 const CAPACITY: usize = 10_000;
-const FLUSH_EVENTS: usize = 1_000;
+const FLUSH_SIZE: usize = 1_000;
 
 static LOG_WORKER: OnceLock<LogWorker> = OnceLock::new();
 
@@ -27,7 +28,7 @@ pub fn init_log_worker() -> impl AsyncFnOnce() {
     );
     let task = tokio::spawn(writer.run(get_db()));
     async move || {
-        let _ = stop.send(());
+        stop();
         task.await.expect("log worker failed");
     }
 }
@@ -43,7 +44,7 @@ pub enum LogEvent {
         payload: Option<Value>,
         finish: Option<(Outcome, f64)>,
     },
-    Interaction(Interaction),
+    Interaction(RequestInteraction),
 }
 
 #[derive(Clone)]
@@ -156,8 +157,8 @@ impl LogWriter {
         let mut interactions = Vec::new();
         for (_, event) in self.logs.drain() {
             match event {
-                LogEvent::Create(log) => creates.push(log),
-                LogEvent::Update {
+                Create(log) => creates.push(log),
+                Update {
                     id,
                     payload,
                     finish,
@@ -171,8 +172,22 @@ impl LogWriter {
                         ..Default::default()
                     });
                 }
-                LogEvent::Interaction(row) => interactions.push(row),
+                Interaction(row) => interactions.push(row),
             }
         }
+        let logs = RequestLogRepo::new(db);
+        let interaction_repo = RequestInteractionRepo::new(db);
+        save(creates, |rows| logs.create_many(rows)).await;
+        save(updates, |rows| logs.update_many(rows)).await;
+        save(interactions, |rows| interaction_repo.create_many(rows)).await;
+    }
+}
+
+async fn save<T>(rows: Vec<T>, write: impl AsyncFnOnce(Vec<T>) -> DbResult<()>) {
+    let count = rows.len();
+    if count > 0
+        && let Err(error) = write(rows).await
+    {
+        tracing::error!(%error, count, "failed to save request log batch");
     }
 }
