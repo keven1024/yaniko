@@ -7,16 +7,9 @@ use crate::{
     repo::{RequestInteractionRepo, RequestLogRepo},
 };
 use serde_json::Value;
-use std::{
-    collections::HashMap,
-    sync::{
-        Arc, OnceLock,
-        atomic::{AtomicUsize, Ordering},
-    },
-    time::Duration,
-};
+use std::{collections::HashMap, sync::OnceLock, time::Duration};
 use tokio::{
-    sync::{mpsc, oneshot},
+    sync::{mpsc, watch},
     time::{self, MissedTickBehavior},
 };
 use uuid::Uuid;
@@ -42,25 +35,144 @@ pub fn init_log_worker() -> impl AsyncFnOnce() {
 pub fn get_log_worker() -> Option<LogWorker> {
     LOG_WORKER.get().cloned()
 }
+
+pub enum LogEvent {
+    Create(RequestLog),
+    Update {
+        id: Uuid,
+        payload: Option<Value>,
+        finish: Option<(Outcome, f64)>,
+    },
+    Interaction(Interaction),
+}
+
 #[derive(Clone)]
 pub struct LogWorker {
-    pub(super) sender: mpsc::Sender<LogEvent>,
-    dropped: Arc<AtomicUsize>,
+    sender: watch::Receiver<Option<mpsc::Sender<LogEvent>>>,
 }
 
 impl LogWorker {
-    pub(crate) fn channel() -> (Self, LogWriter, oneshot::Sender<()>) {
+    pub(crate) fn channel() -> (Self, LogWriter, impl FnOnce()) {
         let (sender, receiver) = mpsc::channel(CAPACITY);
-        let (stop, shutdown) = oneshot::channel();
-        let worker = Self {
-            sender,
-            dropped: Arc::default(),
+        // 停机时停止发放新发送端，已有请求和取消任务仍能写完终态。
+        let (stop, sender) = watch::channel(Some(sender));
+        (
+            Self { sender },
+            LogWriter {
+                receiver,
+                logs: HashMap::new(),
+            },
+            move || {
+                stop.send_replace(None);
+            },
+        )
+    }
+
+    pub(super) fn sender(&self) -> Option<mpsc::Sender<LogEvent>> {
+        self.sender.borrow().clone()
+    }
+
+    pub(super) async fn closed(&self) {
+        let _ = self.sender.clone().wait_for(Option::is_none).await;
+    }
+}
+
+pub struct LogWriter {
+    receiver: mpsc::Receiver<LogEvent>,
+    logs: HashMap<Uuid, LogEvent>,
+}
+
+impl LogWriter {
+    pub async fn run(mut self, db: &DB) {
+        let mut timer = time::interval(Duration::from_secs(1));
+        timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        timer.tick().await;
+        loop {
+            tokio::select! {
+                event = self.receiver.recv() => {
+                    let Some(event) = event else { break };
+                    self.merge(event);
+                    if self.logs.len() < FLUSH_SIZE { continue; }
+                }
+                _ = timer.tick() => {}
+            }
+            self.flush(db).await;
+        }
+        self.flush(db).await;
+    }
+
+    fn merge(&mut self, event: LogEvent) {
+        let id = match &event {
+            Create(log) => log.id,
+            Update { id, .. } => *id,
+            Interaction(row) => row.id,
         };
-        let writer = LogWriter {
-            receiver,
-            dropped: worker.dropped.clone(),
-            shutdown,
-        };
-        (worker, writer, stop)
+        match (self.logs.get_mut(&id), event) {
+            (
+                Some(Create(log)),
+                Update {
+                    payload, finish, ..
+                },
+            ) => {
+                if payload.is_some() {
+                    log.payload = payload;
+                }
+                if log.outcome.is_none()
+                    && let Some((outcome, duration)) = finish
+                {
+                    log.outcome = Some(outcome);
+                    log.duration = Some(duration);
+                }
+            }
+            (
+                Some(Update {
+                    payload: previous,
+                    finish: first,
+                    ..
+                }),
+                Update {
+                    payload, finish, ..
+                },
+            ) => {
+                if payload.is_some() {
+                    *previous = payload;
+                }
+                if first.is_none() {
+                    *first = finish;
+                }
+            }
+            (_, event) => {
+                self.logs.insert(id, event);
+            }
+        }
+    }
+
+    async fn flush(&mut self, db: &DB) {
+        if self.logs.is_empty() {
+            return;
+        }
+        let mut creates = Vec::new();
+        let mut updates = Vec::new();
+        let mut interactions = Vec::new();
+        for (_, event) in self.logs.drain() {
+            match event {
+                LogEvent::Create(log) => creates.push(log),
+                LogEvent::Update {
+                    id,
+                    payload,
+                    finish,
+                } => {
+                    let (outcome, duration) = finish.unzip();
+                    updates.push(RequestLog {
+                        id,
+                        payload,
+                        outcome,
+                        duration,
+                        ..Default::default()
+                    });
+                }
+                LogEvent::Interaction(row) => interactions.push(row),
+            }
+        }
     }
 }
