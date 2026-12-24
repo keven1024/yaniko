@@ -2,16 +2,22 @@ use crate::infra::{DB, DbResult};
 
 use sea_orm::entity::prelude::Uuid;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, Condition, DbBackend, EntityTrait, ExprTrait, NotSet, Order,
+    ColumnTrait, Condition, ConnectionTrait, DbBackend, EntityTrait, ExprTrait, Order,
     PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
-    sea_query::{BinOper, Expr, LikeExpr},
+    sea_query::{BinOper, Expr, Func, IntoIden, LikeExpr, Query, TableRef},
 };
 
 use crate::{
     config::get_config,
     domain::request_log::Model,
-    schema::{request_interaction, request_log},
-    utils::non_default,
+    schema::{
+        request_interaction,
+        request_log::{
+            self,
+            Column::{Duration, Id, Outcome, Payload},
+        },
+    },
+    utils::{non_default, timestamp_or_now, uuid_or_new},
 };
 
 #[derive(Clone, Copy)]
@@ -53,32 +59,37 @@ impl<'a> RequestLogRepo<'a> {
             })
     }
 
-    pub async fn create(&self, model: Model) -> DbResult<Model> {
-        Ok(request_log::ActiveModel {
-            id: if model.id.is_nil() {
-                NotSet
-            } else {
-                Set(model.id)
-            },
-            session_id: Set(model.session_id),
-            method: Set(model.method),
-            protocol: Set(model.protocol.into()),
-            status: Set(model.status),
-            outcome: Set(model.outcome.map(Into::into)),
-            duration: Set(model.duration),
-            path: Set(model.path),
-            ip: Set(model.ip),
-            payload: Set(model.payload),
-            ..Default::default()
-        }
-        .insert(&self.conn.get()?)
-        .await?
-        .into())
+    pub async fn create_many(&self, models: Vec<Model>) -> DbResult<()> {
+        super::insert_many(
+            self.conn,
+            models.into_iter().map(|model| request_log::ActiveModel {
+                id: Set(uuid_or_new(model.id)),
+                created_at: Set(timestamp_or_now(model.created_at)),
+                session_id: Set(model.session_id),
+                method: Set(model.method),
+                protocol: Set(model.protocol.into()),
+                status: Set(model.status),
+                outcome: Set(model.outcome.map(Into::into)),
+                duration: Set(model.duration),
+                path: Set(model.path),
+                ip: Set(model.ip),
+                payload: Set(model.payload),
+                ..Default::default()
+            }),
+        )
+        .await
+    }
+
+    fn is_not_finish() -> Condition {
+        Condition::all()
+            .add(Outcome.is_null())
+            .add(super::unexpired(
+                request_log::Column::CreatedAt,
+                get_config().log.expiration,
+            ))
     }
 
     pub async fn update(&self, model: Model) -> DbResult<Model> {
-        use request_log::Column;
-
         let mut update = request_log::Entity::update(request_log::ActiveModel {
             id: Set(model.id),
             outcome: non_default(model.outcome.map(Into::into)),
@@ -88,14 +99,62 @@ impl<'a> RequestLogRepo<'a> {
         })
         .validate()?;
         if model.outcome.is_some() {
-            update = update
-                .filter(Column::Outcome.is_null())
-                .filter(super::unexpired(
-                    Column::CreatedAt,
-                    get_config().log.expiration,
-                ));
+            update = update.filter(Self::is_not_finish());
         }
         Ok(update.exec(&self.conn.get()?).await?.into())
+    }
+
+    /// 每个 UUID 传入一条合并后的修改，未提供的字段保留原值。
+    pub async fn update_many(&self, mut models: Vec<Model>) -> DbResult<()> {
+        models.retain(|m| m.outcome.is_some() || m.duration.is_some() || m.payload.is_some());
+        if models.is_empty() {
+            return Ok(());
+        }
+        self.conn
+            .with_tx(async move |tx| {
+                for batch in models.chunks_mut(super::BATCH_SIZE) {
+                    let rows = batch
+                        .iter_mut()
+                        .map(|m| {
+                            (
+                                m.id,
+                                m.outcome.map(request_log::Outcome::from),
+                                m.duration,
+                                m.payload.take(),
+                            )
+                                .into()
+                        })
+                        .collect();
+
+                    // SQLite 和 PostgreSQL 均按 VALUES 中的顺序命名列。
+                    let [id, outcome, duration, payload] =
+                        ["column1", "column2", "column3", "column4"]
+                            .map(|name| Expr::col(("v", name)));
+                    // SQLx 将 PostgreSQL 的 JSON 参数绑定为 jsonb，需与表列类型一致。
+                    let payload = match tx.get_database_backend() {
+                        DbBackend::Postgres => payload.cast_as("json"),
+                        _ => payload,
+                    };
+                    let keep = |column, value| Func::coalesce([value, Expr::col(column)]);
+                    tx.execute(
+                        Query::update()
+                            .table(request_log::Entity)
+                            .from(TableRef::ValuesList(rows, "v".into_iden()))
+                            .value(Outcome, keep(Outcome, outcome.clone()))
+                            .value(Duration, keep(Duration, duration))
+                            .value(Payload, keep(Payload, payload))
+                            .and_where(Expr::col(Id).eq(id))
+                            .cond_where(
+                                Condition::any()
+                                    .add(outcome.is_null())
+                                    .add(Self::is_not_finish()),
+                            ),
+                    )
+                    .await?;
+                }
+                Ok(())
+            })
+            .await
     }
 
     pub async fn get_by_id(&self, id: Uuid) -> DbResult<Option<Model>> {
@@ -132,16 +191,11 @@ impl<'a> RequestLogRepo<'a> {
                 request_log::Column::CreatedAt,
                 get_config().log.expiration,
             ));
-        let total = query
-            .clone()
-            .select_only()
-            .column(request_log::Column::Id)
-            .count(&db)
-            .await?;
+        let total = query.clone().select_only().column(Id).count(&db).await?;
         let logs = query
-            .select_except([request_log::Column::Payload])
+            .select_except([Payload])
             .order_by(sort, order)
-            .order_by_desc(request_log::Column::Id)
+            .order_by_desc(Id)
             .offset(offset)
             .limit(limit)
             .all(&db)
