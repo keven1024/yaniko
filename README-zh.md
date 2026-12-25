@@ -42,9 +42,52 @@ Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径
 
 ## 📸 界面预览
 
-> 截图整理中，欢迎提交 PR 补充。
-
-计划收录：HTTP 工作台、请求构造面板、响应列表、日志列表、日志详情、WebSocket 工作台。
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>首页</b><br>
+      <img src="image/home.png" alt="首页"><br>
+      首页入口与功能示例
+    </td>
+    <td width="50%" align="center">
+      <b>HTTP 工作台</b><br>
+      <img src="image/http.png" alt="HTTP 工作台"><br>
+      在请求地址中组合路径命令，发送后可在右侧查看本次运行列表
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>资源库</b><br>
+      <img src="image/library.png" alt="资源库"><br>
+      管理当前会话的前缀与脚本
+    </td>
+    <td width="50%" align="center">
+      <b>请求日志</b><br>
+      <img src="image/log.png" alt="请求日志"><br>
+      按时间、方法、状态码与协议筛选请求记录
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>日志详情</b><br>
+      <img src="image/log-detail.png" alt="日志详情"><br>
+      以抽屉形式查看请求与响应的头部、正文和交互分片
+    </td>
+    <td width="50%" align="center">
+      <b>创建脚本</b><br>
+      <img src="image/script-new.png" alt="创建脚本"><br>
+      使用内置示例快速编写 JavaScript 响应脚本
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>编辑与调试脚本</b><br>
+      <img src="image/script-edit.png" alt="编辑与调试脚本"><br>
+      保存脚本后可继续编辑，并在右侧直接发送请求验证响应
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## 📝 开发路线图
 
