@@ -1,9 +1,7 @@
 use crate::domain::request_log::{Model as RequestLog, Outcome, Protocol};
 use crate::handler::response;
-use crate::infra::get_db;
 use crate::middleware::{IPInfo, cookie::UserInfo};
-use crate::repo::{RequestInteractionRepo, RequestLogRepo};
-use crate::service;
+use crate::service::{self, LogEvent};
 use crate::utils;
 use axum::{
     Extension,
@@ -139,22 +137,26 @@ pub async fn handle_http(
         }
     };
 
-    let payload = service::build_http_payload(
-        &parts.headers,
-        request_body_info,
-        response.headers(),
-        response_body,
-    );
-    let completed = command.stream.is_none()
-        || parts.method == axum::http::Method::HEAD
-        || matches!(
-            response.status(),
-            StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED
-        );
-    if let Some(id) = guard
-        .update_request_log(completed.then_some(Outcome::Completed), Some(payload))
-        .await
-    {
+    if let Some(id) = guard.id() {
+        let mut log = RequestLog {
+            payload: Some(service::build_http_payload(
+                &parts.headers,
+                request_body_info,
+                response.headers(),
+                response_body,
+            )),
+            ..Default::default()
+        };
+        if command.stream.is_none()
+            || parts.method == axum::http::Method::HEAD
+            || matches!(
+                response.status(),
+                StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED
+            )
+        {
+            log.outcome = Some(Outcome::Completed);
+        }
+        guard.upsert_log_event(LogEvent::Update(log)).await;
         response.headers_mut().insert(
             "yaniko-request-id",
             HeaderValue::from_str(&id.to_string())

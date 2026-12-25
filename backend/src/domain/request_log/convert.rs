@@ -20,6 +20,15 @@ impl From<crate::schema::request_log::Model> for Model {
     }
 }
 
+impl From<Outcome> for Model {
+    fn from(outcome: Outcome) -> Self {
+        Self {
+            outcome: Some(outcome),
+            ..Default::default()
+        }
+    }
+}
+
 impl From<DbOutcome> for Outcome {
     fn from(outcome: DbOutcome) -> Self {
         match outcome {
