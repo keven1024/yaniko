@@ -1,5 +1,7 @@
 <div align="center"><a name="readme-top"></a>
 
+<img src="image/logo.png" alt="Yaniko Logo" width="128" style="border-radius: 12px;" />
+
 # Yaniko
 
 Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径里组合命令，就能构造 HTTP、SSE 与分片流式响应；也可以借助 WebSocket 路径命令回放消息流。前端提供 HTTP 工作台与请求日志面板，方便边调试边查看结果。
