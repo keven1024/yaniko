@@ -57,7 +57,7 @@ pub async fn ws_response(
                     };
                     let started_at = Instant::now();
                     let msg = parse_message(message);
-                    guard.create_interaction_log(Direction::Inbound, index, msg.clone()).await;
+                    guard.upsert_log_event(LogEvent::interaction(Direction::Inbound, index, msg.clone())).await;
                     index += 1;
                     let Ok(mut command) = parse_http_command(msg["text"].as_str().unwrap_or_default()).await else {
                         send_frame(&mut socket, &guard, &mut index, json!({"error":"parse command fail"})).await?;
@@ -91,13 +91,15 @@ pub async fn ws_response(
                     }
                     Ok::<_, axum::Error>(Continue(()))
                 };
-                let result = match cutoff {
-                    Some(at) => tokio::select! {
-                        biased;
-                        _ = tokio::time::sleep_until(at) => break Outcome::Aborted,
-                        result = next, if Instant::now() < at => result,
-                    },
-                    None => next.await,
+                let result = tokio::select! {
+                    biased;
+                    _ = guard.closed() => break Outcome::Aborted,
+                    _ = async {
+                        if let Some(at) = cutoff {
+                            tokio::time::sleep_until(at).await;
+                        }
+                    }, if cutoff.is_some() => break Outcome::Aborted,
+                    result = next, if cutoff.is_none_or(|at| Instant::now() < at) => result,
                 };
                 match result {
                     Ok(Continue(())) => continue,
@@ -117,7 +119,7 @@ async fn send_frame(
 ) -> Result<(), axum::Error> {
     socket.send(Message::Text(value.to_string().into())).await?;
     guard
-        .create_interaction_log(Direction::Outbound, *index, value)
+        .upsert_log_event(LogEvent::interaction(Direction::Outbound, *index, value))
         .await;
     *index += 1;
     Ok(())
