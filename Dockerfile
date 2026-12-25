@@ -2,6 +2,7 @@ FROM node:alpine AS frontend
 WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY front/package.json ./front/
+RUN command -v corepack || npm install --global corepack
 RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 COPY front/index.html front/tsconfig*.json front/vite.config.ts ./front/
 COPY front/src ./front/src
