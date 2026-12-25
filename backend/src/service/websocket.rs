@@ -32,6 +32,9 @@ pub async fn ws_response(
     let ws = WebSocketUpgrade::from_request_parts(parts, &())
         .await
         .map_err(IntoResponse::into_response)?;
+    let shutdown = utils::get_shutdown();
+    // 在 Axum 派发升级任务前登记，避免停机漏等尚未执行的回调。
+    let task = shutdown.tasks.token();
     Ok(ws
         .max_message_size(get_config().max_body_size)
         .on_upgrade(move |mut socket| async move {
@@ -93,7 +96,7 @@ pub async fn ws_response(
                 };
                 let result = tokio::select! {
                     biased;
-                    _ = guard.closed() => break Outcome::Aborted,
+                    _ = shutdown.token.cancelled() => break Outcome::Aborted,
                     _ = async {
                         if let Some(at) = cutoff {
                             tokio::time::sleep_until(at).await;
@@ -108,6 +111,7 @@ pub async fn ws_response(
                 }
             };
             guard.upsert_log_event(LogEvent::Update(outcome.into())).await;
+            drop(task);
         }))
 }
 

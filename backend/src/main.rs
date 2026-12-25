@@ -21,7 +21,6 @@ use crate::config::get_config;
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt::init();
-    let app = with_middleware(with_router(Router::new()));
 
     let cfg = get_config();
 
@@ -41,6 +40,7 @@ async fn main() {
         listener.local_addr().unwrap()
     );
     let shutdown_logs = service::init_log_queue();
+    let app = with_middleware(with_router(Router::new()));
 
     axum::serve(
         listener,

@@ -1,4 +1,24 @@
+use std::sync::LazyLock;
 use tokio::signal;
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
+
+pub fn get_shutdown() -> &'static Shutdown {
+    static SHUTDOWN: LazyLock<Shutdown> = LazyLock::new(Shutdown::default);
+    &SHUTDOWN
+}
+
+#[derive(Clone, Default)]
+pub struct Shutdown {
+    pub token: CancellationToken,
+    pub tasks: TaskTracker,
+}
+
+impl Shutdown {
+    pub async fn close_and_wait(&self) {
+        self.tasks.close();
+        self.tasks.wait().await;
+    }
+}
 
 pub async fn shutdown_signal() {
     let ctrl_c = async {
@@ -26,4 +46,5 @@ pub async fn shutdown_signal() {
             println!("\nReceived SIGTERM, shutting down gracefully...");
         }
     }
+    get_shutdown().token.cancel();
 }
