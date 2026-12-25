@@ -1,13 +1,9 @@
 use crate::{
-    domain::{
-        request_interaction::Model as RequestInteraction,
-        request_log::{Model as RequestLog, Outcome},
-    },
+    domain::{request_interaction::Model as RequestInteraction, request_log::Model as RequestLog},
     infra::{DB, DbResult, get_db},
     repo::{RequestInteractionRepo, RequestLogRepo},
 };
 use LogEvent::{Create, Interaction, Update};
-use serde_json::Value;
 use std::{collections::HashMap, sync::OnceLock, time::Duration};
 use tokio::{
     sync::{mpsc, watch},
@@ -18,48 +14,44 @@ use uuid::Uuid;
 const CAPACITY: usize = 10_000;
 const FLUSH_SIZE: usize = 1_000;
 
-static LOG_WORKER: OnceLock<LogWorker> = OnceLock::new();
+static LOG_QUEUE: OnceLock<LogQueue> = OnceLock::new();
 
-pub fn init_log_worker() -> impl AsyncFnOnce() {
-    let (worker, writer, stop) = LogWorker::channel();
+pub fn init_log_queue() -> impl AsyncFnOnce() {
+    let (queue, worker, stop) = LogQueue::channel();
     assert!(
-        LOG_WORKER.set(worker).is_ok(),
-        "log worker already initialized"
+        LOG_QUEUE.set(queue).is_ok(),
+        "log queue already initialized"
     );
-    let task = tokio::spawn(writer.run(get_db()));
+    let task = tokio::spawn(worker.run(get_db()));
     async move || {
         stop();
         task.await.expect("log worker failed");
     }
 }
 
-pub fn get_log_worker() -> Option<LogWorker> {
-    LOG_WORKER.get().cloned()
+pub fn get_log_queue() -> Option<LogQueue> {
+    LOG_QUEUE.get().cloned()
 }
 
 pub enum LogEvent {
     Create(RequestLog),
-    Update {
-        id: Uuid,
-        payload: Option<Value>,
-        finish: Option<(Outcome, f64)>,
-    },
+    Update(RequestLog),
     Interaction(RequestInteraction),
 }
 
 #[derive(Clone)]
-pub struct LogWorker {
+pub struct LogQueue {
     sender: watch::Receiver<Option<mpsc::Sender<LogEvent>>>,
 }
 
-impl LogWorker {
-    pub(crate) fn channel() -> (Self, LogWriter, impl FnOnce()) {
+impl LogQueue {
+    pub fn channel() -> (Self, LogWorker, impl FnOnce()) {
         let (sender, receiver) = mpsc::channel(CAPACITY);
         // 停机时停止发放新发送端，已有请求和取消任务仍能写完终态。
         let (stop, sender) = watch::channel(Some(sender));
         (
             Self { sender },
-            LogWriter {
+            LogWorker {
                 receiver,
                 logs: HashMap::new(),
             },
@@ -69,21 +61,21 @@ impl LogWorker {
         )
     }
 
-    pub(super) fn sender(&self) -> Option<mpsc::Sender<LogEvent>> {
+    pub fn sender(&self) -> Option<mpsc::Sender<LogEvent>> {
         self.sender.borrow().clone()
     }
 
-    pub(super) async fn closed(&self) {
+    pub async fn closed(&self) {
         let _ = self.sender.clone().wait_for(Option::is_none).await;
     }
 }
 
-pub struct LogWriter {
+pub struct LogWorker {
     receiver: mpsc::Receiver<LogEvent>,
     logs: HashMap<Uuid, LogEvent>,
 }
 
-impl LogWriter {
+impl LogWorker {
     pub async fn run(mut self, db: &DB) {
         let mut timer = time::interval(Duration::from_secs(1));
         timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -104,42 +96,17 @@ impl LogWriter {
 
     fn merge(&mut self, event: LogEvent) {
         let id = match &event {
-            Create(log) => log.id,
-            Update { id, .. } => *id,
+            Create(log) | Update(log) => log.id,
             Interaction(row) => row.id,
         };
         match (self.logs.get_mut(&id), event) {
-            (
-                Some(Create(log)),
-                Update {
-                    payload, finish, ..
-                },
-            ) => {
-                if payload.is_some() {
-                    log.payload = payload;
+            (Some(Create(log) | Update(log)), Update(patch)) => {
+                if patch.payload.is_some() {
+                    log.payload = patch.payload;
                 }
-                if log.outcome.is_none()
-                    && let Some((outcome, duration)) = finish
-                {
-                    log.outcome = Some(outcome);
-                    log.duration = Some(duration);
-                }
-            }
-            (
-                Some(Update {
-                    payload: previous,
-                    finish: first,
-                    ..
-                }),
-                Update {
-                    payload, finish, ..
-                },
-            ) => {
-                if payload.is_some() {
-                    *previous = payload;
-                }
-                if first.is_none() {
-                    *first = finish;
+                if log.outcome.is_none() && patch.outcome.is_some() {
+                    log.outcome = patch.outcome;
+                    log.duration = patch.duration;
                 }
             }
             (_, event) => {
@@ -158,20 +125,7 @@ impl LogWriter {
         for (_, event) in self.logs.drain() {
             match event {
                 Create(log) => creates.push(log),
-                Update {
-                    id,
-                    payload,
-                    finish,
-                } => {
-                    let (outcome, duration) = finish.unzip();
-                    updates.push(RequestLog {
-                        id,
-                        payload,
-                        outcome,
-                        duration,
-                        ..Default::default()
-                    });
-                }
+                Update(log) => updates.push(log),
                 Interaction(row) => interactions.push(row),
             }
         }

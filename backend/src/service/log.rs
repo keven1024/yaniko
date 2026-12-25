@@ -1,107 +1,127 @@
-use super::parse_headers;
-use crate::{
-    domain::request_interaction::{Direction, Model as Interaction},
-    domain::request_log::{Model as RequestLog, Outcome},
-    infra::DbResult,
-    repo::{RequestInteractionRepo, RequestLogRepo},
+use super::{LogEvent, LogQueue, parse_headers};
+use crate::domain::{
+    request_interaction::{Direction, Model as Interaction},
+    request_log::{Model as RequestLog, Outcome},
 };
+use crate::utils::{timestamp_or_now, uuid_or_new};
 use axum::http::HeaderMap;
 use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
-use tokio::{sync::OnceCell, time::Instant};
+use tokio::{
+    sync::{OnceCell, mpsc::Sender},
+    time::Instant,
+};
 use uuid::Uuid;
 
+impl LogEvent {
+    pub fn interaction(direction: Direction, index: usize, content: Value) -> Self {
+        Self::Interaction(Interaction {
+            direction,
+            payload: json!({"index": index, "content": content}),
+            ..Default::default()
+        })
+    }
+}
+
+struct Status {
+    id: Uuid,
+    sender: Sender<LogEvent>,
+    finished: OnceCell<()>,
+}
+
 pub struct RequestGuard {
-    id: OnceLock<Uuid>,
-    finished: Arc<OnceCell<Uuid>>,
-    log_repo: RequestLogRepo<'static>,
     started_at: Instant,
-    interaction_repo: RequestInteractionRepo<'static>,
+    queue: Option<LogQueue>,
+    status: OnceLock<Status>,
 }
 
 impl RequestGuard {
-    pub fn new(
-        started_at: Instant,
-        log_repo: RequestLogRepo<'static>,
-        interaction_repo: RequestInteractionRepo<'static>,
-    ) -> Arc<Self> {
+    pub fn new(started_at: Instant, queue: Option<LogQueue>) -> Arc<Self> {
         Arc::new(Self {
-            id: OnceLock::new(),
-            finished: Arc::default(),
-            log_repo,
             started_at,
-            interaction_repo,
+            queue,
+            status: OnceLock::new(),
         })
     }
 
-    pub async fn create_request_log(&self, log: RequestLog) -> DbResult<RequestLog> {
-        let log = self.log_repo.create(log).await?;
-        let _ = self.id.set(log.id);
-        Ok(log)
-    }
-
-    pub fn update_request_log(
-        &self,
-        outcome: Option<Outcome>,
-        payload: Option<Value>,
-    ) -> impl Future<Output = Option<Uuid>> + 'static {
-        let id = self.id.get().copied();
-        let finished = Arc::clone(&self.finished);
-        let log_repo = self.log_repo;
-        let duration = outcome.map(|_| self.started_at.elapsed().as_secs_f64() * 1000.0);
-        async move {
-            let id = id?;
-            let save = || async {
-                log_repo
-                    .update(RequestLog {
+    pub async fn upsert_log_event(&self, event: LogEvent) {
+        match event {
+            LogEvent::Create(mut log) => {
+                let Some(sender) = self.queue.as_ref().and_then(LogQueue::sender) else {
+                    return;
+                };
+                log.id = uuid_or_new(log.id);
+                log.created_at = timestamp_or_now(log.created_at);
+                let id = log.id;
+                if sender.send(LogEvent::Create(log)).await.is_ok() {
+                    let _ = self.status.set(Status {
                         id,
-                        outcome,
-                        duration,
-                        payload,
-                        ..Default::default()
+                        sender,
+                        finished: OnceCell::new(),
+                    });
+                }
+            }
+            LogEvent::Update(mut log) => {
+                let Some(status) = self.status.get() else {
+                    return;
+                };
+                log.id = status.id;
+                if log.outcome.is_none() {
+                    log.duration = None;
+                    let _ = status.sender.send(LogEvent::Update(log)).await;
+                    return;
+                }
+                status
+                    .finished
+                    .get_or_init(|| async move {
+                        log.duration = Some(self.started_at.elapsed().as_secs_f64() * 1000.0);
+                        let _ = status.sender.send(LogEvent::Update(log)).await;
                     })
-                    .await
-                    .map(|log| log.id)
-            };
-            let result = if outcome.is_some() {
-                finished.get_or_try_init(save).await.copied()
-            } else {
-                save().await
-            };
-            result
-                .inspect_err(|error| {
-                    tracing::warn!(%error, request_log_id = %id, "failed to save request log");
-                })
-                .ok()
+                    .await;
+            }
+            LogEvent::Interaction(mut row) => {
+                let Some(status) = self.status.get() else {
+                    return;
+                };
+                row.id = uuid_or_new(row.id);
+                row.request_log_id = status.id;
+                row.created_at = timestamp_or_now(row.created_at);
+                let _ = status.sender.send(LogEvent::Interaction(row)).await;
+            }
         }
     }
 
-    pub async fn create_interaction_log(&self, direction: Direction, index: usize, chunk: Value) {
-        let Some(id) = self.id.get().copied() else {
-            return;
-        };
-        if let Err(error) = self
-            .interaction_repo
-            .create(Interaction {
-                request_log_id: id,
-                direction,
-                payload: json!({"index": index, "content": chunk}),
-                ..Default::default()
-            })
-            .await
-        {
-            tracing::warn!(%error, request_log_id = %id, index, "failed to save request interaction");
+    pub fn id(&self) -> Option<Uuid> {
+        self.status.get().map(|status| status.id)
+    }
+
+    pub async fn closed(&self) {
+        match &self.queue {
+            Some(queue) => queue.closed().await,
+            None => std::future::pending().await,
         }
     }
 }
 
 impl Drop for RequestGuard {
     fn drop(&mut self) {
-        if self.finished.initialized() || self.id.get().is_none() {
+        let Some(log) = self.status.take() else {
+            return;
+        };
+        if log.finished.initialized() {
             return;
         }
+        // Drop 无法 await，发送端随任务保留到失败事件入队。
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            runtime.spawn(self.update_request_log(Some(Outcome::Failed), None));
+            let update = RequestLog {
+                id: log.id,
+                outcome: Some(Outcome::Failed),
+                duration: Some(self.started_at.elapsed().as_secs_f64() * 1000.0),
+                ..Default::default()
+            };
+            runtime.spawn(async move {
+                let _ = log.sender.send(LogEvent::Update(update)).await;
+            });
         }
     }
 }
