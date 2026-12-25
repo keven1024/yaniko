@@ -1,4 +1,4 @@
-use axum::{Router, ServiceExt};
+use axum::Router;
 use std::net::SocketAddr;
 use tracing::info;
 
@@ -13,10 +13,12 @@ mod route;
 mod schema;
 mod service;
 mod utils;
-use layer::with_middleware;
-use route::with_router;
 
-use crate::config::get_config;
+use crate::{
+    config::get_config,
+    layer::with_middleware,
+    route::{register_front, with_router},
+};
 
 #[tokio::main]
 async fn main() {
@@ -40,7 +42,10 @@ async fn main() {
         listener.local_addr().unwrap()
     );
     let shutdown_logs = service::init_log_queue();
-    let app = with_middleware(with_router(Router::new()));
+
+    let app = register_front(Router::new());
+    let api = with_middleware(with_router(Router::new()));
+    let app = app.fallback_service(api);
 
     axum::serve(
         listener,

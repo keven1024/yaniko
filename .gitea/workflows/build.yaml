@@ -1,0 +1,20 @@
+name: Build
+
+on:
+    pull_request:
+
+jobs:
+    build-test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: docker/setup-buildx-action@v3
+            - name: Build Yaniko
+              uses: docker/build-push-action@v5
+              with:
+                  context: .
+                  file: ./Dockerfile
+                  push: false
+                  tags: yaniko:test
+                  cache-from: type=gha,scope=yaniko
+                  cache-to: type=gha,scope=yaniko,mode=max

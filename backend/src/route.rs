@@ -1,9 +1,21 @@
 use axum::{
     Router,
-    routing::{delete, get},
+    routing::{delete, get, get_service},
 };
 
+use tower_http::services::ServeDir;
+
 use crate::handler;
+
+pub fn register_front(mut app: Router) -> Router {
+    if std::path::Path::new("dist/index.html").is_file() {
+        let files = get_service(ServeDir::new("dist"));
+        for path in ["/", "/logo.png", "/logo.webp", "/assets/{*path}"] {
+            app = app.route(path, files.clone());
+        }
+    }
+    app
+}
 
 pub fn with_router(r: Router) -> Router {
     r.route("/health", get(handler::handle_health))
