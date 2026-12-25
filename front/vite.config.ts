@@ -11,6 +11,8 @@ function isViteRequest(pathname: string) {
     pathname.startsWith('/src/') ||
     pathname.startsWith('/node_modules/') ||
     pathname.startsWith('/assets/') ||
+    pathname === '/logo.webp' ||
+    pathname === '/logo.png' ||
     pathname === '/favicon.svg'
   )
 }

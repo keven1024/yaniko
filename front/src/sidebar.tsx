@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router";
 import { Activity, Cable, House, Library, ScrollText, Terminal } from "lucide-react";
+import { Logo } from "@/components/logo";
 
 import {
   Sidebar,
@@ -46,18 +47,13 @@ function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: bool
 
 export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { pathname } = useLocation();
+  const { setOpenMobile } = useSidebar();
 
   return (
     <Sidebar {...props}>
       <SidebarHeader>
         <div className="flex items-center gap-3 border-b border-[#EAEAEA] px-2 pb-4 pt-2">
-          {/* <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-[#111111] font-mono text-sm font-semibold tracking-tight text-white">
-            Y
-          </div> */}
-          <div className="min-w-0 transition-[opacity,transform] duration-200 group-data-[collapsible=icon]:-translate-x-2 group-data-[collapsible=icon]:opacity-0">
-            <div className="truncate font-sans text-sm font-semibold tracking-[-0.02em] text-[#2F3437]">Yaniko</div>
-            <p className="truncate pt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[#787774]">API mock &amp; testing workspace</p>
-          </div>
+          <Logo onClick={() => setOpenMobile(false)} />
           <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" aria-label="Close sidebar" />
         </div>
       </SidebarHeader>
