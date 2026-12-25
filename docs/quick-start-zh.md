@@ -15,7 +15,7 @@ database:
 
 ```sh
 docker run -d --name yaniko \
-  -p 5100:5100 \
+  -p 5100:80 \
   --mount type=bind,src="$(pwd)/config.yaml",dst=/app/config.yaml,readonly \
   -v yaniko-data:/app/data \
   fudaoyuanicu/yaniko:latest
