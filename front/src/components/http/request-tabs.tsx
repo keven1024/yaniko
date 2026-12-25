@@ -1,20 +1,12 @@
-import { useEffect, useMemo, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { useLatest } from "react-use";
 import { CommandView, type CommandOptions } from "@/components/command-view";
 import { InputField, KeyValueField, MonacoWithSelectField, SelectField } from "@/components/field";
-import type { KeyValueItem } from "@/components/key-value-editor";
+import { KeyValueEditor } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
-import { decodeUrl, encodeUrl } from "@/utils/url";
-import RequestBody, { type RequestBodyValues } from "./request-body";
-
-type RequestFormValues = {
-  url?: string;
-  params?: KeyValueItem[];
-  headers?: KeyValueItem[];
-  body: RequestBodyValues;
-};
+import RequestBody from "./request-body";
+import type { HttpFormValues } from "./request-init";
+import { useRequestParams } from "./use-request-params";
 
 const cmdOptions: CommandOptions[] = [
   {
@@ -175,93 +167,22 @@ function tabIndicator(content: boolean | number) {
   return typeof content === "number" && content > 0 ? <span className="text-xs tabular-nums optional:75">{content}</span> : null;
 }
 
-function isSelectedParam(item: KeyValueItem) {
-  return item.active !== false;
-}
-
-function serializeParams(params: KeyValueItem[]) {
-  const searchParams = new URLSearchParams();
-
-  for (const { key, value } of params.filter(isSelectedParam)) {
-    if (key === undefined && value === undefined) continue;
-    searchParams.append(key ?? "", value ?? "");
-  }
-
-  return searchParams.toString();
-}
-
 export default function RequestTabs() {
-  const { control, setValue } = useFormContext<RequestFormValues>();
-  const [url = "", params, headers, body] = useWatch({
-    control,
-    name: ["url", "params", "headers", "body"],
-  });
-  const paramsRef = useLatest(params);
-  const syncingUrlToParamsRef = useRef(false);
-
-  const { pathname, searchParams } = useMemo(() => {
-    try {
-      return new URL(encodeUrl(url || "http://localhost:5100/"));
-    } catch {
-      return new URL("http://localhost:5100/");
-    }
-  }, [url]);
-
-  const currentSearch = searchParams.toString();
-  const searchParamItems = useMemo(
-    () => [...new URLSearchParams(currentSearch).entries()].map(([key, value]) => ({ key, value, active: true })),
-    [currentSearch],
-  );
-
-  // 只在 URL 的查询参数变化时更新 Params，避免覆盖用户正在编辑的内容。
-  useEffect(() => {
-    if (paramsRef.current && serializeParams(paramsRef.current) === currentSearch) return;
-
-    syncingUrlToParamsRef.current = true;
-    setValue("params", searchParamItems, { shouldDirty: false });
-  }, [currentSearch, paramsRef, searchParamItems, setValue]);
-
-  // 编辑 Params 后，把勾选的参数写回 URL。
-  useEffect(() => {
-    if (!params) return;
-    // 如果这次更新来自 URL，就跳过回写，避免用旧的 Params 覆盖新 URL。
-    if (syncingUrlToParamsRef.current) {
-      syncingUrlToParamsRef.current = false;
-      return;
-    }
-
-    const nextSearch = serializeParams(params);
-    // 拼出的查询字符串和 URL 里的一样，就不用再更新了。
-    if (nextSearch === currentSearch) return;
-
-    const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
-    nextUrl.search = nextSearch;
-    setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
-  }, [currentSearch, params, setValue, url]);
-
-  const path = decodeUrl(pathname);
+  const { control } = useFormContext<HttpFormValues>();
+  const [headers, body] = useWatch({ control, name: ["headers", "body"] });
+  const { path, params, updatePath, updateParams } = useRequestParams();
   const tabs = [
     {
       key: "command",
       label: "Commands",
       getContentIndicator: () => splitUnescaped(path, "/").filter((part) => commandPrefixes.has(splitUnescaped(part, ":")[0])).length,
-      com: (
-        <CommandView
-          value={path}
-          options={cmdOptions}
-          onChange={(nextPath) => {
-            const nextUrl = new URL(encodeUrl(url || "http://localhost:5100/"));
-            nextUrl.pathname = encodeUrl(nextPath);
-            setValue("url", decodeUrl(nextUrl.toString()), { shouldDirty: true });
-          }}
-        />
-      ),
+      com: <CommandView value={path} options={cmdOptions} onChange={updatePath} />,
     },
     {
       key: "params",
       label: "Params",
-      getContentIndicator: () => params?.filter(({ active, key, value }) => active !== false && (key?.trim() || value?.trim())).length ?? 0,
-      com: <KeyValueField name="params" placeholder={"page: 1\nlimit: 20"} />,
+      getContentIndicator: () => params.filter(({ active, key, value }) => active !== false && (key?.trim() || value?.trim())).length,
+      com: <KeyValueEditor value={params} onChange={updateParams} placeholder={"page: 1\nlimit: 20"} />,
     },
     {
       key: "header",

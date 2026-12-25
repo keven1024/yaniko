@@ -4,6 +4,7 @@ import type { RequestBodyValues } from "./request-body";
 export type HttpFormValues = {
   method: string;
   url: string;
+  params?: KeyValueItem[];
   headers?: KeyValueItem[];
   body?: RequestBodyValues;
 };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
-import { useAppLogList } from "@/hooks/use-app";
+import { useAppConfig, useAppLogList } from "@/hooks/use-app";
 import HookForm from "@/components/field/hook-form";
 import { requestInit, type HttpFormValues } from "@/components/http/request-init";
 import RequestHeader from "@/components/http/request-header";
@@ -9,11 +9,10 @@ import RequestTabs from "@/components/http/request-tabs";
 import RequestLogList from "@/components/http/request-log-list";
 import { encodeUrl } from "@/utils/url";
 
-const defaultUrl = "http://localhost:5100//c:201/h:content-type:application-json/test/h:x-key:value/b:hello/b:{'a'\\:1}/d:1?a=1&b=2";
-
 export default function Http() {
   const [searchParams] = useSearchParams();
-  const url = searchParams.get("url") || defaultUrl;
+  const { data: config } = useAppConfig();
+  const url = searchParams.get("url") || (config?.url ? `${config.url.replace(/\/+$/, "")}/get` : "");
   const form = useForm<HttpFormValues>({
     defaultValues: { url },
     shouldUnregister: false,
