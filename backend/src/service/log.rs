@@ -1,4 +1,4 @@
-use super::{LogEvent, LogQueue, parse_headers};
+use super::{LogEvent, LogQueueSender, parse_headers};
 use crate::domain::{
     request_interaction::{Direction, Model as Interaction},
     request_log::{Model as RequestLog, Outcome},
@@ -27,21 +27,21 @@ struct Status {
 
 pub struct RequestGuard {
     started_at: Instant,
-    queue: Option<LogQueue>,
+    sender: Option<LogQueueSender>,
     status: OnceLock<Status>,
 }
 
 impl RequestGuard {
-    pub fn new(started_at: Instant, queue: Option<LogQueue>) -> Arc<Self> {
+    pub fn new(started_at: Instant, sender: Option<LogQueueSender>) -> Arc<Self> {
         Arc::new(Self {
             started_at,
-            queue,
+            sender,
             status: OnceLock::new(),
         })
     }
 
     pub async fn upsert_log_event(&self, event: LogEvent) {
-        let Some(sender) = &self.queue else { return };
+        let Some(sender) = &self.sender else { return };
         match event {
             LogEvent::Create(mut log) => {
                 log.id = uuid_or_new(log.id);
@@ -99,7 +99,7 @@ impl Drop for RequestGuard {
         }
         // Drop 无法 await，发送端随任务保留到失败事件入队。
         if let (Ok(runtime), Some(sender)) =
-            (tokio::runtime::Handle::try_current(), self.queue.take())
+            (tokio::runtime::Handle::try_current(), self.sender.take())
         {
             let update = RequestLog {
                 id: log.id,

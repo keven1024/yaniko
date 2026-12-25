@@ -29,7 +29,7 @@ async fn shutdown_merges_pending_requests() -> DbResult<()> {
          BEGIN SELECT RAISE(ABORT, 'unexpected update'); END",
         )
         .await?;
-    let (queue, worker) = LogWorker::channel();
+    let (queue, worker) = LogWorker::init_channel();
     let guard = RequestGuard::new(Instant::now(), Some(queue));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))
@@ -83,7 +83,7 @@ async fn shutdown_merges_pending_requests() -> DbResult<()> {
 async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
     let db = DB::default();
     db.init("sqlite::memory:").await?;
-    let (queue, worker) = LogWorker::channel();
+    let (queue, worker) = LogWorker::init_channel();
     let guard = RequestGuard::new(Instant::now(), Some(queue));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))
@@ -130,7 +130,7 @@ async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
 async fn full_queue_waits_for_capacity() -> DbResult<()> {
     let db = DB::default();
     db.init("sqlite::memory:").await?;
-    let (queue, worker) = LogWorker::channel();
+    let (queue, worker) = LogWorker::init_channel();
     let guard = RequestGuard::new(Instant::now(), Some(queue.clone()));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))

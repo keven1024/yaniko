@@ -14,13 +14,13 @@ use uuid::Uuid;
 const CAPACITY: usize = 10_000;
 const FLUSH_SIZE: usize = 1_000;
 
-pub type LogQueue = mpsc::Sender<LogEvent>;
+pub type LogQueueSender = mpsc::Sender<LogEvent>;
 
 // 全局只保留弱引用，停机时最后一个请求释放发送端后，消费者即可排空退出。
 static LOG_QUEUE: OnceLock<mpsc::WeakSender<LogEvent>> = OnceLock::new();
 
 pub fn init_log_queue() -> impl AsyncFnOnce() {
-    let (queue, worker) = LogWorker::channel();
+    let (queue, worker) = LogWorker::init_channel();
     LOG_QUEUE
         .set(queue.downgrade())
         .expect("log queue already initialized");
@@ -31,7 +31,7 @@ pub fn init_log_queue() -> impl AsyncFnOnce() {
     }
 }
 
-pub fn get_log_queue() -> Option<LogQueue> {
+pub fn get_log_queue() -> Option<LogQueueSender> {
     LOG_QUEUE.get().and_then(mpsc::WeakSender::upgrade)
 }
 
@@ -47,7 +47,7 @@ pub struct LogWorker {
 }
 
 impl LogWorker {
-    pub fn channel() -> (LogQueue, Self) {
+    pub fn init_channel() -> (LogQueueSender, Self) {
         let (sender, receiver) = mpsc::channel(CAPACITY);
         (
             sender,
