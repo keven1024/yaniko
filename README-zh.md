@@ -40,6 +40,13 @@ Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径
 - 🛡️ **稳定性保障** - 请求体大小限制、脚本运行时资源限制、panic 兜底与优雅停机
 - 🔎 **日志检索** - 支持按方法、协议、状态码、关键字、IP、时间范围筛选，并可排序与分页
 
+## 📚 文档
+
+- [快速开始](docs/quick-start-zh.md) — 配置与启动
+- [使用指南](docs/guides-zh.md) — 路径命令、WebSocket 与 JavaScript 脚本
+- [开发指南](docs/development-zh.md) — 项目结构、开发命令与测试
+- [性能测试](docs/benchmark-zh.md) — HTTP 与脚本压测方法及结果
+
 ## 📸 界面预览
 
 <table>
