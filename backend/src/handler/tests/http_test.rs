@@ -1,7 +1,6 @@
 use crate::{
     handler::http::handle_http,
     middleware::{IPInfo, cookie::UserInfo},
-    repo::{RequestInteractionRepo, RequestLogRepo},
     service::{self, RequestGuard, sse_response},
 };
 use axum::{
@@ -137,15 +136,6 @@ async fn invalid_command_returns_bad_request() {
     }
 }
 
-fn request_guard() -> std::sync::Arc<RequestGuard> {
-    let db = crate::infra::get_db();
-    RequestGuard::new(
-        Instant::now(),
-        RequestLogRepo::new(db),
-        RequestInteractionRepo::new(db),
-    )
-}
-
 async fn script_response(script: &str) -> axum::response::Response {
     crate::service::script::init_script();
     let mut command = service::HttpCommand {
@@ -157,7 +147,12 @@ async fn script_response(script: &str) -> axum::response::Response {
         .execute_script(&json!({"path": "/test"}))
         .await
         .unwrap();
-    sse_response(body, request_guard(), None, command.keep_alive)
+    sse_response(
+        body,
+        RequestGuard::new(Instant::now(), None),
+        None,
+        command.keep_alive,
+    )
 }
 
 // 验证脚本生成的 SSE 命名事件能按行输出多行文本，并保留 JSON 对象、0 和 null。
