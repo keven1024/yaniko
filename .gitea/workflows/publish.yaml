@@ -49,6 +49,6 @@ jobs:
                   DEPLOY_API_KEY: ${{ secrets.DEPLOY_API_KEY }}
               run: |
                   curl --fail --show-error --silent --max-time 60 \
-                    --request POST "https://${DEPLOY_HOST}/v1/update?container=yaniko" \
+                    --request POST "http://${DEPLOY_HOST}/v1/update?container=yaniko" \
                     --header "Content-Type: application/json" \
                     --header "Authorization: Bearer ${DEPLOY_API_KEY}"
