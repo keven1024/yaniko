@@ -49,5 +49,6 @@ async fn main() {
     .with_graceful_shutdown(utils::shutdown_signal())
     .await
     .expect("start backend error");
+    utils::get_shutdown().close_and_wait().await;
     shutdown_logs().await;
 }

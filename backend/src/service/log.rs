@@ -7,10 +7,7 @@ use crate::utils::{timestamp_or_now, uuid_or_new};
 use axum::http::HeaderMap;
 use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
-use tokio::{
-    sync::{OnceCell, mpsc::Sender},
-    time::Instant,
-};
+use tokio::{sync::OnceCell, time::Instant};
 use uuid::Uuid;
 
 impl LogEvent {
@@ -25,7 +22,6 @@ impl LogEvent {
 
 struct Status {
     id: Uuid,
-    sender: Sender<LogEvent>,
     finished: OnceCell<()>,
 }
 
@@ -45,18 +41,15 @@ impl RequestGuard {
     }
 
     pub async fn upsert_log_event(&self, event: LogEvent) {
+        let Some(sender) = &self.queue else { return };
         match event {
             LogEvent::Create(mut log) => {
-                let Some(sender) = self.queue.as_ref().and_then(LogQueue::sender) else {
-                    return;
-                };
                 log.id = uuid_or_new(log.id);
                 log.created_at = timestamp_or_now(log.created_at);
                 let id = log.id;
                 if sender.send(LogEvent::Create(log)).await.is_ok() {
                     let _ = self.status.set(Status {
                         id,
-                        sender,
                         finished: OnceCell::new(),
                     });
                 }
@@ -68,14 +61,14 @@ impl RequestGuard {
                 log.id = status.id;
                 if log.outcome.is_none() {
                     log.duration = None;
-                    let _ = status.sender.send(LogEvent::Update(log)).await;
+                    let _ = sender.send(LogEvent::Update(log)).await;
                     return;
                 }
                 status
                     .finished
                     .get_or_init(|| async move {
                         log.duration = Some(self.started_at.elapsed().as_secs_f64() * 1000.0);
-                        let _ = status.sender.send(LogEvent::Update(log)).await;
+                        let _ = sender.send(LogEvent::Update(log)).await;
                     })
                     .await;
             }
@@ -86,20 +79,13 @@ impl RequestGuard {
                 row.id = uuid_or_new(row.id);
                 row.request_log_id = status.id;
                 row.created_at = timestamp_or_now(row.created_at);
-                let _ = status.sender.send(LogEvent::Interaction(row)).await;
+                let _ = sender.send(LogEvent::Interaction(row)).await;
             }
         }
     }
 
     pub fn id(&self) -> Option<Uuid> {
         self.status.get().map(|status| status.id)
-    }
-
-    pub async fn closed(&self) {
-        match &self.queue {
-            Some(queue) => queue.closed().await,
-            None => std::future::pending().await,
-        }
     }
 }
 
@@ -112,7 +98,9 @@ impl Drop for RequestGuard {
             return;
         }
         // Drop 无法 await，发送端随任务保留到失败事件入队。
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+        if let (Ok(runtime), Some(sender)) =
+            (tokio::runtime::Handle::try_current(), self.queue.take())
+        {
             let update = RequestLog {
                 id: log.id,
                 outcome: Some(Outcome::Failed),
@@ -120,7 +108,7 @@ impl Drop for RequestGuard {
                 ..Default::default()
             };
             runtime.spawn(async move {
-                let _ = log.sender.send(LogEvent::Update(update)).await;
+                let _ = sender.send(LogEvent::Update(update)).await;
             });
         }
     }

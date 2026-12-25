@@ -6,7 +6,7 @@ use crate::{
 use LogEvent::{Create, Interaction, Update};
 use std::{collections::HashMap, sync::OnceLock, time::Duration};
 use tokio::{
-    sync::{mpsc, watch},
+    sync::mpsc,
     time::{self, MissedTickBehavior},
 };
 use uuid::Uuid;
@@ -14,23 +14,25 @@ use uuid::Uuid;
 const CAPACITY: usize = 10_000;
 const FLUSH_SIZE: usize = 1_000;
 
-static LOG_QUEUE: OnceLock<LogQueue> = OnceLock::new();
+pub type LogQueue = mpsc::Sender<LogEvent>;
+
+// 全局只保留弱引用，停机时最后一个请求释放发送端后，消费者即可排空退出。
+static LOG_QUEUE: OnceLock<mpsc::WeakSender<LogEvent>> = OnceLock::new();
 
 pub fn init_log_queue() -> impl AsyncFnOnce() {
-    let (queue, worker, stop) = LogQueue::channel();
-    assert!(
-        LOG_QUEUE.set(queue).is_ok(),
-        "log queue already initialized"
-    );
+    let (queue, worker) = LogWorker::channel();
+    LOG_QUEUE
+        .set(queue.downgrade())
+        .expect("log queue already initialized");
     let task = tokio::spawn(worker.run(get_db()));
     async move || {
-        stop();
+        drop(queue);
         task.await.expect("log worker failed");
     }
 }
 
 pub fn get_log_queue() -> Option<LogQueue> {
-    LOG_QUEUE.get().cloned()
+    LOG_QUEUE.get().and_then(mpsc::WeakSender::upgrade)
 }
 
 pub enum LogEvent {
@@ -39,43 +41,23 @@ pub enum LogEvent {
     Interaction(RequestInteraction),
 }
 
-#[derive(Clone)]
-pub struct LogQueue {
-    sender: watch::Receiver<Option<mpsc::Sender<LogEvent>>>,
-}
-
-impl LogQueue {
-    pub fn channel() -> (Self, LogWorker, impl FnOnce()) {
-        let (sender, receiver) = mpsc::channel(CAPACITY);
-        // 停机时停止发放新发送端，已有请求和取消任务仍能写完终态。
-        let (stop, sender) = watch::channel(Some(sender));
-        (
-            Self { sender },
-            LogWorker {
-                receiver,
-                logs: HashMap::new(),
-            },
-            move || {
-                stop.send_replace(None);
-            },
-        )
-    }
-
-    pub fn sender(&self) -> Option<mpsc::Sender<LogEvent>> {
-        self.sender.borrow().clone()
-    }
-
-    pub async fn closed(&self) {
-        let _ = self.sender.clone().wait_for(Option::is_none).await;
-    }
-}
-
 pub struct LogWorker {
     receiver: mpsc::Receiver<LogEvent>,
     logs: HashMap<Uuid, LogEvent>,
 }
 
 impl LogWorker {
+    pub fn channel() -> (LogQueue, Self) {
+        let (sender, receiver) = mpsc::channel(CAPACITY);
+        (
+            sender,
+            Self {
+                receiver,
+                logs: HashMap::new(),
+            },
+        )
+    }
+
     pub async fn run(mut self, db: &DB) {
         let mut timer = time::interval(Duration::from_secs(1));
         timer.set_missed_tick_behavior(MissedTickBehavior::Skip);

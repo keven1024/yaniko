@@ -5,7 +5,7 @@ use crate::{
     },
     infra::{DB, DbResult},
     repo::RequestLogRepo,
-    service::{LogEvent, LogQueue, RequestGuard},
+    service::{LogEvent, LogWorker, RequestGuard},
 };
 use sea_orm::{ConnectionTrait, entity::prelude::Uuid};
 use serde_json::{Value, json};
@@ -29,8 +29,8 @@ async fn shutdown_merges_pending_requests() -> DbResult<()> {
          BEGIN SELECT RAISE(ABORT, 'unexpected update'); END",
         )
         .await?;
-    let (queue, worker, stop) = LogQueue::channel();
-    let guard = RequestGuard::new(Instant::now(), Some(queue.clone()));
+    let (queue, worker) = LogWorker::channel();
+    let guard = RequestGuard::new(Instant::now(), Some(queue));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))
         .await;
@@ -62,7 +62,6 @@ async fn shutdown_merges_pending_requests() -> DbResult<()> {
         .upsert_log_event(LogEvent::Update(Outcome::Failed.into()))
         .await;
     drop(guard);
-    stop();
     timeout(Duration::from_secs(2), worker.run(&db)).await?;
     let log = RequestLogRepo::new(&db).get_by_id(id).await?.unwrap();
     assert_eq!(log.payload, Some(json!(2)));
@@ -79,12 +78,12 @@ async fn shutdown_merges_pending_requests() -> DbResult<()> {
     Ok(())
 }
 
-// 第一秒先落库进行中的连接，停机时 WebSocket 仍可通过原发送端提交终态。
+// 定时刷盘后，进行中的请求仍能补写内容和终态。
 #[tokio::test]
 async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
     let db = DB::default();
     db.init("sqlite::memory:").await?;
-    let (queue, worker, stop) = LogQueue::channel();
+    let (queue, worker) = LogWorker::channel();
     let guard = RequestGuard::new(Instant::now(), Some(queue));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))
@@ -104,8 +103,6 @@ async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
             }
             sleep(Duration::from_millis(20)).await;
         }
-        stop();
-        guard.closed().await;
         guard
             .upsert_log_event(LogEvent::Update(with_payload(json!("closing"))))
             .await;
@@ -133,13 +130,13 @@ async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
 async fn full_queue_waits_for_capacity() -> DbResult<()> {
     let db = DB::default();
     db.init("sqlite::memory:").await?;
-    let (queue, worker, stop) = LogQueue::channel();
+    let (queue, worker) = LogWorker::channel();
     let guard = RequestGuard::new(Instant::now(), Some(queue.clone()));
     guard
         .upsert_log_event(LogEvent::Create(Model::default()))
         .await;
     let id = guard.id().unwrap();
-    let sender = queue.sender().unwrap();
+    let sender = queue.clone();
     let reserved = sender.try_reserve_many(sender.capacity()).unwrap();
     let next = RequestGuard::new(Instant::now(), Some(queue));
     {
@@ -155,7 +152,6 @@ async fn full_queue_waits_for_capacity() -> DbResult<()> {
     next.upsert_log_event(LogEvent::Update(Outcome::Completed.into()))
         .await;
     drop(next);
-    stop();
     timeout(Duration::from_secs(2), worker.run(&db)).await?;
     let logs = RequestLogRepo::new(&db);
     assert_eq!(
