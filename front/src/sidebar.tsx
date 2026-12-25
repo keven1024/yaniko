@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router";
-import { Activity, Cable, House, Library, ScrollText, Terminal } from "lucide-react";
+import { Activity, House, Library, ScrollText, Terminal } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 import {
@@ -26,7 +26,6 @@ type SidebarLink = {
 const Menu: SidebarLink[] = [
   { name: "Overview", url: "/", icon: House },
   { name: "HTTP", url: "/http", icon: Activity },
-  { name: "WebSocket", url: "/websocket", icon: Cable },
   { name: "Library", url: "/library", icon: Library },
   { name: "Log", url: "/log", icon: ScrollText },
   ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),

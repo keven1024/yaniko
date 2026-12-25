@@ -8,7 +8,6 @@ import ScriptDetail from "./pages/script/[id]";
 import Library from "./pages/library";
 import Log from "./pages/log";
 import DevLayout from "./pages/dev/layout";
-import WebSocketPage from "./pages/websocket";
 import { SidebarProvider, SidebarTrigger } from "./components/ui/sidebar.tsx";
 import Sidebar from "./sidebar.tsx";
 import { HashRouter, Routes, Route } from "react-router";
@@ -24,7 +23,6 @@ const routers = [
   { path: "/library", com: Library },
   { path: "/log", com: Log },
   { path: "/dev/*", com: DevLayout },
-  { path: "/websocket", com: WebSocketPage },
 ];
 
 const renderRouter = () => routers.map(({ path, com: Component }) => <Route key={path} path={path} element={<Component />} />);
