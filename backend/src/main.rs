@@ -40,6 +40,7 @@ async fn main() {
         "Server listening on http://{}",
         listener.local_addr().unwrap()
     );
+    let shutdown_logs = service::init_log_queue();
 
     axum::serve(
         listener,
@@ -48,4 +49,5 @@ async fn main() {
     .with_graceful_shutdown(utils::shutdown_signal())
     .await
     .expect("start backend error");
+    shutdown_logs().await;
 }

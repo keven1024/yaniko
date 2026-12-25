@@ -1,4 +1,4 @@
-use super::RequestGuard;
+use super::{LogEvent, RequestGuard};
 use crate::{
     domain::{request_interaction::Direction, request_log::Outcome},
     utils::{self, ScriptRuntime},
@@ -70,17 +70,17 @@ fn encode_chunks<T>(
             let Some((index, chunk)) = next else { break };
 
             if chunk.is_err() {
-                guard.update_request_log(Some(Outcome::Failed), None).await;
+                guard.upsert_log_event(LogEvent::Update(Outcome::Failed.into())).await;
             }
             let chunk = chunk.map_err(axum::Error::new)?;
             let encoded = on_compress(&chunk)?;
-            guard.create_interaction_log(Direction::Outbound, index, chunk).await;
+            guard.upsert_log_event(LogEvent::interaction(Direction::Outbound, index, chunk)).await;
             yield encoded;
         }
         if let Some(tail) = on_finish()? {
             yield tail;
         }
-        guard.update_request_log(Some(Outcome::Completed), None).await;
+        guard.upsert_log_event(LogEvent::Update(Outcome::Completed.into())).await;
     }
 }
 

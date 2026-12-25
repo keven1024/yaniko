@@ -28,10 +28,7 @@ pub async fn handle_http(
     req: Request,
 ) -> Result<Response, Response> {
     let started_at = Instant::now();
-    let db = get_db();
-    let log_repo = RequestLogRepo::new(db);
-    let interaction_repo = RequestInteractionRepo::new(db);
-
+    let queue = service::get_log_queue();
     let path = percent_decode_str(req.uri().path()).decode_utf8_lossy();
     let mut command = service::parse_http_command(path.as_ref())
         .await
@@ -74,8 +71,8 @@ pub async fn handle_http(
     if command.stream.is_some() {
         response_headers.remove(CONTENT_LENGTH);
     }
-    // 主日志写入成功后启用守卫，流式响应持有它直到流结束或被取消。
-    let guard = service::RequestGuard::new(started_at, log_repo, interaction_repo);
+    // 主日志入队成功后启用守卫，流式响应持有它直到流结束或被取消。
+    let guard = service::RequestGuard::new(started_at, queue);
     let deadline = command.abort.map(|abort| started_at + abort);
     let protocol = match command.stream.as_deref() {
         Some("ws") => Protocol::WebSocket,
@@ -93,9 +90,7 @@ pub async fn handle_http(
     };
     let log_request = async |status: StatusCode| {
         log.status = status.as_u16();
-        if let Err(error) = guard.create_request_log(log).await {
-            tracing::warn!(%error, "failed to initialize request log");
-        }
+        guard.upsert_log_event(LogEvent::Create(log)).await;
     };
     let (mut response, response_body) = match command.stream.as_deref() {
         Some(kind @ ("sse" | "stream" | "ws")) => {

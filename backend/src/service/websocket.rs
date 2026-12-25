@@ -18,7 +18,7 @@ use tokio::time::Instant;
 use crate::{
     config::get_config,
     domain::{request_interaction::Direction, request_log::Outcome},
-    service::{BodyStream, RequestGuard, get_body_chunks, parse_http_command},
+    service::{BodyStream, LogEvent, RequestGuard, get_body_chunks, parse_http_command},
     utils,
 };
 
@@ -105,7 +105,7 @@ pub async fn ws_response(
                     Err(_) => break Outcome::Aborted,
                 }
             };
-            guard.update_request_log(Some(outcome), None).await;
+            guard.upsert_log_event(LogEvent::Update(outcome.into())).await;
         }))
 }
 
