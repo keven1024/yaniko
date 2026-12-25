@@ -19,10 +19,9 @@ RUN cargo build --locked --release
 
 FROM alpine
 WORKDIR /app
-RUN apk add --no-cache curl && mkdir data && chown 1000:1000 data
+RUN apk add --no-cache curl
 COPY --from=backend /src/backend/target/release/backend ./yaniko
 COPY --from=frontend /src/front/dist ./dist
-USER 1000:1000
 ENV HOST=0.0.0.0 PORT=80
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
