@@ -1,8 +1,38 @@
 use arc_swap::ArcSwap;
+use axum::http::HeaderName;
 use config::Config;
 use garde::Validate;
+use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
-use std::sync::LazyLock;
+use std::{str::FromStr, sync::LazyLock};
+
+#[derive(Deserialize)]
+pub struct IpConfig {
+    #[serde(deserialize_with = "parse_list")]
+    pub trusted_sources: Vec<IpNetwork>,
+    #[serde(deserialize_with = "parse_list")]
+    pub client_headers: Vec<HeaderName>,
+}
+
+fn parse_list<'de, D: serde::Deserializer<'de>, T: FromStr>(de: D) -> Result<Vec<T>, D::Error>
+where
+    T::Err: std::fmt::Display,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum List {
+        Items(Vec<String>),
+        Text(String),
+    }
+
+    match List::deserialize(de)? {
+        List::Items(items) => items,
+        List::Text(text) => text.split_whitespace().map(str::to_owned).collect(),
+    }
+    .into_iter()
+    .map(|item| item.parse().map_err(serde::de::Error::custom))
+    .collect()
+}
 
 #[derive(Validate, Deserialize)]
 pub struct DatabaseConfig {
