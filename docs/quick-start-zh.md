@@ -2,7 +2,26 @@
 
 ## 运行 Docker
 
-TODO
+在当前目录创建 `config.yaml`，将 `token` 替换为 `openssl rand -hex 32` 生成的随机值。对外部署时，将 `url` 改为用户实际访问的地址。
+
+```yaml
+url: http://localhost:5100
+token: <替换为随机密钥>
+database:
+  url: sqlite:///app/data/data.db?mode=rwc
+```
+
+将配置文件只读挂载到 `/app/config.yaml`，用命名卷持久化 SQLite 数据。
+
+```sh
+docker run -d --name yaniko \
+  -p 5100:5100 \
+  --mount type=bind,src="$(pwd)/config.yaml",dst=/app/config.yaml,readonly \
+  -v yaniko-data:/app/data \
+  fudaoyuanicu/yaniko:latest
+```
+
+容器以 UID 1000 运行，请确保该用户能读取配置文件。启动后访问 [Yaniko](http://localhost:5100)。
 
 ## 配置 config.yaml
 

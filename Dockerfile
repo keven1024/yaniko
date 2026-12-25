@@ -19,10 +19,10 @@ RUN cargo build --locked --release
 
 FROM alpine
 WORKDIR /app
-RUN mkdir data && chown 10001:10001 data
+RUN mkdir data && chown 1000:1000 data
 COPY --from=backend /src/backend/target/release/backend ./yaniko
 COPY --from=frontend /src/front/dist ./dist
-ENV HOST=0.0.0.0 URL=http://localhost:5101 DATABASE__URL=sqlite:///app/data/data.db?mode=rwc
-USER 10001:10001
-EXPOSE 5101
+USER 1000:1000
+ENV HOST=0.0.0.0 PORT=5100
+EXPOSE 5100
 ENTRYPOINT ["/app/yaniko"]
