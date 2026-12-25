@@ -6,6 +6,8 @@
 
 Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径里组合命令，就能构造 HTTP、SSE 与分片流式响应；也可以借助 WebSocket 路径命令回放消息流。前端提供 HTTP 工作台与请求日志面板，方便边调试边查看结果。
 
+项目名取自角色 [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou)。
+
 项目由 React 19 + Vite 前端与 Rust + Axum 后端组成，默认使用 SQLite 持久化，无需额外的数据库或队列服务即可运行。
 
 [English](README.md) | 中文

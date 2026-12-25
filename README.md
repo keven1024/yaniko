@@ -6,6 +6,8 @@
 
 Yaniko is a self-hosted API mock and debugging workbench. Compose commands in the request path to build HTTP, SSE, and chunked streaming responses, or replay message streams with WebSocket path commands. The frontend provides an HTTP workbench and a request log panel so you can inspect results while debugging.
 
+The project is named after [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou).
+
 The project consists of a React 19 + Vite frontend and a Rust + Axum backend. It uses SQLite for persistence by default, so it runs without any additional database or queue service.
 
 English | [中文](README-zh.md)
