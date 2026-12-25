@@ -45,6 +45,7 @@ brotli = "9.0.0"
 maxminddb = "0.32.0"
 json-patch = "4.2.0"
 infer = "0.22.0"
+ipnetwork = "0.21"
 
 [dev-dependencies]
 futures-util = { version = "0.3", features = ["sink"] }
