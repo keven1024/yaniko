@@ -65,10 +65,8 @@ Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径
 
 - WebSocket 工作台界面
 - 脚本编辑器与调试面板
-- 请求集合、历史重放与环境变量
 - Docker / Docker Compose 一键部署
 - 界面多语言支持
-- 日志导出（HAR / cURL）
 
 ## 🤝 贡献指南
 
