@@ -157,6 +157,14 @@ impl<'a> RequestLogRepo<'a> {
             .await
     }
 
+    pub async fn delete_many(&self, where_condition: Condition) -> DbResult<u64> {
+        Ok(request_log::Entity::delete_many()
+            .filter(where_condition)
+            .exec(&self.conn.get()?)
+            .await?
+            .rows_affected)
+    }
+
     pub async fn get_by_id(&self, id: Uuid) -> DbResult<Option<Model>> {
         Ok(request_log::Entity::find_by_id(id)
             .filter(super::unexpired(
