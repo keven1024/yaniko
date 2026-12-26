@@ -9,6 +9,7 @@ import Code from "@/components/code";
 import { CodeBlockCopyButton } from "@/components/ui/code-block";
 import { formatJson } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -75,14 +76,16 @@ export default function LogDetail({ id, ...props }: LogDetailProps) {
 function LogDetailContent({ id }: { id: string }) {
   const { data: entry, error } = useSWR(`/log/${encodeURIComponent(id)}`, api<RequestLog>);
 
-  if (!entry) {
+  if (!entry && error) {
     return (
       <SheetHeader>
         <SheetTitle>Request log</SheetTitle>
-        <SheetDescription>{error ? "Could not load request log." : "Loading request log…"}</SheetDescription>
+        <SheetDescription>Could not load request log.</SheetDescription>
       </SheetHeader>
     );
   }
+
+  if (!entry) return <LogDetailSkeleton />;
 
   const { request, respond } = entry.payload ?? {};
   return (
@@ -108,6 +111,34 @@ function LogDetailContent({ id }: { id: string }) {
         <Interactions interactions={entry.interactions} />
       </Accordion>
     </>
+  );
+}
+
+function LogDetailSkeleton() {
+  return (
+    <div aria-busy="true" className="motion-reduce:**:animate-none">
+      <SheetHeader className="gap-2 border-b p-4 pr-14">
+        <SheetTitle className="sr-only">Request log</SheetTitle>
+        <SheetDescription className="sr-only">Loading request log…</SheetDescription>
+        <div className="flex gap-2">
+          <Skeleton className="h-5 w-12" />
+          <Skeleton className="h-5 w-9" />
+        </div>
+        <Skeleton className="h-6 w-4/5" />
+        <Skeleton className="h-4 w-2/3" />
+      </SheetHeader>
+      {["Request", "Response"].map((label) => (
+        <div key={label} aria-hidden="true" className="space-y-4 p-4 not-last:border-b">
+          <Skeleton className="h-4 w-16" />
+          <div className="grid grid-cols-[2fr_3fr] gap-3">
+            {["w-2/3", "w-full", "w-1/2", "w-3/4", "w-4/5", "w-2/5"].map((width) => (
+              <Skeleton key={width} className={cn("h-4", width)} />
+            ))}
+          </div>
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ))}
+    </div>
   );
 }
 
