@@ -4,7 +4,11 @@
 
 # Yaniko
 
-Yaniko 是一个自托管的 API mock 与调试工作台。只需在请求路径里组合命令，就能构造 HTTP、SSE 与分片流式响应；也可以借助 WebSocket 路径命令回放消息流。前端提供 HTTP 工作台与请求日志面板，方便边调试边查看结果。
+**下一代 httpbin，LLM 中转站调试上游渠道的好搭档。**
+
+Yaniko 是一个自托管的 API 模拟与调试工作台。你可以在 URL 路径中自由组合命令，也可以用 JavaScript 脚本根据请求动态生成响应，模拟基于 HTTP、SSE 和 WebSocket 的协议与异常场景。
+
+调试 LLM 中转站时，你可以让模拟的上游逐字推送回答、延迟几秒再发出首个 token，或直接返回 429，看看中转站如何处理限流。
 
 项目名取自角色 [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou)。
 

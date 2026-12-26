@@ -4,7 +4,11 @@
 
 # Yaniko
 
-Yaniko is a self-hosted API mock and debugging workbench. Compose commands in the request path to build HTTP, SSE, and chunked streaming responses, or replay message streams with WebSocket path commands. The frontend provides an HTTP workbench and a request log panel so you can inspect results while debugging.
+**A next-generation httpbin for API developers and teams debugging upstream providers in LLM gateways.**
+
+Yaniko is a self-hosted workbench for mocking and debugging APIs. Combine commands in the URL path or write JavaScript to generate responses based on incoming requests. Simulate protocol behavior and failure scenarios over HTTP, SSE, and WebSocket.
+
+When testing an LLM gateway, you can make a mock provider stream a reply one word at a time, delay the first token by a few seconds, or return HTTP 429 to see how the gateway handles rate limits.
 
 The project is named after [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou).
 
