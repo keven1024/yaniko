@@ -1,8 +1,8 @@
-use boa_engine::JsString;
-use boa_engine::value::TryFromJs;
+use super::split_commands;
+use boa_engine::value::{TryFromJs, TryIntoJs};
 use boa_engine::vm::RuntimeLimits;
 use boa_engine::{
-    JsArgs, JsValue, Module, NativeFunction, Source,
+    JsArgs, JsNativeError, JsString, JsValue, Module, NativeFunction, Source,
     builtins::promise::PromiseState,
     context::{Context, ContextBuilder},
     job::{JobExecutor, SimpleJobExecutor},
@@ -54,6 +54,15 @@ impl ScriptRuntime {
                     .to_index(&mut context.borrow_mut())?;
                 tokio::time::sleep(Duration::from_millis(ms)).await;
                 Ok(JsValue::undefined())
+            }),
+        )?;
+        context.register_global_builtin_callable(
+            JsString::from("cmd"),
+            1,
+            NativeFunction::from_fn_ptr(|_, args, context| {
+                split_commands(&String::try_from_js(args.get_or_undefined(0), context)?)
+                    .map_err(|err| JsNativeError::error().with_message(err.to_string()))?
+                    .try_into_js(context)
             }),
         )?;
         Ok(Self { executor, context })

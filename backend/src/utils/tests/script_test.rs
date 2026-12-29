@@ -58,3 +58,35 @@ async fn rejects_invalid_exports_and_propagates_errors() {
         assert!(err.to_string().contains(message), "{err}");
     }
 }
+
+// cmd 应同步返回有序的命令和参数数组，保留空参数并还原转义分隔符。
+#[tokio::test]
+async fn splits_script_commands() {
+    let mut runtime = ScriptRuntime::new().unwrap();
+    let value = runtime
+        .run(
+            "export default path => cmd(path).map(([name, args]) => [name, args])",
+            r"abort/header:key:a\:b\/c/body::ok",
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        value.to_json(&mut runtime.context).unwrap(),
+        Some(json!([
+            ["abort", []],
+            ["header", ["key", "a:b/c"]],
+            ["body", ["", "ok"]]
+        ]))
+    );
+}
+
+// cmd 收到非字符串路径时应抛出类型错误。
+#[tokio::test]
+async fn rejects_invalid_command_path() {
+    let err = ScriptRuntime::new()
+        .unwrap()
+        .run("export default () => cmd(null)", ())
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("TypeError"), "{err}");
+}

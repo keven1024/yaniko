@@ -3,6 +3,17 @@ use std::{error::Error, future::Future, time::Duration};
 
 pub type CommandError = Box<dyn Error + Send + Sync>;
 
+pub fn split_commands(path: &str) -> Result<Vec<(String, Vec<String>)>, CommandError> {
+    utils::split_unescaped(path, '/')
+        .map(|chunk| {
+            let mut parts = utils::split_unescaped(chunk, ':');
+            let cmd = parts.next().ok_or("failed to get command value")?;
+            let args = parts.map(utils::clean_unescape).collect::<Result<_, _>>()?;
+            Ok((cmd.to_owned(), args))
+        })
+        .collect()
+}
+
 pub async fn parse_command<T, F, Fut>(path: &str, callback: F) -> Result<T, CommandError>
 where
     T: Default,
@@ -11,11 +22,8 @@ where
 {
     let mut result: T = T::default();
 
-    for chunk in utils::split_unescaped(path, '/') {
-        let mut parts = utils::split_unescaped(chunk, ':');
-        let cmd = parts.next().ok_or("failed to get command value")?; // split always returns at least one element
-        let args: Vec<String> = parts.map(utils::clean_unescape).collect::<Result<_, _>>()?;
-        result = callback(result, cmd.to_owned(), args).await?
+    for (cmd, args) in split_commands(path)? {
+        result = callback(result, cmd, args).await?
     }
     Ok(result)
 }
