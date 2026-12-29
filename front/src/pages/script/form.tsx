@@ -2,7 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { cn } from "cn";
 import { useForm, useFormState } from "react-hook-form";
 import { Link } from "react-router";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import FormButton from "@/components/field/form-button";
 import { InputField, MonacoField } from "@/components/field";
 import { toast } from "@/components/ui/toast";
@@ -27,11 +28,12 @@ type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
 type ScriptFormProps = {
   children?: ReactNode;
+  onDelete?: () => void;
   defaultValues?: Partial<ScriptFormValues>;
   onSave: (changes: Pick<Script, "name" | "source">) => Promise<void>;
 };
 
-export default function ScriptForm({ children, defaultValues, onSave }: ScriptFormProps) {
+export default function ScriptForm({ children, defaultValues, onSave, ...props }: ScriptFormProps) {
   const { mutate } = useAppScriptList({ revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false });
   const { name = "", source = "" } = defaultValues ?? {};
   const form = useForm<ScriptFormValues>({
@@ -60,6 +62,7 @@ export default function ScriptForm({ children, defaultValues, onSave }: ScriptFo
     <HookForm form={form}>
       <div className={cn("grid min-w-0 flex-1 grid-cols-1", children ? "lg:grid-cols-[1fr_20rem]" : "lg:grid-cols-2")}>
         <ScriptEditor
+          {...props}
           action={children ? "Create" : "Save"}
           onSave={async () => {
             if (await save()) toast.add({ title: "Script saved", type: "success" });
@@ -93,7 +96,12 @@ function ScriptRequest({ onBeforeSend }: { onBeforeSend: () => Promise<boolean> 
   );
 }
 
-function ScriptEditor({ action, onSave }: { action: "Create" | "Save"; onSave: () => Promise<void> }) {
+type ScriptEditorProps = Pick<ScriptFormProps, "onDelete"> & {
+  action: "Create" | "Save";
+  onSave: () => Promise<void>;
+};
+
+function ScriptEditor({ action, onDelete, onSave }: ScriptEditorProps) {
   const { dirtyFields } = useFormState<ScriptFormValues>({ name: ["name", "source"] });
 
   return (
@@ -108,6 +116,11 @@ function ScriptEditor({ action, onSave }: { action: "Create" | "Save"; onSave: (
         <FormButton disabled={action === "Save" && !dirtyFields.name && !dirtyFields.source} onClick={onSave}>
           <Save /> {action}
         </FormButton>
+        {onDelete && (
+          <Button type="button" variant="destructive" onClick={onDelete}>
+            <Trash2 /> Delete
+          </Button>
+        )}
       </header>
       <div className="min-h-0 flex-1 [&>div]:h-full">
         <MonacoField

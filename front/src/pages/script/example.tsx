@@ -3,6 +3,7 @@ import { useAppConfig, type ScriptExample } from "@/hooks/use-app";
 import ScriptPreview from "@/components/script-preview";
 import http from "./examples/http.js?raw";
 import sse from "./examples/sse.js?raw";
+import websocket from "./examples/websocket.js?raw";
 import chatCompletions from "./examples/chat-completions.js?raw";
 import responses from "./examples/responses.js?raw";
 import anthropic from "./examples/anthropic.js?raw";
@@ -11,6 +12,7 @@ import gemini from "./examples/gemini.js?raw";
 const builtInExamples = [
   { name: "http", source: http.trimEnd() },
   { name: "SSE", source: sse.trimEnd() },
+  { name: "WebSocket", source: websocket.trimEnd() },
   { name: "OpenAI Chat Completions", source: chatCompletions.trimEnd() },
   { name: "OpenAI Responses API", source: responses.trimEnd() },
   { name: "Anthropic Messages", source: anthropic.trimEnd() },

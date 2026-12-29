@@ -1,14 +1,19 @@
 import { ArrowLeft, RefreshCw, TriangleAlert } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import type { Script } from "@/hooks/use-app";
+import AsyncButton from "@/components/async-button";
+import { toast } from "@/components/ui/toast";
+import showDialog from "@/utils/show-dialog";
+import { useAppScriptList, type Script } from "@/hooks/use-app";
 import ScriptForm from "./form";
 import { api } from "@/lib/api";
 
 export default function ScriptDetail() {
+  const navigate = useNavigate();
+  const { mutate } = useAppScriptList({ revalidateOnMount: false });
   const { id } = useParams();
   const url = `/script/${encodeURIComponent(id!)}`;
   const {
@@ -53,9 +58,44 @@ export default function ScriptDetail() {
     );
   }
 
+  const openDeleteDialog = () =>
+    showDialog({
+      title: "Delete script?",
+      description: `Delete "${data.name || data.id}"? This action cannot be undone.`,
+      render: ({ hide }) => (
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => hide()}>
+            Cancel
+          </Button>
+          <AsyncButton
+            variant="destructive"
+            onClick={async () => {
+              try {
+                await api(url, { method: "DELETE" });
+                toast.add({ title: "Script deleted", description: data.name || data.id, type: "success" });
+              } catch (error) {
+                toast.add({
+                  title: "Failed to delete script",
+                  description: error instanceof Error ? error.message : undefined,
+                  type: "error",
+                });
+                return;
+              }
+              hide();
+              void mutate((scripts) => scripts?.filter(({ id }) => id !== data.id), false);
+              await navigate("/library", { replace: true });
+            }}
+          >
+            Delete
+          </AsyncButton>
+        </div>
+      ),
+    });
+
   return (
     <ScriptForm
       key={data.id}
+      onDelete={() => void openDeleteDialog()}
       defaultValues={{ url: `${location.origin}/s:${data.id}`, name: data.name ?? "", source: data.source }}
       onSave={async (changes) => {
         await api(url, { method: "PUT", body: changes });
