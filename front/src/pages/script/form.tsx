@@ -64,7 +64,7 @@ export default function ScriptForm({ children, defaultValues, onSave }: ScriptFo
 }
 
 function ScriptRequest({ onBeforeSend }: { onBeforeSend: () => Promise<boolean> }) {
-  const { result, send } = useRequest();
+  const { result, send, sendMessage } = useRequest();
   const { onComplete, ...props } = useRequestLogs();
 
   return (
@@ -76,7 +76,7 @@ function ScriptRequest({ onBeforeSend }: { onBeforeSend: () => Promise<boolean> 
         }}
       />
       <section className="min-w-0 overflow-auto">
-        <RequestTabs />
+        <RequestTabs onSendMessage={sendMessage} />
       </section>
       <section className="grid min-h-0 min-w-0 grid-rows-1 overflow-auto border-t">
         <ResponseTabs result={result} {...props} />

@@ -173,7 +173,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
             );
           })
         ) : (
-          <span className="text-xs text-muted-foreground">No commands in the URL.</span>
+          <span className="text-xs text-muted-foreground">No commands.</span>
         )}
       </div>
       <div className="mt-3 space-y-1.5">

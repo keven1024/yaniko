@@ -23,7 +23,7 @@ export default function Http() {
     resetField("url", { defaultValue: url });
   }, [resetField, url]);
 
-  const { result, send } = useRequest();
+  const { result, send, sendMessage } = useRequest();
   const { onComplete, ...props } = useRequestLogs();
 
   return (
@@ -33,7 +33,7 @@ export default function Http() {
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
           <section className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:border-r">
-            <RequestTabs />
+            <RequestTabs onSendMessage={sendMessage} />
           </section>
           <ResponseTabs result={result} {...props} />
         </div>

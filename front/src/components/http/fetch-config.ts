@@ -7,6 +7,7 @@ export type HttpFormValues = {
   params?: KeyValueItem[];
   headers?: KeyValueItem[];
   body?: RequestBodyValues;
+  message?: string;
 };
 
 const contentTypes = {

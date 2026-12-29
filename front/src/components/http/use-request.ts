@@ -26,6 +26,7 @@ export type ResponseResult =
 
 export function useRequest() {
   const [result, setResult] = useState<ResponseResult>();
+  const [socket, setSocket] = useState<WebSocket>();
 
   function append(type: EventData["type"], messages: string | string[], progress?: Pick<HttpMetadata, "size" | "duration">) {
     const events = (Array.isArray(messages) ? messages : [messages]).map((body) => ({ id: nanoid(), type, body, createdAt: Date.now() }));
@@ -35,15 +36,25 @@ export function useRequest() {
     });
   }
 
+  function sendMessage(message: string) {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    socket.send(message);
+    append("out", message);
+  }
+
   async function send(values: HttpFormValues, signal: AbortSignal) {
     const url = encodeUrl(values.url);
     if (values.method === "WebSocket") {
       setResult({ protocol: "ws", data: [] });
       const { code, reason, wasClean } = await connectWebSocket(url, {
         signal,
-        onOpen: () => append("connect", "Connected"),
+        onOpen: (socket) => {
+          setSocket(socket);
+          append("connect", "Connected");
+        },
         onMessage: ({ data }) => append("in", typeof data === "string" ? data : `Binary message (${data.size} bytes)`),
       });
+      setSocket(undefined);
       append("disconnect", `Disconnected (${code}) ${reason}`.trim());
       if (!wasClean && !signal.aborted) throw new Error(reason || `WebSocket closed (${code})`);
       return;
@@ -69,5 +80,5 @@ export function useRequest() {
     });
   }
 
-  return { result, send };
+  return { result, send, sendMessage: socket ? sendMessage : undefined };
 }
