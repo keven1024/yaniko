@@ -4,47 +4,38 @@
 
 # Yaniko
 
-**A next-generation httpbin for API developers and teams debugging upstream providers in LLM gateways.**
+**A self-hosted workbench for mocking and debugging HTTP, SSE, and WebSocket APIs.**
 
-Yaniko is a self-hosted workbench for mocking and debugging APIs. Combine commands in the URL path or write JavaScript to generate responses based on incoming requests. Simulate protocol behavior and failure scenarios over HTTP, SSE, and WebSocket.
-
-When testing an LLM gateway, you can make a mock provider stream a reply one word at a time, delay the first token by a few seconds, or return HTTP 429 to see how the gateway handles rate limits.
-
-The project is named after [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou).
-
-The project consists of a React 19 + Vite frontend and a Rust + Axum backend. It uses SQLite for persistence by default, so it runs without any additional database or queue service.
+Combine commands in a URL to simulate rate limits, delays, and dropped connections. To test an LLM gateway, start with a built-in OpenAI, Anthropic, or Gemini script, delay the first token, and see how the gateway handles a timeout.
 
 English | [中文](README-zh.md)
 
 </div>
 
-## 🌟 Core Features
+![Testing an OpenAI Chat Completions script alongside its JSON response](image/script-edit.png)
 
-### Core Capabilities
+## 🚀 Try three requests
 
-- 🧩 **Path-command responses** - Combine status codes, response headers, response bodies, and delays in the URL path without writing backend code
-- 🗜️ **Multiple response encodings** - Supports gzip, deflate, Brotli, and Zstandard, and automatically sets `Content-Encoding`
-- 🧠 **JavaScript script responses** - Built-in Boa engine; scripts can read the request context and return responses dynamically, and can be reused by script ID after saving
-- 📡 **SSE and streaming responses** - `sse` / `stream` commands push chunks in order; the SSE heartbeat interval is configurable and defaults to 15 seconds
-- 🔌 **WebSocket mock** - `/ws/{*path}` supports path commands and replays messages one by one with delays, compatible with text, binary, ping/pong, and close frames
-- 🖥️ **Modern workbench** - Responsive UI built with React 19 + Tailwind CSS 4 + Base UI, with an integrated Monaco editor and Shiki highlighting
+Follow the [Quick Start](docs/quick-start.md) to run Yaniko with Docker. Choose an example on the [home page](http://localhost:5100) to open its URL in **API Client**, or run these commands in a terminal.
 
-### Protocols and Data Handling
+```sh
+# Simulate a rate limit with HTTP 429 and Retry-After: 5
+curl -i http://localhost:5100/c:429/h:Retry-After:5/b:busy
 
-- 📥 **Multi-type request body parsing** - Supports JSON, text/HTML, forms, multipart, binary MIME sniffing, and gRPC/protobuf
-- 🧾 **Request echo** - When no response body is specified, returns JSON data describing the method, URL, path, query parameters, headers, IP, and duration
-- 📋 **Request logs** - Records protocol, status code, result, duration, IP, request/response headers, and bodies
-- 🧷 **Log details** - View request and response chunks in a drawer, with per-item copy and one-click refresh
-- 🌐 **gRPC request detection** - Automatically detects `application/grpc` requests and decodes message contents
+# Send one immediately and two a second later
+curl -N http://localhost:5100/sse/b:one:two/d:0:1/ka:15
+```
 
-### Advanced Features
+For WebSocket, open the **WebSocket** example on the home page and click **Connect**. After receiving `one` and `two`, send `/b:queued:processing:complete/d:0.25` in **Message**. The server sends three progress updates, 250 ms apart.
 
-- 🔐 **Session isolation** - Distinguishes visitors with the signed cookie `yaniko_session`; logs, scripts, and prefixes are isolated per session
-- 🗺️ **IP geolocation** - Embedded GeoLite2-City database resolves client IP country, city, and coordinates offline
-- 🗃️ **Script and prefix management** - `/script` and `/prefix` support per-session saving and listing
-- 💾 **Persistence and automatic schema sync** - Powered by SeaORM; uses SQLite by default and can switch to PostgreSQL, syncing table schemas automatically at startup
-- 🛡️ **Stability safeguards** - Request body size limits, script runtime resource limits, panic fallback, and graceful shutdown
-- 🔎 **Log search** - Filter by method, protocol, status code, keyword, IP, and time range, with sorting and pagination
+## 🌟 Features
+
+- **Mock responses** · Set status codes, headers, bodies, and delays. Control SSE heartbeats, interrupt a stream, or test gzip, deflate, Brotli, and Zstandard compression.
+- **Debug requests** · Inspect the response body, headers, timing, and size in API Client or the script editor. SSE and WebSocket views retain the latest 1,000 events with expandable payloads and millisecond timestamps.
+- **Reuse scripts** · Generate responses from request data in JavaScript and call saved scripts via `/s:<script-id>`. Manage scripts and shareable URL prefixes in Library.
+- **Trace exchanges** · Switch to Logs to inspect a request, or filter the Log page by time, method, protocol, and status. Open a record to review individual chunks and WebSocket messages.
+
+Yaniko uses React 19, Vite, Rust, and Axum. SQLite is the default database, with PostgreSQL also supported. Each session has its own logs, prefixes, and scripts. The default retention periods are **3, 7, and 30 days** respectively. Cleanup runs daily at 03:00 server time. See the [configuration guide](docs/quick-start.md) to adjust retention.
 
 ## 📚 Documentation
 
@@ -57,72 +48,22 @@ English | [中文](README-zh.md)
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <b>Home</b><br>
-      <img src="image/home.png" alt="Home"><br>
-      Home entry points and feature examples
-    </td>
-    <td width="50%" align="center">
-      <b>HTTP Workbench</b><br>
-      <img src="image/http.png" alt="HTTP Workbench"><br>
-      Compose path commands in the request URL and view the run list on the right after sending
-    </td>
+    <td width="50%" align="center"><b>Home page examples</b><br><img src="image/home.png" alt="Home page examples"></td>
+    <td width="50%" align="center"><b>HTTP 201 response in API Client</b><br><img src="image/http.png" alt="HTTP 201 response in API Client"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>Library</b><br>
-      <img src="image/library.png" alt="Library"><br>
-      Manage prefixes and scripts for the current session
-    </td>
-    <td width="50%" align="center">
-      <b>Request Logs</b><br>
-      <img src="image/log.png" alt="Request Logs"><br>
-      Filter request records by time, method, status code, and protocol
-    </td>
+    <td width="50%" align="center"><b>SSE events and timestamps</b><br><img src="image/sse.png" alt="SSE events and timestamps"></td>
+    <td width="50%" align="center"><b>WebSocket messages in both directions</b><br><img src="image/websocket.png" alt="WebSocket messages in both directions"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>Log Details</b><br>
-      <img src="image/log-detail.png" alt="Log Details"><br>
-      Inspect request and response headers, bodies, and interaction chunks in a drawer
-    </td>
-    <td width="50%" align="center">
-      <b>Create Script</b><br>
-      <img src="image/script-new.png" alt="Create Script"><br>
-      Quickly write JavaScript response scripts using built-in examples
-    </td>
+    <td width="50%" align="center"><b>Script examples</b><br><img src="image/script-new.png" alt="Script examples"></td>
+    <td width="50%" align="center"><b>Prefix and script library</b><br><img src="image/library.png" alt="Prefix and script library"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>Edit and Debug Scripts</b><br>
-      <img src="image/script-edit.png" alt="Edit and Debug Scripts"><br>
-      Continue editing after saving and send requests on the right to verify responses
-    </td>
-    <td width="50%"></td>
+    <td width="50%" align="center"><b>Request logs</b><br><img src="image/log.png" alt="Request logs"></td>
+    <td width="50%" align="center"><b>WebSocket interaction details</b><br><img src="image/log-detail.png" alt="WebSocket interaction details"></td>
   </tr>
 </table>
-
-## 📝 Roadmap
-
-### Completed ✅
-
-- Path commands for building HTTP responses (status code, headers, body, delay)
-- gzip / deflate / Brotli / Zstandard response compression
-- JavaScript script dynamic responses and script ID reuse
-- SSE and chunked streaming responses
-- WebSocket path-command message replay
-- JSON / form / multipart / binary / gRPC request body parsing
-- Request logs and detail view (including request and response chunks)
-- Log filtering, sorting, pagination, and time-range queries
-- Signed-cookie session isolation
-- IP geolocation with embedded GeoLite2
-
-### Planned 🚧
-
-- WebSocket workbench UI
-- Script editor and debugging panel
-- One-click deployment with Docker / Docker Compose
-- UI internationalization
 
 ## 🤝 Contributing
 
@@ -140,3 +81,5 @@ Licensed under [GNU AGPL v3](LICENSE).
 - [Axum Documentation](https://docs.rs/axum)
 - [SeaORM Documentation](https://www.sea-ql.org/SeaORM/)
 - [Boa Engine](https://github.com/boa-dev/boa)
+
+The project is named after [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou).

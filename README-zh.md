@@ -4,47 +4,38 @@
 
 # Yaniko
 
-**下一代 httpbin，LLM 中转站调试上游渠道的好搭档。**
+**自托管的 API 模拟与调试工作台，支持 HTTP、SSE 和 WebSocket。**
 
-Yaniko 是一个自托管的 API 模拟与调试工作台。你可以在 URL 路径中自由组合命令，也可以用 JavaScript 脚本根据请求动态生成响应，模拟基于 HTTP、SSE 和 WebSocket 的协议与异常场景。
-
-调试 LLM 中转站时，你可以让模拟的上游逐字推送回答、延迟几秒再发出首个 token，或直接返回 429，看看中转站如何处理限流。
-
-项目名取自角色 [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou)。
-
-项目由 React 19 + Vite 前端与 Rust + Axum 后端组成，默认使用 SQLite 持久化，无需额外的数据库或队列服务即可运行。
+在 URL 里组合命令就能模拟限流、延迟和断流。调试 LLM 网关时，可以直接使用内置的 OpenAI、Anthropic 或 Gemini 脚本，修改首个 token 的等待时间，再观察网关如何处理超时。
 
 [English](README.md) | 中文
 
 </div>
 
-## 🌟 核心特性
+![在脚本编辑器中调试 OpenAI Chat Completions 并查看 JSON 响应](image/script-edit.png)
 
-### 核心功能
+## 🚀 试试这三个请求
 
-- 🧩 **路径命令构造响应** - 在 URL 路径中组合状态码、响应头、响应体与延迟，无需编写后端代码
-- 🗜️ **多种响应压缩** - 支持 gzip、deflate、Brotli 与 Zstandard，并自动写入 `Content-Encoding`
-- 🧠 **JavaScript 脚本响应** - 内置 Boa 引擎，脚本可读取请求上下文并动态返回响应；保存后可通过脚本 ID 复用
-- 📡 **SSE 与流式响应** - `sse` / `stream` 命令按分片依次推送，SSE 心跳间隔可配置，默认 15 秒
-- 🔌 **WebSocket mock** - `/ws/{*path}` 支持路径命令，按延迟逐条回放消息，兼容文本、二进制、ping/pong 与关闭帧
-- 🖥️ **现代化工作台** - 基于 React 19 + Tailwind CSS 4 + Base UI 的响应式界面，内置 Monaco 编辑器与 Shiki 高亮
+按[快速开始](docs/quick-start-zh.md)用 Docker 启动 Yaniko，打开 [首页](http://localhost:5100)，点击示例即可在 **API Client** 中载入完整 URL。也可以直接在终端运行以下命令。
 
-### 协议与数据处理
+```sh
+# 模拟限流，返回 HTTP 429 和 Retry-After: 5
+curl -i http://localhost:5100/c:429/h:Retry-After:5/b:busy
 
-- 📥 **多类型请求体解析** - 支持 JSON、文本/HTML、表单、multipart、二进制 MIME 嗅探以及 gRPC/protobuf
-- 🧾 **请求回显** - 未指定响应体时，自动返回方法、URL、路径、查询参数、请求头、IP 与耗时等 JSON 数据
-- 📋 **请求日志** - 记录协议、状态码、结果、耗时、IP、请求/响应头与正文
-- 🧷 **日志详情** - 以抽屉形式查看请求与响应分片，支持逐项复制与一键刷新
-- 🌐 **gRPC 请求识别** - 自动识别 `application/grpc` 请求并解码消息内容
+# 立即发送 one，一秒后发送 two
+curl -N http://localhost:5100/sse/b:one:two/d:0:1/ka:15
+```
 
-### 高级特性
+要测试 WebSocket，点击首页的 **WebSocket** 示例，再点击 **Connect**。收到 `one` 和 `two` 后，在 **Message** 中发送 `/b:queued:processing:complete/d:0.25`，服务端会每隔 250 毫秒推送一条进度消息。
 
-- 🔐 **会话隔离** - 通过签名 cookie `yaniko_session` 区分访问者，日志、脚本与前缀按会话隔离
-- 🗺️ **IP 地理位置** - 内嵌 GeoLite2-City 数据库，离线解析客户端 IP 的国家、城市与经纬度
-- 🗃️ **脚本与前缀管理** - `/script` 与 `/prefix` 提供按会话保存、列表查询能力
-- 💾 **持久化与自动建表** - 基于 SeaORM，默认 SQLite，也可切换 PostgreSQL，启动时自动同步表结构
-- 🛡️ **稳定性保障** - 请求体大小限制、脚本运行时资源限制、panic 兜底与优雅停机
-- 🔎 **日志检索** - 支持按方法、协议、状态码、关键字、IP、时间范围筛选，并可排序与分页
+## 🌟 功能
+
+- **模拟响应** · 设置状态码、响应头、响应体和延迟，控制 SSE 心跳或中途断开连接。支持 gzip、deflate、Brotli 和 Zstandard 压缩。
+- **调试请求** · 在 API Client 或脚本编辑器里查看响应体、响应头、耗时和大小。SSE 和 WebSocket 视图保留最近 1,000 条事件，可展开查看内容和毫秒级时间戳。
+- **复用脚本** · 用 JavaScript 根据请求生成响应，保存后通过 `/s:<script-id>` 调用。在 Library 中管理脚本和可分享的 URL 前缀。
+- **排查问题** · 切换到 Logs 查看当前请求，或在 Log 页面按时间、方法、协议和状态码筛选记录，逐条检查流式分片和 WebSocket 消息。
+
+Yaniko 使用 React 19、Vite、Rust 和 Axum，默认使用 SQLite，也支持 PostgreSQL。日志、前缀和脚本按会话隔离，默认分别保留 **3 天、7 天和 30 天**。服务端每天按本地时间凌晨 3 点清理过期记录，保留时间可在[配置文件](docs/quick-start-zh.md)中调整。
 
 ## 📚 文档
 
@@ -57,72 +48,22 @@ Yaniko 是一个自托管的 API 模拟与调试工作台。你可以在 URL 路
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <b>首页</b><br>
-      <img src="image/home.png" alt="首页"><br>
-      首页入口与功能示例
-    </td>
-    <td width="50%" align="center">
-      <b>HTTP 工作台</b><br>
-      <img src="image/http.png" alt="HTTP 工作台"><br>
-      在请求地址中组合路径命令，发送后可在右侧查看本次运行列表
-    </td>
+    <td width="50%" align="center"><b>首页示例</b><br><img src="image/home.png" alt="首页示例"></td>
+    <td width="50%" align="center"><b>API Client 中的 HTTP 201 响应</b><br><img src="image/http.png" alt="API Client 中的 HTTP 201 响应"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>资源库</b><br>
-      <img src="image/library.png" alt="资源库"><br>
-      管理当前会话的前缀与脚本
-    </td>
-    <td width="50%" align="center">
-      <b>请求日志</b><br>
-      <img src="image/log.png" alt="请求日志"><br>
-      按时间、方法、状态码与协议筛选请求记录
-    </td>
+    <td width="50%" align="center"><b>SSE 事件与时间戳</b><br><img src="image/sse.png" alt="SSE 事件与时间戳"></td>
+    <td width="50%" align="center"><b>WebSocket 双向消息</b><br><img src="image/websocket.png" alt="WebSocket 双向消息"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>日志详情</b><br>
-      <img src="image/log-detail.png" alt="日志详情"><br>
-      以抽屉形式查看请求与响应的头部、正文和交互分片
-    </td>
-    <td width="50%" align="center">
-      <b>创建脚本</b><br>
-      <img src="image/script-new.png" alt="创建脚本"><br>
-      使用内置示例快速编写 JavaScript 响应脚本
-    </td>
+    <td width="50%" align="center"><b>脚本示例</b><br><img src="image/script-new.png" alt="脚本示例"></td>
+    <td width="50%" align="center"><b>前缀与脚本库</b><br><img src="image/library.png" alt="前缀与脚本库"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>编辑与调试脚本</b><br>
-      <img src="image/script-edit.png" alt="编辑与调试脚本"><br>
-      保存脚本后可继续编辑，并在右侧直接发送请求验证响应
-    </td>
-    <td width="50%"></td>
+    <td width="50%" align="center"><b>请求日志</b><br><img src="image/log.png" alt="请求日志"></td>
+    <td width="50%" align="center"><b>WebSocket 消息详情</b><br><img src="image/log-detail.png" alt="WebSocket 消息详情"></td>
   </tr>
 </table>
-
-## 📝 开发路线图
-
-### 已完成功能 ✅
-
-- 路径命令构造 HTTP 响应（状态码、响应头、响应体、延迟）
-- gzip / deflate / Brotli / Zstandard 响应压缩
-- JavaScript 脚本动态响应与脚本 ID 复用
-- SSE 与分片流式响应
-- WebSocket 路径命令消息回放
-- JSON / 表单 / multipart / 二进制 / gRPC 请求体解析
-- 请求日志与详情查看（含请求与响应分片）
-- 日志筛选、排序、分页与时间范围查询
-- 基于签名 cookie 的会话隔离
-- 内嵌 GeoLite2 的 IP 地理位置解析
-
-### 规划功能 🚧
-
-- WebSocket 工作台界面
-- 脚本编辑器与调试面板
-- Docker / Docker Compose 一键部署
-- 界面多语言支持
 
 ## 🤝 贡献指南
 
@@ -140,3 +81,5 @@ Yaniko 是一个自托管的 API 模拟与调试工作台。你可以在 URL 路
 - [Axum 文档](https://docs.rs/axum)
 - [SeaORM 文档](https://www.sea-ql.org/SeaORM/)
 - [Boa 引擎](https://github.com/boa-dev/boa)
+
+项目名取自角色 [Yaniko Satou](https://chainsmoker-cat.fandom.com/wiki/Yaniko_Satou)。
