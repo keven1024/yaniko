@@ -1,4 +1,5 @@
 import { Plus, X } from "lucide-react";
+import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import AsyncButton from "@/components/async-button";
@@ -69,13 +70,22 @@ export default function Prefixes() {
       </div>
       <div className="flex flex-wrap gap-2">
         {data?.map(({ prefix }) => (
-          <Badge key={prefix} variant="secondary" className="h-8 pr-1 pl-3 font-mono">
-            {prefix}
+          <Badge
+            key={prefix}
+            variant="secondary"
+            className="relative h-8 pr-1 pl-3 font-mono has-[a:hover]:bg-primary has-[a:hover]:text-primary-foreground"
+          >
+            <Link
+              to={`/client?url=${encodeURIComponent(`${(config?.url || location.origin).replace(/\/+$/, "")}/${prefix}/`)}`}
+              className="after:absolute after:inset-0"
+            >
+              {prefix}
+            </Link>
             <Button
               variant="ghost"
               size="icon-xs"
               aria-label={`Delete prefix ${prefix}`}
-              className="cursor-pointer text-muted-foreground hover:text-destructive"
+              className="relative cursor-pointer text-muted-foreground hover:text-destructive group-has-[a:hover]/badge:text-primary-foreground"
               onClick={() => void openPrefixDialog(prefix)}
             >
               <X />
