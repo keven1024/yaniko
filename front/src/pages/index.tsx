@@ -66,7 +66,7 @@ export default function Home() {
         {examples.map(({ icon: Icon, title, description, path, to, action }) => (
           <Link
             key={title}
-            to={to ?? `/http?url=${encodeURIComponent(location.origin + path)}`}
+            to={to ?? `/client?url=${encodeURIComponent(origin + path)}`}
             className="group flex items-center gap-3 border-b py-4 transition-colors hover:bg-muted/50 @2xl:gap-5 @2xl:py-5"
           >
             <Icon className="size-5 shrink-0 self-start text-olive-700 @2xl:self-center" />

@@ -232,7 +232,7 @@ function Empty({ isLoading, error, filtered }: { isLoading: boolean; error?: Err
               (isLoading
                 ? null
                 : !filtered
-                  ? "Send a request from the HTTP workbench and it will show up here."
+                  ? "Send a request from the API Client and it will show up here."
                   : "Adjust the search text or filters to see more results.")}
           </p>
         </div>

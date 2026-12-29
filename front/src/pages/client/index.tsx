@@ -10,15 +10,15 @@ import ResponseTabs from "@/components/http/response-tabs";
 import { useRequest } from "@/components/http/use-request";
 import { useRequestLogs } from "@/components/http/use-request-logs";
 
-export default function Http() {
+export default function ApiClient() {
   const [searchParams] = useSearchParams();
   const { data: config } = useAppConfig();
   const url = searchParams.get("url") || (config?.url ? `${config.url.replace(/\/+$/, "")}/get` : "");
   const form = useForm<HttpFormValues>({
-    defaultValues: { url },
+    defaultValues: { url, method: /^wss?:/i.test(url) ? "WebSocket" : "Get" },
     shouldUnregister: false,
   });
-  const { resetField } = form || {};
+  const { resetField } = form;
   useEffect(() => {
     resetField("url", { defaultValue: url });
   }, [resetField, url]);
