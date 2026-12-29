@@ -20,7 +20,7 @@ interface CountUpProps {
   mode?: "count" | "roll";
   easing?: Easing;
   decimals?: number;
-  format?: "standard" | "compact";
+  format?: "standard" | "compact" | ((value: number) => string);
   trigger?: "view" | "load";
   replayOnHover?: boolean;
   onStart?: () => void;
@@ -202,12 +202,13 @@ export default function CountUp({
 
   const formatValue = useCallback(
     (latest: number) => {
+      if (mode === "count" && typeof format === "function") return format(latest);
       const { size, label, digits } = scaleFor(latest, compact, decimals, places);
       const parts = splitNumber(latest, digits, size, decimals);
       const body = `${parts.negative ? "-" : ""}${group(parts.int, separator)}${parts.frac ? `.${parts.frac}` : ""}`;
       return `${prefix}${body}${label}${suffix}`;
     },
-    [compact, decimals, places, separator, prefix, suffix],
+    [mode, format, compact, decimals, places, separator, prefix, suffix],
   );
 
   const model = useMemo(() => {

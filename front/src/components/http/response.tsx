@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { ArrowDown, ArrowUp, Braces, CircleDot, CircleOff, List } from "lucide-react";
 import prettyBytes from "pretty-bytes";
 import prettyMilliseconds from "pretty-ms";
+import CountUp from "@/components/CountUp";
 import Code from "@/components/code";
 import { SelectControl } from "@/components/field";
 import { HeaderTable, StatusPill } from "@/components/log/detail";
@@ -64,8 +65,9 @@ export function ResponseHeader({ result, ...props }: ResponseHeaderProps) {
       </SelectControl>
       {result && (
         <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
-          <StatusPill status={status} /> ·<span>{prettyMilliseconds(duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}</span> ·
-          <span>{prettyBytes(size)}</span>
+          <StatusPill status={status} /> ·
+          <CountUp to={duration} duration={0.3} format={(ms) => prettyMilliseconds(ms, { millisecondsDecimalDigits: 2, unitCount: 1 })} /> ·
+          <CountUp to={size} duration={0.3} format={(bytes) => prettyBytes(Math.round(bytes))} />
         </div>
       )}
     </div>
