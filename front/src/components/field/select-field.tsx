@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import withHookForm from "./with-hook-form";
 import withLabel from "./with-label";
@@ -16,6 +16,7 @@ type SelectRenderProps = {
 
 type SelectControlProps = SelectRenderProps &
   Omit<ComponentProps<typeof SelectTrigger>, "value" | "onChange" | "children"> & {
+    component?: ComponentType<ComponentProps<typeof SelectItem>>;
     onChange?: (value: string) => void;
     children?: (props: SelectRenderProps) => ReactNode;
     invalid?: boolean;
@@ -25,7 +26,16 @@ function defaultRender({ placeholder }: SelectRenderProps) {
   return <SelectValue placeholder={placeholder} />;
 }
 
-function SelectControl({ value, onChange, children = defaultRender, placeholder, options, invalid, ...props }: SelectControlProps) {
+export function SelectControl({
+  value,
+  onChange,
+  children = defaultRender,
+  placeholder,
+  options,
+  component: Item = SelectItem,
+  invalid,
+  ...props
+}: SelectControlProps) {
   return (
     <Select value={value} onValueChange={(next) => onChange?.(next ?? "")} disabled={props.disabled}>
       <SelectTrigger {...props} aria-invalid={invalid || undefined}>
@@ -33,9 +43,9 @@ function SelectControl({ value, onChange, children = defaultRender, placeholder,
       </SelectTrigger>
       <SelectContent>
         {options?.map(({ label: optionLabel, value: optionValue }) => (
-          <SelectItem key={optionValue} value={optionValue}>
+          <Item key={optionValue} value={optionValue}>
             {optionLabel}
-          </SelectItem>
+          </Item>
         ))}
       </SelectContent>
     </Select>
