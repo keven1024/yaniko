@@ -26,7 +26,9 @@ pub fn with_router(r: Router) -> Router {
         )
         .route(
             "/script/{id}",
-            get(handler::handle_script_detail).put(handler::handle_script_update),
+            get(handler::handle_script_detail)
+                .put(handler::handle_script_update)
+                .delete(handler::handle_script_delete),
         )
         .route("/log", get(handler::handle_log_list))
         .route(

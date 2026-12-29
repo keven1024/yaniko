@@ -103,3 +103,21 @@ pub async fn handle_script_update(
         Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
     }
 }
+
+pub async fn handle_script_delete(
+    Extension(user): Extension<UserInfo>,
+    Path(id): Path<String>,
+) -> Response {
+    match ScriptRepo::new(get_db())
+        .delete_many(
+            Condition::all()
+                .add(Column::Id.eq(id))
+                .add(Column::SessionId.eq(user.session_id)),
+        )
+        .await
+    {
+        Ok(0) => response::error(StatusCode::NOT_FOUND, "Script not found"),
+        Ok(_) => response::ok(()),
+        Err(error) => response::error(StatusCode::INTERNAL_SERVER_ERROR, error),
+    }
+}
