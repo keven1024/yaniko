@@ -2,7 +2,7 @@ import { useState } from "react";
 import { readSSE } from "@/utils/sse";
 import { encodeUrl } from "@/utils/url";
 import { connectWebSocket } from "@/utils/websocket";
-import { requestInit, type HttpFormValues } from "./request-init";
+import { buildHttpFetchConfig, type HttpFormValues } from "./fetch-config";
 
 type HttpData = {
   status: number;
@@ -47,7 +47,7 @@ export function useRequest() {
 
     setResult(undefined);
     const start = performance.now();
-    const response = await fetch(url, { ...requestInit(values), signal });
+    const response = await fetch(url, { ...buildHttpFetchConfig(values), signal });
     const { status, headers, body } = response;
     if (body && headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "text/event-stream") {
       setResult({ protocol: "sse", data: [] });

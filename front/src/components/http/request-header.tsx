@@ -5,7 +5,7 @@ import { Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/field";
 import { toast } from "@/components/ui/toast";
-import type { HttpFormValues } from "./request-init";
+import type { HttpFormValues } from "./fetch-config";
 
 const methods = ["Get", "Post", "Put", "Patch", "Delete", "Options", "Head", "WebSocket"].map((value) => ({ value, label: value }));
 
