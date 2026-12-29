@@ -2,14 +2,23 @@ import { useState } from "react";
 import { encodeUrl } from "@/utils/url";
 import { requestInit, type HttpFormValues } from "./request-init";
 
-export type ResponseResult = {
-  protocol?: "http" | "sse" | "ws";
+type HttpData = {
   status: number;
   headers: Headers;
   body: string;
   duration: number;
   size: number;
-  events?: { body: string; createdAt: number }[];
+};
+
+type EventData = {
+  type: "in" | "out" | "connect" | "disconnect";
+  body: string;
+  createdAt: number;
+};
+
+export type ResponseResult = {
+  protocol?: "http" | "sse" | "ws";
+  data: HttpData | EventData[];
 };
 
 export function useRequest() {
