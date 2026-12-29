@@ -1,5 +1,25 @@
-export default function ({ body }) {
-  const { model = "gpt-4o-mini", stream } = body?.content ?? {};
+export default async function ({ body }) {
+  const { model = "gpt-4o-mini", stream, input } = body?.content ?? {};
+  const content = typeof input === "string" ? input : input?.findLast(({ role }) => role === "user")?.content;
+  const prompt = Array.isArray(content) ? content.map((part) => part.text).join("") : content;
+
+  // /b:Hello: World/d:0.5:0.1/a:2 (seconds)
+  const aliases = { b: "body", d: "delay", a: "abort" };
+  const {
+    body: chunks,
+    delay,
+    abort,
+  } = Object.fromEntries(cmd(prompt?.startsWith("/") ? prompt.slice(1) : "").map(([name, args]) => [aliases[name] ?? name, args]));
+  const parts = chunks?.length ? chunks : ["Hello", " from", " Yaniko", "!"];
+  const deadline = abort ? Date.now() + toMilliseconds(abort[0] ?? "0") : Infinity;
+  const delays = delay?.map(toMilliseconds);
+  async function wait(index) {
+    const ms = delays?.[index ?? 0] ?? delays?.at(-1) ?? (index === undefined ? 0 : 100);
+    const remaining = deadline - Date.now();
+    if (ms && remaining > 0) await sleep(Math.min(ms, remaining));
+    if (Date.now() >= deadline) throw new Error("Response aborted");
+  }
+
   const created_at = Math.floor(Date.now() / 1000);
   const response = {
     id: "resp_" + created_at,
@@ -18,7 +38,6 @@ export default function ({ body }) {
     status: "in_progress",
     content: [],
   };
-  const parts = ["Hello", " from", " Yaniko", "!"];
   const part = { type: "output_text", text: parts.join(""), annotations: [] };
   const message = { ...item, status: "completed", content: [part] };
   const completed = {
@@ -27,11 +46,15 @@ export default function ({ body }) {
     output: [message],
     usage: { input_tokens: 8, output_tokens: 6, total_tokens: 14 },
   };
-  if (!stream) return { body: completed };
+  if (!stream) {
+    await wait();
+    return { body: completed };
+  }
 
   return {
     protocol: "sse",
     async *body() {
+      if (Date.now() >= deadline) throw new Error("Response aborted");
       let sequence_number = 0;
       const event = (type, data) => ({
         event: type,
@@ -42,8 +65,8 @@ export default function ({ body }) {
       yield event("response.in_progress", { response });
       yield event("response.output_item.added", { output_index: 0, item });
       yield event("response.content_part.added", { ...index, part: { ...part, text: "" } });
-      for (const delta of parts) {
-        await sleep(100);
+      for (const [i, delta] of parts.entries()) {
+        await wait(i);
         yield event("response.output_text.delta", { ...index, delta, logprobs: [] });
       }
       yield event("response.output_text.done", { ...index, text: part.text, logprobs: [] });
@@ -52,4 +75,10 @@ export default function ({ body }) {
       yield event("response.completed", { response: completed });
     },
   };
+}
+
+// Convert command durations to milliseconds.
+function toMilliseconds(value) {
+  if (!value.trim() || !(value >= 0 && value <= 120)) throw new Error("Expected 0–120 seconds");
+  return Math.round(Number(value) * 1000);
 }
