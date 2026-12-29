@@ -23,7 +23,7 @@ pub struct Model {
     pub payload: Json,
     #[sea_orm(indexed)]
     pub created_at: i64,
-    #[sea_orm(belongs_to, from = "request_log_id", to = "id")]
+    #[sea_orm(belongs_to, on_delete = "Cascade", from = "request_log_id", to = "id")]
     pub request_log: BelongsTo<super::request_log::Entity>,
 }
 

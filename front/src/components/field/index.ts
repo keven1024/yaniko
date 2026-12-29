@@ -1,5 +1,5 @@
 export { InputField } from "./input-field";
-export { SelectField, type SelectFieldOption } from "./select-field";
+export { SelectControl, SelectField, type SelectFieldOption } from "./select-field";
 export { MultiSelectField, type MultiSelectFieldOption } from "./multi-select-field";
 export { TextareaField } from "./textarea-field";
 export { MonacoField, MonacoWithSelectField } from "./monaco-field";

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import type { KeyValueItem } from "@/components/key-value-editor";
 import { decodeUrl, encodeUrl, parseUrl, updateUrl } from "@/utils/url";
-import type { HttpFormValues } from "./request-init";
+import type { HttpFormValues } from "./fetch-config";
 
 function getActiveParamsToString(params: KeyValueItem[]) {
   const search = new URLSearchParams();

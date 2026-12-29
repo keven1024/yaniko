@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import Home from "./pages";
-import Http from "./pages/http";
+import ApiClient from "./pages/client";
 import NewScript from "./pages/script/new";
 import ScriptDetail from "./pages/script/[id]";
 import Library from "./pages/library";
@@ -17,7 +17,7 @@ import { Toaster } from "./components/ui/toast";
 
 const routers = [
   { path: "/", com: Home },
-  { path: "/http", com: Http },
+  { path: "/client", com: ApiClient },
   { path: "/script/new", com: NewScript },
   { path: "/script/:id", com: ScriptDetail },
   { path: "/library", com: Library },

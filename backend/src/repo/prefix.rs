@@ -46,6 +46,14 @@ impl<'a> PrefixRepo<'a> {
             .map_err(Into::into)
     }
 
+    pub async fn delete_many(&self, where_condition: Condition) -> DbResult<u64> {
+        Ok(prefix::Entity::delete_many()
+            .filter(where_condition)
+            .exec(&self.conn.get()?)
+            .await?
+            .rows_affected)
+    }
+
     pub async fn delete(&self, prefix: String, where_condition: Condition) -> DbResult<bool> {
         Ok(prefix::Entity::delete_by_id(prefix)
             .filter(where_condition)

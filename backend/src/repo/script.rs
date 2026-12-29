@@ -65,6 +65,14 @@ impl<'a> ScriptRepo<'a> {
             .map_err(Into::into)
     }
 
+    pub async fn delete_many(&self, where_condition: Condition) -> DbResult<u64> {
+        Ok(script::Entity::delete_many()
+            .filter(where_condition)
+            .exec(&self.conn.get()?)
+            .await?
+            .rows_affected)
+    }
+
     pub async fn update(&self, model: Model, where_condition: Condition) -> DbResult<bool> {
         use sea_orm::ColumnTrait;
         let result = script::Entity::update_many()

@@ -31,8 +31,8 @@ const examples = [
     icon: Cable,
     title: "WebSocket",
     description: "Replay timed messages and inspect frames in both directions.",
-    to: "/websocket",
-    action: "Open connection editor",
+    origin: location.origin.replace(/^http/, "ws"),
+    path: "/ws/b:one:two/d:0:1",
   },
   {
     icon: FileCode2,
@@ -63,10 +63,10 @@ export default function Home() {
             <ScrollText className="size-4" /> Request log
           </Link>
         </div>
-        {examples.map(({ icon: Icon, title, description, path, to, action }) => (
+        {examples.map(({ icon: Icon, title, description, origin = location.origin, path, to, action }) => (
           <Link
             key={title}
-            to={to ?? `/http?url=${encodeURIComponent(location.origin + path)}`}
+            to={to ?? `/client?url=${encodeURIComponent(origin + path)}`}
             className="group flex items-center gap-3 border-b py-4 transition-colors hover:bg-muted/50 @2xl:gap-5 @2xl:py-5"
           >
             <Icon className="size-5 shrink-0 self-start text-olive-700 @2xl:self-center" />

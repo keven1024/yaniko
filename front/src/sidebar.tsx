@@ -25,7 +25,7 @@ type SidebarLink = {
 
 const Menu: SidebarLink[] = [
   { name: "Overview", url: "/", icon: House },
-  { name: "HTTP", url: "/http", icon: Activity },
+  { name: "API Client", url: "/client", icon: Activity },
   { name: "Library", url: "/library", icon: Library },
   { name: "Log", url: "/log", icon: ScrollText },
   ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),

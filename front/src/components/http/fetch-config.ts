@@ -7,6 +7,7 @@ export type HttpFormValues = {
   params?: KeyValueItem[];
   headers?: KeyValueItem[];
   body?: RequestBodyValues;
+  message?: string;
 };
 
 const contentTypes = {
@@ -21,9 +22,9 @@ function entries(items: KeyValueItem[] = []) {
   return items.flatMap<[string, string]>(({ active, key, value }) => (active !== false && key?.trim() && value?.trim() ? [[key, value]] : []));
 }
 
-export function requestInit({ method, headers, body }: HttpFormValues): RequestInit {
-  const init = { method, headers: new Headers(entries(headers)) };
-  if (method === "GET" || method === "HEAD") return init;
+export function buildHttpFetchConfig({ method, headers, body }: HttpFormValues): RequestInit {
+  const init = { method: method.toUpperCase(), headers: new Headers(entries(headers)) };
+  if (init.method === "GET" || init.method === "HEAD") return init;
 
   switch (body?.type) {
     case "formdata": {

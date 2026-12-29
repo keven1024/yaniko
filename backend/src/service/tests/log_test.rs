@@ -1,7 +1,7 @@
 use crate::{
     domain::{
         request_interaction::Direction,
-        request_log::{Model, Outcome},
+        request_log::{Model, Outcome, Protocol},
     },
     infra::{DB, DbResult},
     repo::RequestLogRepo,
@@ -104,7 +104,11 @@ async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
             sleep(Duration::from_millis(20)).await;
         }
         guard
-            .upsert_log_event(LogEvent::Update(with_payload(json!("closing"))))
+            .upsert_log_event(LogEvent::Update(Model {
+                status: 101,
+                protocol: Protocol::WebSocket,
+                ..Default::default()
+            }))
             .await;
         guard
             .upsert_log_event(LogEvent::Update(with_payload(json!("closed"))))
@@ -120,6 +124,8 @@ async fn running_stream_finishes_after_timer_flush() -> DbResult<()> {
     .await?;
     result?;
     let log = logs.get_by_id(id).await?.unwrap();
+    assert_eq!(log.status, 101);
+    assert_eq!(log.protocol, Protocol::WebSocket);
     assert_eq!(log.payload, Some(json!("closed")));
     assert_eq!(log.outcome, Some(Outcome::Aborted));
     Ok(())

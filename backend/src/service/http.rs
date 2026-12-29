@@ -5,6 +5,7 @@ use super::{
     script::{execute_script, generator_stream},
     to_body_stream,
 };
+use crate::domain::request_log::Protocol;
 use crate::utils::{self, CommandError, ScriptRuntime};
 use axum::http::header::CONTENT_ENCODING;
 use boa_engine::{JsValue, value::TryFromJs};
@@ -104,6 +105,15 @@ pub fn parse_encoding(value: &str) -> Result<String, CommandError> {
     } else {
         value.to_owned()
     })
+}
+
+pub fn parse_protocol(command: &HttpCommand, body: &Value) -> Protocol {
+    match command.stream.as_deref() {
+        Some("ws") => Protocol::WebSocket,
+        _ if body["type"] == "grpc" => Protocol::Grpc,
+        Some("sse") => Protocol::Sse,
+        _ => Protocol::Http,
+    }
 }
 
 pub async fn parse_http_command(path: &str) -> Result<HttpCommand, CommandError> {
