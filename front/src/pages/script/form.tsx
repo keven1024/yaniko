@@ -15,6 +15,14 @@ import ResponseTabs from "@/components/http/response-tabs";
 import { useRequest } from "@/components/http/use-request";
 import { useRequestLogs } from "@/components/http/use-request-logs";
 
+const scriptTypes = `
+  /** Wait for the specified number of milliseconds. */
+  declare function sleep(ms: number): Promise<void>;
+
+  /** Parse a path into commands and their arguments in order. */
+  declare function cmd(path: string): [name: string, args: string[]][];
+`;
+
 type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
 type ScriptFormProps = {
@@ -102,7 +110,16 @@ function ScriptEditor({ action, onSave }: { action: "Create" | "Save"; onSave: (
         </FormButton>
       </header>
       <div className="min-h-0 flex-1 [&>div]:h-full">
-        <MonacoField name="source" className="min-h-0 flex-1 rounded-none! border-0!" language="javascript" height="100%" />
+        <MonacoField
+          name="source"
+          className="min-h-0 flex-1 rounded-none! border-0!"
+          language="javascript"
+          height="100%"
+          onMount={(editor, monaco) => {
+            const lib = monaco.typescript.javascriptDefaults.addExtraLib(scriptTypes, "file:///script.d.ts");
+            editor.onDidDispose(() => lib.dispose());
+          }}
+        />
       </div>
     </section>
   );
