@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
+import { useInterval } from "react-use";
 import { useAppConfig, useAppLogList } from "@/hooks/use-app";
 import HookForm from "@/components/field/hook-form";
 import { requestInit, type HttpFormValues } from "@/components/http/request-init";
@@ -32,6 +33,14 @@ export default function Http() {
     filter: new URLSearchParams({ start_time: String(start) }),
     pageSize: 100,
   });
+  const [refreshUntil, setRefreshUntil] = useState(0);
+  useInterval(
+    () => {
+      void mutate();
+      if (Date.now() >= refreshUntil) setRefreshUntil(0);
+    },
+    refreshUntil ? 1000 : null,
+  );
 
   return (
     <HookForm form={form}>
@@ -41,7 +50,10 @@ export default function Http() {
             const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal });
             await response.body?.pipeTo(new WritableStream());
           }}
-          onComplete={mutate}
+          onComplete={() => {
+            void mutate();
+            setRefreshUntil(Date.now() + 5000);
+          }}
         />
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
