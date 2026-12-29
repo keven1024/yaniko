@@ -49,6 +49,13 @@ http://localhost:5101/users/c:201/h:content-type:application%5C%2Fjson/b:hello/d
 
 ## JavaScript 脚本
 
+脚本可调用同步函数 `cmd(path)`，按顺序获取 `[命令名, 参数数组]`。传入不带开头斜杠的命令字符串，函数只解析命令，不执行命令。
+
+```js
+cmd("delay:1/header:key:value/abort")
+// [["delay", ["1"]], ["header", ["key", "value"]], ["abort", []]]
+```
+
 HTTP 脚本使用 `export default` 导出函数，接收请求数据并返回响应对象。可设置 `status`（200–599）、`headers`、`body`、`protocol` 和 `encoding`。SSE 不启用压缩。
 
 ```js
