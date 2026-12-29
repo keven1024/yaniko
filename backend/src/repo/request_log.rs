@@ -14,7 +14,7 @@ use crate::{
         request_interaction,
         request_log::{
             self,
-            Column::{Duration, Id, Outcome, Payload},
+            Column::{Duration, Id, Outcome, Payload, Protocol, Status},
         },
     },
     utils::{non_default, timestamp_or_now, uuid_or_new},
@@ -106,7 +106,9 @@ impl<'a> RequestLogRepo<'a> {
 
     /// 每个 UUID 传入一条合并后的修改，未提供的字段保留原值。
     pub async fn update_many(&self, mut models: Vec<Model>) -> DbResult<()> {
-        models.retain(|m| m.outcome.is_some() || m.duration.is_some() || m.payload.is_some());
+        models.retain(|m| {
+            m.status != 0 || m.outcome.is_some() || m.duration.is_some() || m.payload.is_some()
+        });
         if models.is_empty() {
             return Ok(());
         }
@@ -121,15 +123,19 @@ impl<'a> RequestLogRepo<'a> {
                                 m.outcome.map(request_log::Outcome::from),
                                 m.duration,
                                 m.payload.take(),
+                                (m.status != 0).then_some(m.status),
+                                (m.status != 0)
+                                    .then(|| request_log::Protocol::from(m.protocol.clone())),
                             )
                                 .into()
                         })
                         .collect();
 
                     // SQLite 和 PostgreSQL 均按 VALUES 中的顺序命名列。
-                    let [id, outcome, duration, payload] =
-                        ["column1", "column2", "column3", "column4"]
-                            .map(|name| Expr::col(("v", name)));
+                    let [id, outcome, duration, payload, status, protocol] = [
+                        "column1", "column2", "column3", "column4", "column5", "column6",
+                    ]
+                    .map(|name| Expr::col(("v", name)));
                     // SQLx 将 PostgreSQL 的 JSON 参数绑定为 jsonb，需与表列类型一致。
                     let payload = match tx.get_database_backend() {
                         DbBackend::Postgres => payload.cast_as("json"),
@@ -143,6 +149,8 @@ impl<'a> RequestLogRepo<'a> {
                             .value(Outcome, keep(Outcome, outcome.clone()))
                             .value(Duration, keep(Duration, duration))
                             .value(Payload, keep(Payload, payload))
+                            .value(Status, keep(Status, status))
+                            .value(Protocol, keep(Protocol, protocol))
                             .and_where(Expr::col(Id).eq(id))
                             .cond_where(
                                 Condition::any()

@@ -83,6 +83,11 @@ impl LogWorker {
         };
         match (self.logs.get_mut(&id), event) {
             (Some(Create(log) | Update(log)), Update(patch)) => {
+                // 状态码和协议一起更新，纯结束事件的默认值不能覆盖它们。
+                if patch.status != 0 {
+                    log.status = patch.status;
+                    log.protocol = patch.protocol;
+                }
                 if patch.payload.is_some() {
                     log.payload = patch.payload;
                 }
