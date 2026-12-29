@@ -1,34 +1,38 @@
+import { nanoid } from "nanoid";
 import { useState } from "react";
 import { readSSE } from "@/utils/sse";
 import { encodeUrl } from "@/utils/url";
 import { connectWebSocket } from "@/utils/websocket";
 import { buildHttpFetchConfig, type HttpFormValues } from "./fetch-config";
 
-type HttpData = {
+type HttpMetadata = {
   status: number;
   headers: Headers;
-  body: string;
   duration: number;
   size: number;
 };
 
 type EventData = {
+  id: string;
   type: "in" | "out" | "connect" | "disconnect";
   body: string;
   createdAt: number;
 };
 
-export type ResponseResult = {
-  protocol?: "http" | "sse" | "ws";
-  data: HttpData | EventData[];
-};
+export type ResponseResult =
+  | (HttpMetadata & { protocol: "http"; data: string })
+  | (HttpMetadata & { protocol: "sse"; data: EventData[] })
+  | { protocol: "ws"; headers?: never; data: EventData[] };
 
 export function useRequest() {
   const [result, setResult] = useState<ResponseResult>();
 
-  function append(type: EventData["type"], messages: string | string[]) {
-    const events = (Array.isArray(messages) ? messages : [messages]).map((body) => ({ type, body, createdAt: Date.now() }));
-    setResult((prev) => (Array.isArray(prev?.data) ? { ...prev, data: [...prev.data, ...events].slice(-1000) } : prev));
+  function append(type: EventData["type"], messages: string | string[], progress?: Pick<HttpMetadata, "size" | "duration">) {
+    const events = (Array.isArray(messages) ? messages : [messages]).map((body) => ({ id: nanoid(), type, body, createdAt: Date.now() }));
+    setResult((prev) => {
+      if (!prev || prev.protocol === "http") return prev;
+      return { ...prev, ...progress, data: events.length ? [...prev.data, ...events].slice(-1000) : prev.data };
+    });
   }
 
   async function send(values: HttpFormValues, signal: AbortSignal) {
@@ -50,20 +54,18 @@ export function useRequest() {
     const response = await fetch(url, { ...buildHttpFetchConfig(values), signal });
     const { status, headers, body } = response;
     if (body && headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "text/event-stream") {
-      setResult({ protocol: "sse", data: [] });
-      return readSSE(body, (messages) => append("in", messages));
+      setResult({ protocol: "sse", status, headers, duration: performance.now() - start, size: 0, data: [] });
+      return readSSE(body, (messages, size) => append("in", messages, { size, duration: performance.now() - start }));
     }
 
     const bytes = await response.arrayBuffer();
     setResult({
       protocol: "http",
-      data: {
-        status,
-        headers,
-        duration: performance.now() - start,
-        size: bytes.byteLength,
-        body: new TextDecoder().decode(bytes),
-      },
+      headers,
+      status,
+      duration: performance.now() - start,
+      size: bytes.byteLength,
+      data: new TextDecoder().decode(bytes),
     });
   }
 
