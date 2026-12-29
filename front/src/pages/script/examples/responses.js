@@ -3,18 +3,34 @@ export default async function ({ body }) {
   const content = typeof input === "string" ? input : input?.findLast(({ role }) => role === "user")?.content;
   const prompt = Array.isArray(content) ? content.map((part) => part.text).join("") : content;
 
-  // /b:Hello: World/d:0.5:0.1/a:2 (seconds)
-  const aliases = { b: "body", d: "delay", a: "abort" };
-  const {
-    body: chunks,
-    delay,
-    abort,
-  } = Object.fromEntries(cmd(prompt?.startsWith("/") ? prompt.slice(1) : "").map(([name, args]) => [aliases[name] ?? name, args]));
-  const parts = chunks?.length ? chunks : ["Hello", " from", " Yaniko", "!"];
-  const deadline = abort ? Date.now() + toMilliseconds(abort[0] ?? "0") : Infinity;
-  const delays = delay?.map(toMilliseconds);
+  // Combine commands in the last user prompt. The last value for each command wins.
+  const defaultParts = ["Hello", " from", " Yaniko", "!"];
+  let parts = defaultParts;
+  let delays = [];
+  let deadline = Infinity;
+
+  for (const [name, args] of prompt?.startsWith("/") ? cmd(prompt.slice(1)) : []) {
+    switch (name) {
+      // /b:Hello: World sends two SSE chunks or one joined JSON reply.
+      case "b":
+      case "body":
+        parts = args.length ? args : defaultParts;
+        break;
+      // /d:1:0.1 waits 1s for the first chunk or JSON reply, then 0.1s per remaining chunk.
+      case "d":
+      case "delay":
+        delays = args.map(toMilliseconds);
+        break;
+      // /a:2 raises a script error after 2s if still responding. /a stops immediately.
+      case "a":
+      case "abort":
+        deadline = Date.now() + toMilliseconds(args[0] ?? "0");
+        break;
+    }
+  }
+
   async function wait(index) {
-    const ms = delays?.[index ?? 0] ?? delays?.at(-1) ?? (index === undefined ? 0 : 100);
+    const ms = delays[index ?? 0] ?? delays.at(-1) ?? (index === undefined ? 0 : 100);
     const remaining = deadline - Date.now();
     if (ms && remaining > 0) await sleep(Math.min(ms, remaining));
     if (Date.now() >= deadline) throw new Error("Response aborted");
