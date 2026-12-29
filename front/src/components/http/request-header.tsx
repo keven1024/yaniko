@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
+import { useUnmount } from "react-use";
 import { Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/field";
 import { toast } from "@/components/ui/toast";
 import type { HttpFormValues } from "./request-init";
 
-const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].map((value) => ({ value, label: value }));
+const methods = ["Get", "Post", "Put", "Patch", "Delete", "Options", "Head", "WebSocket"].map((value) => ({ value, label: value }));
 
 type RequestHeaderProps = {
   onSend: (values: HttpFormValues, signal: AbortSignal) => Promise<void>;
@@ -14,8 +15,11 @@ type RequestHeaderProps = {
 };
 
 export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps) {
-  const { handleSubmit } = useFormContext<HttpFormValues>();
+  const { control, handleSubmit } = useFormContext<HttpFormValues>();
+  const isSocket = useWatch({ control, name: "method" }) === "WebSocket";
   const [controller, setController] = useState<AbortController | null>(null);
+
+  useUnmount(() => controller?.abort());
 
   const send = handleSubmit(async (values) => {
     const request = new AbortController();
@@ -37,13 +41,19 @@ export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps
 
   return (
     <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-      <SelectField name="method" defaultValue="GET" options={methods} className="w-22! shrink-0 rounded-lg font-mono text-xs font-medium" />
+      <SelectField
+        name="method"
+        defaultValue="Get"
+        options={methods}
+        disabled={!!controller}
+        className="w-30! shrink-0 rounded-lg font-mono text-xs font-medium"
+      />
       <div className="min-w-0 flex-1">
         <InputField name="url" className="rounded-lg font-mono text-xs" />
       </div>
       <Button type="button" variant={controller ? "secondary" : "default"} onClick={controller ? () => controller.abort() : send}>
         {controller ? <Square /> : <Send />}
-        {controller ? "Cancel" : "Send"}
+        {isSocket ? (controller ? "Disconnect" : "Connect") : controller ? "Cancel" : "Send"}
       </Button>
     </header>
   );
