@@ -99,7 +99,7 @@ export function Response({ result, view }: ResponseProps) {
               <span className="shrink-0 text-muted-foreground">{dayjs(createdAt).format("HH:mm:ss.SSS")}</span>
             </AccordionTrigger>
             <AccordionContent className="pr-2 pb-2 pl-9">
-              <pre className="break-all whitespace-pre-wrap">{body || "(empty)"}</pre>
+              <Code value={formatJson(body || "(empty)")} language="json" title="Event body" />
             </AccordionContent>
           </AccordionItem>
         ))}

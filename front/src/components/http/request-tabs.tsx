@@ -5,7 +5,7 @@ import { KeyValueEditor } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
 import RequestBody from "./request-body";
-import type { HttpFormValues } from "./request-init";
+import type { HttpFormValues } from "./fetch-config";
 import { useRequestParams } from "./use-request-params";
 
 const cmdOptions: CommandOptions[] = [

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { cn } from "cn";
 import { useForm, useFormState } from "react-hook-form";
 import { Link } from "react-router";
@@ -7,12 +7,13 @@ import FormButton from "@/components/field/form-button";
 import { InputField, MonacoField } from "@/components/field";
 import { toast } from "@/components/ui/toast";
 import HookForm from "@/components/field/hook-form";
-import { encodeUrl } from "@/utils/url";
 import RequestHeader from "@/components/http/request-header";
-import { requestInit, type HttpFormValues } from "@/components/http/request-init";
+import type { HttpFormValues } from "@/components/http/fetch-config";
 import RequestTabs from "@/components/http/request-tabs";
 import { useAppScriptList, type Script } from "@/hooks/use-app";
-import Response, { type ResponseResult } from "./response";
+import ResponseTabs from "@/components/http/response-tabs";
+import { useRequest } from "@/components/http/use-request";
+import { useRequestLogs } from "@/components/http/use-request-logs";
 
 type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
@@ -26,7 +27,7 @@ export default function ScriptForm({ children, defaultValues, onSave }: ScriptFo
   const { mutate } = useAppScriptList({ revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false });
   const { name = "", source = "" } = defaultValues ?? {};
   const form = useForm<ScriptFormValues>({
-    defaultValues: { url: "", method: "GET", ...defaultValues, name, source },
+    defaultValues: { url: "", method: "Get", ...defaultValues, name, source },
   });
   const { getValues, resetField } = form;
 
@@ -63,30 +64,23 @@ export default function ScriptForm({ children, defaultValues, onSave }: ScriptFo
 }
 
 function ScriptRequest({ onBeforeSend }: { onBeforeSend: () => Promise<boolean> }) {
-  const [result, setResult] = useState<ResponseResult>();
+  const { result, send } = useRequest();
+  const { onComplete, ...props } = useRequestLogs();
 
   return (
     <main className="grid h-svh min-w-0 grid-rows-[auto_1fr_1fr]">
       <RequestHeader
+        onComplete={onComplete}
         onSend={async (values, signal) => {
-          if (!(await onBeforeSend())) return;
-          setResult(undefined);
-          const start = performance.now();
-          const response = await fetch(encodeUrl(values.url), { ...requestInit(values), signal });
-          const bytes = await response.arrayBuffer();
-          setResult({
-            status: response.status,
-            headers: response.headers,
-            duration: performance.now() - start,
-            size: bytes.byteLength,
-            body: new TextDecoder().decode(bytes),
-          });
+          if (await onBeforeSend()) await send(values, signal);
         }}
       />
       <section className="min-w-0 overflow-auto">
         <RequestTabs />
       </section>
-      <Response result={result} className="min-w-0 overflow-auto border-t" />
+      <section className="grid min-h-0 min-w-0 grid-rows-1 overflow-auto border-t">
+        <ResponseTabs result={result} {...props} />
+      </section>
     </main>
   );
 }
