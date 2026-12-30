@@ -31,7 +31,7 @@ pub fn with_router(r: Router) -> Router {
                 .delete(handler::handle_script_delete),
         )
         .route("/stat/basic", get(handler::handle_basic_stat))
-        // .route("/stat/chart", get(handler::handle_chart_stat))
+        .route("/stat/chart", get(handler::handle_chart_stat))
         .route("/log", get(handler::handle_log_list))
         .route(
             "/prefix",
