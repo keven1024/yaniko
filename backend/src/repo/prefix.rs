@@ -1,8 +1,6 @@
 use crate::infra::{DB, DbResult};
 
-use sea_orm::{
-    ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
-};
+use sea_orm::{Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
 
 use crate::{config::get_config, domain::prefix::Model, schema::prefix};
 
@@ -16,13 +14,18 @@ impl<'a> PrefixRepo<'a> {
     }
 
     pub async fn create(&self, session_id: &str) -> DbResult<Option<Model>> {
-        let prefix = prefix::ActiveModel {
-            session_id: Set(session_id.to_owned()),
-            ..Default::default()
-        }
-        .insert(&self.conn.get()?)
-        .await?;
-        Ok(Some(prefix.into()))
+        let config = &get_config().prefix;
+        super::insert_with_limit(
+            self.conn,
+            prefix::ActiveModel::default(),
+            session_id,
+            prefix::Column::SessionId,
+            prefix::Column::CreatedAt,
+            config.expiration,
+            config.max,
+        )
+        .await
+        .map(|row| row.map(Into::into))
     }
 
     pub async fn list(
