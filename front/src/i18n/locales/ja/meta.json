@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – HTTP、SSE、WebSocket API のモックとデバッグ",
+  "description": "Yaniko は HTTP、SSE、WebSocket に対応したセルフホスト型の API モックサーバーです。レート制限、遅延、接続切断をシミュレートし、各リクエストとレスポンスを確認できます。",
+  "ogTitle": "Yaniko – HTTP、SSE、WebSocket API のモックとデバッグ",
+  "ogDescription": "URL または JavaScript でモックレスポンスを定義します。レート制限、遅延、中断されたストリームをクライアントがどう処理するかをテストできます。"
+}

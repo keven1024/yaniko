@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "キャンセル",
+    "save": "保存",
+    "delete": "削除",
+    "retry": "再試行",
+    "new": "新規",
+    "send": "送信",
+    "create": "作成"
+  },
+  "loading": "読み込み中…",
+  "code": "コード",
+  "copy": {
+    "copy": "コピー",
+    "copied": "コピーしました"
+  },
+  "close": "閉じる",
+  "dialog": {
+    "defaultTitle": "ダイアログ"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "概要",
+      "client": "API クライアント",
+      "library": "ライブラリ",
+      "log": "ログ",
+      "dev": "開発"
+    }
+  },
+  "dateRange": {
+    "placeholder": "日付範囲を選択",
+    "startTime": "開始時刻",
+    "endTime": "終了時刻",
+    "options": {
+      "m30": "30 分",
+      "h1": "1 時間",
+      "h6": "6 時間",
+      "h12": "12 時間",
+      "h24": "24 時間",
+      "d7": "7 日",
+      "d30": "30 日",
+      "fallback": "{{minutes}} 分"
+    }
+  },
+  "multiSelect": {
+    "placeholder": "項目を選択…",
+    "empty": "項目が見つかりません。"
+  }
+}

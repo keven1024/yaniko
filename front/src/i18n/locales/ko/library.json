@@ -1,0 +1,23 @@
+{
+  "title": "라이브러리",
+  "prefixes": {
+    "title": "접두사",
+    "loading": "불러오는 중…",
+    "loadError": "접두사를 불러오지 못했습니다",
+    "empty": "접두사 없음",
+    "newDialogTitle": "새 접두사",
+    "deleteDialogTitle": "접두사를 삭제할까요?",
+    "deleteDialogDescription": "\"{{prefix}}\"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+    "newDialogDescription": "접두사는 모의 URL의 첫 번째 경로 세그먼트입니다. 자동으로 생성되며 공유할 수 있습니다.",
+    "created": "접두사 생성됨",
+    "createFailed": "접두사 생성 실패",
+    "deleted": "접두사 삭제됨",
+    "deleteFailed": "접두사 삭제 실패"
+  },
+  "scripts": {
+    "title": "스크립트",
+    "loading": "불러오는 중…",
+    "loadError": "스크립트를 불러오지 못했습니다",
+    "empty": "스크립트 없음"
+  }
+}

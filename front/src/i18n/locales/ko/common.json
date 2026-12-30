@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "취소",
+    "save": "저장",
+    "delete": "삭제",
+    "retry": "다시 시도",
+    "new": "새로 만들기",
+    "send": "보내기",
+    "create": "만들기"
+  },
+  "loading": "불러오는 중…",
+  "code": "코드",
+  "copy": {
+    "copy": "복사",
+    "copied": "복사됨"
+  },
+  "close": "닫기",
+  "dialog": {
+    "defaultTitle": "대화 상자"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "개요",
+      "client": "API 클라이언트",
+      "library": "라이브러리",
+      "log": "로그",
+      "dev": "개발"
+    }
+  },
+  "dateRange": {
+    "placeholder": "날짜 범위 선택",
+    "startTime": "시작 시간",
+    "endTime": "종료 시간",
+    "options": {
+      "m30": "30분",
+      "h1": "1시간",
+      "h6": "6시간",
+      "h12": "12시간",
+      "h24": "24시간",
+      "d7": "7일",
+      "d30": "30일",
+      "fallback": "{{minutes}}분"
+    }
+  },
+  "multiSelect": {
+    "placeholder": "항목 선택…",
+    "empty": "항목을 찾을 수 없습니다."
+  }
+}

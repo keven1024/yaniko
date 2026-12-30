@@ -1,0 +1,23 @@
+{
+  "title": "資源庫",
+  "prefixes": {
+    "title": "前綴",
+    "loading": "載入中…",
+    "loadError": "載入前綴失敗",
+    "empty": "暫無前綴",
+    "newDialogTitle": "新增前綴",
+    "deleteDialogTitle": "刪除前綴？",
+    "deleteDialogDescription": "刪除「{{prefix}}」？此操作無法復原。",
+    "newDialogDescription": "前綴是模擬 URL 的第一段路徑。它會自動產生，並且可以分享。",
+    "created": "前綴已建立",
+    "createFailed": "建立前綴失敗",
+    "deleted": "前綴已刪除",
+    "deleteFailed": "刪除前綴失敗"
+  },
+  "scripts": {
+    "title": "腳本",
+    "loading": "載入中…",
+    "loadError": "載入腳本失敗",
+    "empty": "暫無腳本"
+  }
+}

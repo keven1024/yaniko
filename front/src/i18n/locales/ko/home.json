@@ -1,0 +1,57 @@
+{
+  "tagline": "자체 호스팅 API 모의 서버입니다. URL에서 응답을 정의하고 클라이언트를 테스트하며 각 요청과 응답을 확인하세요.",
+  "examples": {
+    "title": "예제",
+    "scriptEditor": "스크립트 편집기 열기",
+    "rateLimiting": {
+      "title": "속도 제한",
+      "description": "5초 재시도 지연과 함께 HTTP 429를 반환합니다."
+    },
+    "compression": {
+      "title": "압축",
+      "description": "gzip으로 압축된 응답을 보냅니다."
+    },
+    "sse": {
+      "title": "서버 전송 이벤트",
+      "description": "1초 간격으로 두 개의 이벤트를 보냅니다."
+    },
+    "streaming": {
+      "title": "스트리밍",
+      "description": "두 개의 청크를 1초간 멈췄다가 스트리밍으로 전송합니다."
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "두 개의 메시지를 받은 다음 직접 메시지를 보냅니다."
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "1초 후에 요청 메서드와 경로를 에코합니다."
+    }
+  },
+  "about": {
+    "instanceAdministrator": "인스턴스 관리자",
+    "author": "작성자",
+    "maxPerSessionTitle": "세션당 최대 {{max}}개",
+    "maxPerSessionBadge": "세션당 {{max}}개",
+    "logEntries": "로그 항목",
+    "prefixes": "접두사",
+    "scripts": "스크립트",
+    "loadError": "인스턴스 통계를 불러올 수 없습니다. 다시 시도",
+    "about": "정보"
+  },
+  "chart": {
+    "requestActivity": "요청 활동",
+    "protocol": "프로토콜",
+    "outcome": "결과",
+    "days": "{{day}}일",
+    "loading": "통계 불러오는 중…",
+    "loadError": "통계를 불러올 수 없습니다. 다시 시도",
+    "noRequests": "이 기간에 요청이 없습니다.",
+    "series": {
+      "completed": "완료",
+      "aborted": "중단됨",
+      "failed": "실패",
+      "unknown": "알 수 없음"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – HTTP, SSE 및 WebSocket API 모의 및 디버그",
+  "description": "Yaniko는 HTTP, SSE, WebSocket을 지원하는 자체 호스팅 API 모의 서버입니다. 속도 제한, 지연, 연결 끊김을 시뮬레이션한 다음 각 요청과 응답을 확인하세요.",
+  "ogTitle": "Yaniko – HTTP, SSE 및 WebSocket API 모의 및 디버그",
+  "ogDescription": "URL 또는 JavaScript로 모의 응답을 정의하세요. 클라이언트가 속도 제한, 지연, 중단된 스트림을 처리하는 방식을 테스트하세요."
+}

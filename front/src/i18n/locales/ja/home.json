@@ -1,0 +1,57 @@
+{
+  "tagline": "セルフホスト型の API モックサーバー。URL でレスポンスを定義し、クライアントをテストして各やり取りを確認できます。",
+  "examples": {
+    "title": "例",
+    "scriptEditor": "スクリプトエディターを開く",
+    "rateLimiting": {
+      "title": "レート制限",
+      "description": "5 秒の再試行遅延付きで HTTP 429 を返します。"
+    },
+    "compression": {
+      "title": "圧縮",
+      "description": "gzip 圧縮されたレスポンスを送信します。"
+    },
+    "sse": {
+      "title": "サーバー送信イベント",
+      "description": "1 秒間隔で 2 つのイベントを送信します。"
+    },
+    "streaming": {
+      "title": "ストリーミング",
+      "description": "2 つのチャンクを 1 秒の間隔を挟んでストリーミングします。"
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "2 つのメッセージを受信してから、自分のメッセージを送信します。"
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "1 秒後にリクエストのメソッドとパスをエコーします。"
+    }
+  },
+  "about": {
+    "instanceAdministrator": "インスタンス管理者",
+    "author": "作者",
+    "maxPerSessionTitle": "セッションあたり最大 {{max}} 件",
+    "maxPerSessionBadge": "{{max}}/セッション",
+    "logEntries": "ログ件数",
+    "prefixes": "プレフィックス",
+    "scripts": "スクリプト",
+    "loadError": "インスタンスの統計を読み込めませんでした。再試行",
+    "about": "このアプリについて"
+  },
+  "chart": {
+    "requestActivity": "リクエストアクティビティ",
+    "protocol": "プロトコル",
+    "outcome": "結果",
+    "days": "{{day}} 日",
+    "loading": "統計を読み込み中…",
+    "loadError": "統計を読み込めませんでした。再試行",
+    "noRequests": "この期間にリクエストはありません。",
+    "series": {
+      "completed": "完了",
+      "aborted": "中断",
+      "failed": "失敗",
+      "unknown": "不明"
+    }
+  }
+}

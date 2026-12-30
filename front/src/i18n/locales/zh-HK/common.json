@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "取消",
+    "save": "儲存",
+    "delete": "刪除",
+    "retry": "重試",
+    "new": "新增",
+    "send": "傳送",
+    "create": "建立"
+  },
+  "loading": "載入中…",
+  "code": "程式碼",
+  "copy": {
+    "copy": "複製",
+    "copied": "已複製"
+  },
+  "close": "關閉",
+  "dialog": {
+    "defaultTitle": "對話框"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "概覽",
+      "client": "API 用戶端",
+      "library": "資源庫",
+      "log": "日誌",
+      "dev": "開發"
+    }
+  },
+  "dateRange": {
+    "placeholder": "選擇日期範圍",
+    "startTime": "開始時間",
+    "endTime": "結束時間",
+    "options": {
+      "m30": "30 分鐘",
+      "h1": "1 小時",
+      "h6": "6 小時",
+      "h12": "12 小時",
+      "h24": "24 小時",
+      "d7": "7 天",
+      "d30": "30 天",
+      "fallback": "{{minutes}} 分鐘"
+    }
+  },
+  "multiSelect": {
+    "placeholder": "選擇項目…",
+    "empty": "找不到項目。"
+  }
+}

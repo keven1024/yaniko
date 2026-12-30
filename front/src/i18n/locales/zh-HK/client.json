@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "取消",
+    "connect": "連線",
+    "disconnect": "中斷連線",
+    "requestFailed": "請求失敗",
+    "requestFailedFallback": "無法傳送請求。",
+    "tabs": {
+      "commands": "指令",
+      "params": "參數",
+      "headers": "請求標頭",
+      "body": "請求主體",
+      "message": "訊息",
+      "hasContent": "有內容"
+    },
+    "body": {
+      "modes": {
+        "none": "無",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "raw",
+        "binary": "binary"
+      }
+    },
+    "message": {
+      "placeholder": "輸入訊息或 /b:hello"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "回應",
+      "logs": "日誌"
+    },
+    "header": {
+      "view": {
+        "body": "回應主體",
+        "header": "回應標頭"
+      },
+      "latest": "最新 ",
+      "events_one": "{{count}} 個事件",
+      "events_other": "{{count}} 個事件"
+    },
+    "body": {
+      "noResponse": "暫無回應。",
+      "noEvents": "暫無事件。",
+      "emptyBody": "回應主體為空",
+      "empty": "(空)",
+      "eventTitle": "事件內容",
+      "responseTitle": "回應主體"
+    },
+    "events": {
+      "connected": "已連線",
+      "disconnectedDetail": "已中斷連線（{{code}}）{{reason}}",
+      "closedError": "WebSocket 已關閉（{{code}}）",
+      "binaryMessage_one": "二進位訊息（{{size}} 位元組）",
+      "binaryMessage_other": "二進位訊息（{{size}} 位元組）"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} 次執行",
+    "count_other": "{{count}} 次執行",
+    "refresh": "重新整理日誌",
+    "loadError": "無法載入請求日誌。",
+    "empty": "開啟此頁面後尚未記錄到任何請求。"
+  }
+}

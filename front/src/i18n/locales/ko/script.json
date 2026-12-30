@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "만들기",
+    "save": "저장",
+    "delete": "삭제",
+    "namePlaceholder": "스크립트 이름(선택)",
+    "saveFailed": "스크립트 저장 실패",
+    "saved": "스크립트 저장됨"
+  },
+  "functions": {
+    "sleep": "지정한 밀리초만큼 기다립니다.",
+    "cmd": "경로를 명령과 인수로 순서대로 구문 분석합니다."
+  },
+  "detail": {
+    "loading": "스크립트 불러오는 중…",
+    "loadError": "스크립트를 불러올 수 없습니다",
+    "tryAgain": "다시 시도하세요.",
+    "backToLibrary": "라이브러리로 돌아가기",
+    "retry": "다시 시도",
+    "deleteTitle": "스크립트를 삭제할까요?",
+    "deleteDescription": "\"{{name}}\"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+    "deleted": "스크립트 삭제됨",
+    "deleteFailed": "스크립트 삭제 실패"
+  },
+  "examples": {
+    "title": "예제",
+    "description": "예제를 선택하여 편집기의 코드를 바꿉니다."
+  }
+}
