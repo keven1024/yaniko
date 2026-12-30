@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppBasicStat, useAppConfig } from "@/hooks/use-app";
+import { renderI18n } from "@/utils/i18n";
 
 const author = { name: "keven", email: "hi@keven.fyi", url: "https://keven.fyi", avatar: "" };
 
@@ -90,7 +91,7 @@ export default function InstanceAbout() {
   const { data, error, mutate, isLoading: loadingStats } = useAppBasicStat();
 
   const content = config?.about?.content ?? {};
-  const markdown = [i18n.language, ...i18n.languages, ...Object.keys(content)].map((lang) => content[lang]?.trim()).find(Boolean);
+  const markdown = renderI18n([...i18n.languages, ...Object.keys(content)], content);
 
   return (
     <section aria-busy={loadingConfig || loadingStats} className="mt-10 space-y-4 @2xl:mt-14">
