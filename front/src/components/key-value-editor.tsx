@@ -88,9 +88,9 @@ export function KeyValueEditor({ value, onChange, label, description, onDiff = d
           <InputModeTabs />
         </div>
 
-        <TabsContent value="form" className="pt-2">
+        <TabsContent value="form" className="space-y-2 pt-2">
           <KeyValueEditorForm value={state} onChange={handleChange} />
-          <Button type="button" variant="outline" size="sm" className="mt-2 rounded-lg" onClick={() => handleChange([...state, {}])}>
+          <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => handleChange([...state, {}])}>
             <Plus />
             Add row
           </Button>
@@ -111,9 +111,8 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
   function updateRow<TKey extends keyof KeyValueItem>(index: number, key: TKey, nextValue: KeyValueItem[TKey]) {
     onChange(value.map((row, rowIndex) => (rowIndex === index ? { ...row, [key]: nextValue } : row)));
   }
-  if (value?.length === 0) {
-    return <p className="py-3 text-sm text-muted-foreground">No entries.</p>;
-  }
+  if (!value.length) return null;
+
   return (
     <Table>
       <TableHeader>

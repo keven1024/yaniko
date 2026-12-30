@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
-import { CircleDashed, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import AsyncButton from "@/components/async-button";
 import LogDetail, { StatusPill, type RequestLog } from "@/components/log/detail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import EmptyState from "./empty-state";
 
 type LogsHeaderProps = {
   count: number;
@@ -68,12 +69,7 @@ export function Logs({ data, error, isLoading }: LogsProps) {
       );
     }
 
-    return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <CircleDashed className="size-5 text-muted-foreground/60" />
-        <p className="text-xs text-muted-foreground">No requests recorded since opening this page.</p>
-      </div>
-    );
+    return <EmptyState>No requests recorded since opening this page.</EmptyState>;
   }
 
   return (

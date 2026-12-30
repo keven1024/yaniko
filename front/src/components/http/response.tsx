@@ -10,6 +10,7 @@ import { HeaderTable, StatusPill } from "@/components/log/detail";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { SelectItem, SelectValue } from "@/components/ui/select";
 import { formatJson } from "@/utils/format";
+import EmptyState from "./empty-state";
 import type { ResponseResult } from "./use-request";
 
 const eventIcons = {
@@ -76,7 +77,7 @@ export function ResponseHeader({ result, ...props }: ResponseHeaderProps) {
 
 export function Response({ result, view }: ResponseProps) {
   if (!result) {
-    return <p className="p-4 text-xs text-muted-foreground">No response yet.</p>;
+    return <EmptyState>No response yet.</EmptyState>;
   }
   if (view === "Header" && result.protocol !== "ws") {
     return (
