@@ -4,10 +4,31 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/webp" href="/logo.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Yaniko</title>
+    <title>Yaniko – Mock and Debug HTTP, SSE and WebSocket APIs</title>
+    <meta
+      name="description"
+      content="Yaniko is a self-hosted API mock server for HTTP, SSE and WebSocket. Simulate rate limits, delays and dropped connections, then inspect each request and response."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yaniko" />
+    <meta property="og:title" content="Yaniko – Mock and Debug HTTP, SSE and WebSocket APIs" />
+    <meta
+      property="og:description"
+      content="Define mock responses in a URL or JavaScript. Test how your client handles rate limits, delays and interrupted streams."
+    />
+    <meta name="twitter:card" content="summary" />
   </head>
   <body>
-    <div class="w-screen min-h-screen" id="root"></div>
+    <div class="w-screen min-h-screen" id="root">
+      <main class="mx-auto max-w-5xl px-5 py-8">
+        <h1 class="text-4xl font-semibold tracking-tight">Yaniko</h1>
+        <p class="mt-3 max-w-lg leading-6 text-muted-foreground">
+          Mock and debug HTTP, SSE and WebSocket APIs with a self-hosted server. Define responses in a URL or JavaScript
+          and inspect each exchange.
+        </p>
+        <noscript>Enable JavaScript to use the API client and script editor.</noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
