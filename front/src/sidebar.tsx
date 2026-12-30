@@ -26,11 +26,11 @@ type SidebarLink = {
 };
 
 const Menu: SidebarLink[] = [
-  { name: "sidebar.menu.overview", url: "/", icon: House },
-  { name: "sidebar.menu.client", url: "/client", icon: Activity },
-  { name: "sidebar.menu.library", url: "/library", icon: Library },
-  { name: "sidebar.menu.log", url: "/log", icon: ScrollText },
-  ...(import.meta.env.DEV ? [{ name: "sidebar.menu.dev", url: "/dev", icon: Terminal }] : []),
+  { name: "common.sidebar.menu.overview", url: "/", icon: House },
+  { name: "common.sidebar.menu.client", url: "/client", icon: Activity },
+  { name: "common.sidebar.menu.library", url: "/library", icon: Library },
+  { name: "common.sidebar.menu.log", url: "/log", icon: ScrollText },
+  ...(import.meta.env.DEV ? [{ name: "common.sidebar.menu.dev", url: "/dev", icon: Terminal }] : []),
 ];
 
 function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: boolean }) {
@@ -49,6 +49,7 @@ function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: bool
 
 export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   const { setOpenMobile } = useSidebar();
 
   return (
@@ -56,7 +57,7 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
       <SidebarHeader>
         <div className="flex items-center gap-3 border-b border-[#EAEAEA] px-2 pb-4 pt-2">
           <Logo onClick={() => setOpenMobile(false)} />
-          <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" aria-label="Close sidebar" />
+          <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" aria-label={t("common.sidebar.a11y.close")} />
         </div>
       </SidebarHeader>
       <SidebarContent>
