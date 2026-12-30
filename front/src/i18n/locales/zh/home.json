@@ -1,0 +1,57 @@
+{
+  "tagline": "自托管的 API 模拟服务器。在 URL 中定义响应，测试你的客户端并检查每次交互。",
+  "examples": {
+    "title": "示例",
+    "scriptEditor": "打开脚本编辑器",
+    "rateLimiting": {
+      "title": "限流",
+      "description": "返回 HTTP 429，并附带 5 秒重试延迟。"
+    },
+    "compression": {
+      "title": "压缩",
+      "description": "发送 gzip 压缩响应。"
+    },
+    "sse": {
+      "title": "服务器发送事件",
+      "description": "间隔一秒发送两个事件。"
+    },
+    "streaming": {
+      "title": "流式响应",
+      "description": "分两块流式发送内容，中间暂停一秒。"
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "接收两条消息，然后发送你自己的消息。"
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "一秒后回显请求方法和路径。"
+    }
+  },
+  "about": {
+    "instanceAdministrator": "实例管理员",
+    "author": "作者",
+    "maxPerSessionTitle": "每个会话最多 {{max}} 个",
+    "maxPerSessionBadge": "{{max}}/会话",
+    "logEntries": "日志条数",
+    "prefixes": "前缀",
+    "scripts": "脚本",
+    "loadError": "无法加载实例统计。重试",
+    "about": "关于"
+  },
+  "chart": {
+    "requestActivity": "请求活动",
+    "protocol": "协议",
+    "outcome": "结果",
+    "days": "{{day}}天",
+    "loading": "加载统计…",
+    "loadError": "无法加载统计。重试",
+    "noRequests": "该时间段内没有请求。",
+    "series": {
+      "completed": "已完成",
+      "aborted": "已中止",
+      "failed": "失败",
+      "unknown": "未知"
+    }
+  }
+}

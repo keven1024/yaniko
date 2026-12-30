@@ -1,4 +1,5 @@
 import { useFormContext } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { useAppConfig, type ScriptExample } from "@/hooks/use-app";
 import ScriptPreview from "@/components/script-preview";
 import http from "./examples/http.js?raw";
@@ -25,7 +26,6 @@ function ScriptCardItem({ name, source }: ScriptExample) {
   return (
     <button
       type="button"
-      aria-label={name}
       className="group flex cursor-pointer items-center gap-2 rounded-lg p-2 text-left text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2"
       onClick={() => setValue("source", source, { shouldDirty: true })}
     >
@@ -40,12 +40,13 @@ function ScriptCardItem({ name, source }: ScriptExample) {
 }
 
 export default function ExampleScriptList() {
+  const { t } = useTranslation();
   const { data: config } = useAppConfig();
 
   return (
     <main className="min-w-0 space-y-3 overflow-auto p-4 lg:h-svh">
-      <h2 className="text-base font-semibold">Examples</h2>
-      <p className="text-sm text-muted-foreground">Select an example to replace the code in the editor.</p>
+      <h2 className="text-base font-semibold">{t("script.examples.title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("script.examples.description")}</p>
       <div className="flex flex-col gap-2">
         {[...builtInExamples, ...(config?.script.examples ?? [])].map((example, index) => (
           <ScriptCardItem key={`${index}-${example.name}`} {...example} />

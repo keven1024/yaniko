@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "Cancel",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "requestFailed": "Request failed",
+    "requestFailedFallback": "The request could not be sent.",
+    "tabs": {
+      "commands": "Commands",
+      "params": "Params",
+      "headers": "Headers",
+      "body": "Body",
+      "message": "Message",
+      "hasContent": "Has content"
+    },
+    "body": {
+      "modes": {
+        "none": "none",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "raw",
+        "binary": "binary"
+      }
+    },
+    "message": {
+      "placeholder": "Enter a message or /b:hello"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "Response",
+      "logs": "Logs"
+    },
+    "header": {
+      "view": {
+        "body": "Body",
+        "header": "Header"
+      },
+      "latest": "Latest ",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events"
+    },
+    "body": {
+      "noResponse": "No response yet.",
+      "noEvents": "No events yet.",
+      "emptyBody": "Empty response body",
+      "empty": "(empty)",
+      "eventTitle": "Event body",
+      "responseTitle": "Response body"
+    },
+    "events": {
+      "connected": "Connected",
+      "disconnectedDetail": "Disconnected ({{code}}) {{reason}}",
+      "closedError": "WebSocket closed ({{code}})",
+      "binaryMessage_one": "Binary message ({{size}} byte)",
+      "binaryMessage_other": "Binary message ({{size}} bytes)"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} run",
+    "count_other": "{{count}} runs",
+    "refresh": "Refresh logs",
+    "loadError": "Could not load request logs.",
+    "empty": "No requests recorded since opening this page."
+  }
+}

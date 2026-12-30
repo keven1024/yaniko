@@ -1,0 +1,57 @@
+{
+  "tagline": "A self-hosted API mock server. Define responses in a URL, test your client and inspect each exchange.",
+  "examples": {
+    "title": "Examples",
+    "scriptEditor": "Open script editor",
+    "rateLimiting": {
+      "title": "Rate limiting",
+      "description": "Return HTTP 429 with a 5-second retry delay."
+    },
+    "compression": {
+      "title": "Compression",
+      "description": "Send a gzip-compressed response."
+    },
+    "sse": {
+      "title": "Server-sent events",
+      "description": "Send two events one second apart."
+    },
+    "streaming": {
+      "title": "Streaming",
+      "description": "Stream two chunks with a one-second pause."
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "Receive two messages, then send your own."
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "Echo the request method and path after one second."
+    }
+  },
+  "about": {
+    "instanceAdministrator": "Instance administrator",
+    "author": "Author",
+    "maxPerSessionTitle": "Max {{max}} per session",
+    "maxPerSessionBadge": "{{max}}/session",
+    "logEntries": "Log entries",
+    "prefixes": "Prefixes",
+    "scripts": "Scripts",
+    "loadError": "Couldn’t load instance totals. Retry",
+    "about": "About"
+  },
+  "chart": {
+    "requestActivity": "Request activity",
+    "protocol": "Protocol",
+    "outcome": "Outcome",
+    "days": "{{day}}d",
+    "loading": "Loading statistics…",
+    "loadError": "Couldn’t load statistics. Retry",
+    "noRequests": "No requests in this period.",
+    "series": {
+      "completed": "Completed",
+      "aborted": "Aborted",
+      "failed": "Failed",
+      "unknown": "Unknown"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import prettyMilliseconds from "pretty-ms";
 import {
@@ -39,63 +40,67 @@ const features = tableFeatures({
 
 const helper = createColumnHelper<typeof features, RequestLog>();
 
-const columns = helper.columns([
-  helper.accessor("created_at", {
-    header: "Time",
-    cell: ({ getValue }) => (
-      <span className="font-mono text-xs tabular-nums text-muted-foreground" title={dayjs(getValue()).format("YYYY-MM-DD HH:mm:ss.SSS")}>
-        {dayjs(getValue()).format("HH:mm:ss.SSS")}
-      </span>
-    ),
-  }),
-  helper.accessor("method", {
-    header: "Method",
-    cell: ({ getValue }) => <span className="font-mono text-xs font-semibold">{getValue()}</span>,
-  }),
-  helper.accessor("status", {
-    header: "Status",
-    cell: ({ getValue }) => <StatusPill status={getValue()} />,
-  }),
-  helper.accessor("protocol", {
-    header: "Protocol",
-    cell: ({ getValue }) => <span className="block text-xs uppercase text-muted-foreground">{getValue()}</span>,
-  }),
-  helper.accessor("duration", {
-    header: "Duration",
-    enableSorting: false,
-    cell: ({ getValue }) => {
-      const duration = getValue();
-      return (
-        <span className="font-mono text-xs tabular-nums">
-          {duration == null ? "—" : prettyMilliseconds(duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+function useColumns() {
+  const { t } = useTranslation();
+  return helper.columns([
+    helper.accessor("created_at", {
+      header: t("log.columns.time"),
+      cell: ({ getValue }) => (
+        <span className="font-mono text-xs tabular-nums text-muted-foreground" title={dayjs(getValue()).format("YYYY-MM-DD HH:mm:ss.SSS")}>
+          {dayjs(getValue()).format("HH:mm:ss.SSS")}
         </span>
-      );
-    },
-  }),
-  helper.accessor("outcome", {
-    header: () => <span className="w-full text-center">Outcome</span>,
-    enableSorting: false,
-    cell: ({ getValue }) => <Outcome value={getValue()} iconOnly />,
-  }),
-  helper.accessor("path", {
-    header: "Path",
-    enableSorting: false,
-    cell: ({ getValue }) => (
-      <span className="block max-w-[32rem] truncate font-mono text-xs" title={getValue()}>
-        {getValue()}
-      </span>
-    ),
-  }),
-  helper.accessor("ip", {
-    header: "IP",
-    enableSorting: false,
-    cell: ({ getValue }) => <span className="block font-mono text-xs text-muted-foreground">{getValue()}</span>,
-  }),
-]);
+      ),
+    }),
+    helper.accessor("method", {
+      header: t("log.columns.method"),
+      cell: ({ getValue }) => <span className="font-mono text-xs font-semibold">{getValue()}</span>,
+    }),
+    helper.accessor("status", {
+      header: t("log.columns.status"),
+      cell: ({ getValue }) => <StatusPill status={getValue()} />,
+    }),
+    helper.accessor("protocol", {
+      header: t("log.columns.protocol"),
+      cell: ({ getValue }) => <span className="block text-xs uppercase text-muted-foreground">{getValue()}</span>,
+    }),
+    helper.accessor("duration", {
+      header: t("log.columns.duration"),
+      enableSorting: false,
+      cell: ({ getValue }) => {
+        const duration = getValue();
+        return (
+          <span className="font-mono text-xs tabular-nums">
+            {duration == null ? "—" : prettyMilliseconds(duration, { millisecondsDecimalDigits: 2, unitCount: 1 })}
+          </span>
+        );
+      },
+    }),
+    helper.accessor("outcome", {
+      header: () => <span className="w-full text-center">{t("log.columns.outcome")}</span>,
+      enableSorting: false,
+      cell: ({ getValue }) => <Outcome value={getValue()} iconOnly />,
+    }),
+    helper.accessor("path", {
+      header: t("log.columns.path"),
+      enableSorting: false,
+      cell: ({ getValue }) => (
+        <span className="block max-w-[32rem] truncate font-mono text-xs" title={getValue()}>
+          {getValue()}
+        </span>
+      ),
+    }),
+    helper.accessor("ip", {
+      header: t("log.columns.ip"),
+      enableSorting: false,
+      cell: ({ getValue }) => <span className="block font-mono text-xs text-muted-foreground">{getValue()}</span>,
+    }),
+  ]);
+}
 
 export type LogTable = ReactTable<typeof features, RequestLog>;
 
 export default function Log() {
+  const columns = useColumns();
   const [selected, setSelected] = useState<string | null>(null);
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [now] = useState(() => dayjs().startOf("minute"));
@@ -195,7 +200,7 @@ export default function Log() {
                     </TableRow>
                   ))
                 ) : (
-                  <Empty isLoading={isLoading} error={error} filtered={filtered} />
+                  <Empty isLoading={isLoading} error={error} filtered={filtered} colSpan={columns.length} />
                 )}
               </TableBody>
             </Table>
@@ -210,30 +215,20 @@ export default function Log() {
   );
 }
 
-function Empty({ isLoading, error, filtered }: { isLoading: boolean; error?: Error; filtered: boolean }) {
+function Empty({ isLoading, error, filtered, colSpan }: { isLoading: boolean; error?: Error; filtered: boolean; colSpan: number }) {
+  const { t } = useTranslation();
   return (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={columns.length} className="h-48">
+      <TableCell colSpan={colSpan} className="h-48">
         <div className="flex flex-col items-center justify-center gap-2 text-center">
           <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <Inbox className="size-5" />
           </span>
           <p className="text-sm font-medium">
-            {isLoading
-              ? "Loading request logs…"
-              : error
-                ? "Could not load request logs"
-                : !filtered
-                  ? "No requests recorded yet"
-                  : "No requests match the filters"}
+            {isLoading ? t("log.empty.loading") : error ? t("log.empty.error") : !filtered ? t("log.empty.noRequests") : t("log.empty.noMatch")}
           </p>
           <p className="max-w-sm text-xs text-muted-foreground">
-            {error?.message ??
-              (isLoading
-                ? null
-                : !filtered
-                  ? "Send a request from the API Client and it will show up here."
-                  : "Adjust the search text or filters to see more results.")}
+            {error?.message ?? (isLoading ? null : !filtered ? t("log.empty.noRequestsHint") : t("log.empty.noMatchHint"))}
           </p>
         </div>
       </TableCell>

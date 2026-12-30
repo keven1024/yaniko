@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "Insert command",
+    "editTitle": "Edit command",
+    "rawCommand": "Raw command",
+    "noCommands": "No commands.",
+    "insertCommand": "Insert command",
+    "editCommandTitle": "Edit command",
+    "deleteCommandTitle": "Delete command"
+  },
+  "mode": {
+    "form": "Form",
+    "raw": "Raw"
+  },
+  "keyValue": {
+    "addRow": "Add row",
+    "noEntries": "No entries.",
+    "key": "Key",
+    "value": "Value",
+    "deleteTitle": "Delete"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "Status code",
+      "required": "Status code is required",
+      "invalid": "Status code must be between 200 and 599",
+      "desc": "Set the response status code, for example c:201."
+    },
+    "header": {
+      "keyLabel": "Header name",
+      "keyRequired": "Header name is required",
+      "valueLabel": "Header value",
+      "valueRequired": "Header value is required",
+      "desc": "Set a response header, for example h:Content-Type:application/json."
+    },
+    "body": {
+      "valueLabel": "Body",
+      "desc": "Set the response body, for example b:{\"ok\":true}."
+    },
+    "delay": {
+      "valueLabel": "Delay",
+      "desc": "Use d:1 for a fixed delay or d:1:2:3 for staged delays. Each delay can be 0–120 seconds."
+    },
+    "abort": {
+      "valueLabel": "Abort after (seconds)",
+      "invalid": "Enter a duration between 0 and 120 seconds",
+      "desc": "Leave blank or enter 0 to abort immediately. Use a:2.5 to abort after 2.5 seconds if the response is still pending."
+    },
+    "encoding": {
+      "valueLabel": "Encoding",
+      "required": "Encoding is required",
+      "desc": "Set the response encoding, for example e:gzip."
+    },
+    "script": {
+      "valueLabel": "Script ID",
+      "required": "Script ID is required",
+      "desc": "Run a saved script by ID."
+    },
+    "stream": {
+      "desc": "Enable a streamed response."
+    },
+    "sse": {
+      "desc": "Enable a Server-Sent Events response."
+    },
+    "keepalive": {
+      "valueLabel": "Idle interval (seconds)",
+      "required": "Interval is required",
+      "invalid": "Interval must be between 0 and 120 seconds",
+      "desc": "SSE sends a keep-alive comment after 15 idle seconds by default. Use ka:5 for 5 seconds or ka:0 to disable it."
+    }
+  }
+}

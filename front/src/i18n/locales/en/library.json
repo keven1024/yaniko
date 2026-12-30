@@ -1,0 +1,23 @@
+{
+  "title": "Library",
+  "prefixes": {
+    "title": "Prefixes",
+    "loading": "Loading…",
+    "loadError": "Failed to load prefixes",
+    "empty": "No prefixes",
+    "newDialogTitle": "New prefix",
+    "deleteDialogTitle": "Delete prefix?",
+    "deleteDialogDescription": "Delete \"{{prefix}}\"? This action cannot be undone.",
+    "newDialogDescription": "A prefix is the first path segment of your mock URL. It is generated automatically and can be shared.",
+    "created": "Prefix created",
+    "createFailed": "Failed to create prefix",
+    "deleted": "Prefix deleted",
+    "deleteFailed": "Failed to delete prefix"
+  },
+  "scripts": {
+    "title": "Scripts",
+    "loading": "Loading…",
+    "loadError": "Failed to load scripts",
+    "empty": "No scripts"
+  }
+}

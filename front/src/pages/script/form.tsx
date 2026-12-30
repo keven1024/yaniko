@@ -1,4 +1,6 @@
+import { useMonaco } from "@monaco-editor/react";
 import { useEffect, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { useForm, useFormState } from "react-hook-form";
 import { Link } from "react-router";
@@ -16,14 +18,6 @@ import ResponseTabs from "@/components/http/response-tabs";
 import { useRequest } from "@/components/http/use-request";
 import { useRequestLogs } from "@/components/http/use-request-logs";
 
-const scriptTypes = `
-  /** Wait for the specified number of milliseconds. */
-  declare function sleep(ms: number): Promise<void>;
-
-  /** Parse a path into commands and their arguments in order. */
-  declare function cmd(path: string): [name: string, args: string[]][];
-`;
-
 type ScriptFormValues = HttpFormValues & { name: string; source: string };
 
 type ScriptFormProps = {
@@ -34,6 +28,7 @@ type ScriptFormProps = {
 };
 
 export default function ScriptForm({ children, defaultValues, onSave, ...props }: ScriptFormProps) {
+  const { t } = useTranslation();
   const { mutate } = useAppScriptList({ revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false });
   const { name = "", source = "" } = defaultValues ?? {};
   const form = useForm<ScriptFormValues>({
@@ -53,7 +48,7 @@ export default function ScriptForm({ children, defaultValues, onSave, ...props }
       void mutate();
       return true;
     } catch (error) {
-      toast.add({ title: "Failed to save script", description: String(error), type: "error" });
+      toast.add({ title: t("script.form.saveFailed"), description: String(error), type: "error" });
       return false;
     }
   }
@@ -65,7 +60,7 @@ export default function ScriptForm({ children, defaultValues, onSave, ...props }
           {...props}
           action={children ? "Create" : "Save"}
           onSave={async () => {
-            if (await save()) toast.add({ title: "Script saved", type: "success" });
+            if (await save()) toast.add({ title: t("script.form.saved"), type: "success" });
           }}
         />
         {children ?? <ScriptRequest onBeforeSend={save} />}
@@ -102,37 +97,45 @@ type ScriptEditorProps = Pick<ScriptFormProps, "onDelete"> & {
 };
 
 function ScriptEditor({ action, onDelete, onSave }: ScriptEditorProps) {
+  const { t } = useTranslation();
   const { dirtyFields } = useFormState<ScriptFormValues>({ name: ["name", "source"] });
+  const monaco = useMonaco();
+
+  useEffect(() => {
+    if (!monaco) return;
+    const lib = monaco.typescript.javascriptDefaults.addExtraLib(
+      `
+        /** ${t("script.functions.sleep")} */
+        declare function sleep(ms: number): Promise<void>;
+
+        /** ${t("script.functions.cmd")} */
+        declare function cmd(path: string): [name: string, args: string[]][];
+      `,
+      "file:///script.d.ts",
+    );
+    return () => lib.dispose();
+  }, [monaco, t]);
 
   return (
     <section className="flex h-[60svh] min-w-0 flex-col border-b lg:h-svh lg:border-r lg:border-b-0">
       <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-        <Link to="/library" aria-label="Back to library" className="p-1 text-muted-foreground hover:text-foreground">
+        <Link to="/library" className="p-1 text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <InputField name="name" aria-label="Script name" placeholder="Script name (optional)" />
+          <InputField name="name" placeholder={t("script.form.namePlaceholder")} />
         </div>
         <FormButton disabled={action === "Save" && !dirtyFields.name && !dirtyFields.source} onClick={onSave}>
-          <Save /> {action}
+          <Save /> {t(action === "Create" ? "script.form.create" : "script.form.save")}
         </FormButton>
         {onDelete && (
           <Button type="button" variant="destructive" onClick={onDelete}>
-            <Trash2 /> Delete
+            <Trash2 /> {t("script.form.delete")}
           </Button>
         )}
       </header>
       <div className="min-h-0 flex-1 [&>div]:h-full">
-        <MonacoField
-          name="source"
-          className="min-h-0 flex-1 rounded-none! border-0!"
-          language="javascript"
-          height="100%"
-          onMount={(editor, monaco) => {
-            const lib = monaco.typescript.javascriptDefaults.addExtraLib(scriptTypes, "file:///script.d.ts");
-            editor.onDidDispose(() => lib.dispose());
-          }}
-        />
+        <MonacoField name="source" className="min-h-0 flex-1 rounded-none! border-0!" language="javascript" height="100%" />
       </div>
     </section>
   );

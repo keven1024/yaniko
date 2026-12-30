@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "retry": "重试",
+    "new": "新建",
+    "send": "发送",
+    "create": "创建"
+  },
+  "loading": "加载中…",
+  "code": "代码",
+  "copy": {
+    "copy": "复制",
+    "copied": "已复制"
+  },
+  "close": "关闭",
+  "dialog": {
+    "defaultTitle": "对话框"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "概览",
+      "client": "API 客户端",
+      "library": "资源库",
+      "log": "日志",
+      "dev": "开发"
+    }
+  },
+  "dateRange": {
+    "placeholder": "选择日期范围",
+    "startTime": "开始时间",
+    "endTime": "结束时间",
+    "options": {
+      "m30": "30 分钟",
+      "h1": "1 小时",
+      "h6": "6 小时",
+      "h12": "12 小时",
+      "h24": "24 小时",
+      "d7": "7 天",
+      "d30": "30 天",
+      "fallback": "{{minutes}} 分钟"
+    }
+  },
+  "multiSelect": {
+    "placeholder": "选择项目…",
+    "empty": "未找到项目。"
+  }
+}

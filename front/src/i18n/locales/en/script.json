@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "Create",
+    "save": "Save",
+    "delete": "Delete",
+    "namePlaceholder": "Script name (optional)",
+    "saveFailed": "Failed to save script",
+    "saved": "Script saved"
+  },
+  "functions": {
+    "sleep": "Wait for the specified number of milliseconds.",
+    "cmd": "Parse a path into commands and their arguments in order."
+  },
+  "detail": {
+    "loading": "Loading script…",
+    "loadError": "Couldn’t load script",
+    "tryAgain": "Please try again.",
+    "backToLibrary": "Back to library",
+    "retry": "Retry",
+    "deleteTitle": "Delete script?",
+    "deleteDescription": "Delete \"{{name}}\"? This action cannot be undone.",
+    "deleted": "Script deleted",
+    "deleteFailed": "Failed to delete script"
+  },
+  "examples": {
+    "title": "Examples",
+    "description": "Select an example to replace the code in the editor."
+  }
+}

@@ -1,32 +1,35 @@
 import dayjs from "dayjs";
 import { sumBy } from "lodash";
-import prettyMilliseconds from "pretty-ms";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAppChartStat, useAppConfig } from "@/hooks/use-app";
+import { useAppChartStat } from "@/hooks/use-app";
 
-const series = {
-  protocol: {
-    http: { label: "HTTP", color: "#748444" },
-    sse: { label: "SSE", color: "#76b5ac" },
-    websocket: { label: "WebSocket", color: "#637ca9" },
-    grpc: { label: "gRPC", color: "#d6a45e" },
-  },
-  outcome: {
-    completed: { label: "Completed", color: "#748444" },
-    aborted: { label: "Aborted", color: "#d6a45e" },
-    failed: { label: "Failed", color: "#ce655c" },
-    unknown: { label: "Unknown", color: "#a1a1aa" },
-  },
-} satisfies Record<string, ChartConfig>;
+function useSeries() {
+  const { t } = useTranslation();
+  return {
+    protocol: {
+      http: { label: "HTTP", color: "#748444" },
+      sse: { label: "SSE", color: "#76b5ac" },
+      websocket: { label: "WebSocket", color: "#637ca9" },
+      grpc: { label: "gRPC", color: "#d6a45e" },
+    },
+    outcome: {
+      completed: { label: t("home.chart.series.completed"), color: "#748444" },
+      aborted: { label: t("home.chart.series.aborted"), color: "#d6a45e" },
+      failed: { label: t("home.chart.series.failed"), color: "#ce655c" },
+      unknown: { label: t("home.chart.series.unknown"), color: "#a1a1aa" },
+    },
+  } satisfies Record<string, ChartConfig>;
+}
 
 export default function RequestStats() {
+  const { t } = useTranslation();
+  const series = useSeries();
   const [days, setDays] = useState(1);
   const { data: points, error, mutate } = useAppChartStat(days);
-  const { data: app } = useAppConfig();
-  const retention = app?.log.expiration;
   const [group, setGroup] = useState<keyof typeof series>("protocol");
   const config = series[group];
   const chart = points?.map((point) => ({ hour: point.hour, ...point[group] }));
@@ -34,29 +37,23 @@ export default function RequestStats() {
   return (
     <section aria-labelledby="request-activity" className="mt-6 space-y-5 text-xs">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="request-activity" className="text-lg font-semibold tracking-tight">
-            Request activity
-          </h2>
-          <p className="mt-1 text-muted-foreground">
-            All users
-            {retention != null && retention < days * 86400 && ` · Logs retained for ${prettyMilliseconds(retention * 1000)}`}
-          </p>
-        </div>
+        <h2 id="request-activity" className="text-lg font-semibold tracking-tight">
+          {t("home.chart.requestActivity")}
+        </h2>
         <div className="flex flex-wrap gap-2">
           <Tabs value={days} onValueChange={(value) => setDays(Number(value))}>
-            <TabsList aria-label="Time range">
+            <TabsList>
               {[1, 3, 7].map((day) => (
                 <TabsTrigger key={day} value={day}>
-                  {day}d
+                  {t("home.chart.days", { day })}
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
           <Tabs value={group} onValueChange={(value) => setGroup(value as keyof typeof series)}>
-            <TabsList aria-label="Group requests by">
-              <TabsTrigger value="protocol">Protocol</TabsTrigger>
-              <TabsTrigger value="outcome">Outcome</TabsTrigger>
+            <TabsList>
+              <TabsTrigger value="protocol">{t("home.chart.protocol")}</TabsTrigger>
+              <TabsTrigger value="outcome">{t("home.chart.outcome")}</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -66,10 +63,10 @@ export default function RequestStats() {
           <div role="status" className="grid h-56 place-content-center text-muted-foreground">
             {error ? (
               <button className="underline" onClick={() => mutate()}>
-                Couldn’t load statistics. Retry
+                {t("home.chart.loadError")}
               </button>
             ) : (
-              "Loading statistics…"
+              t("home.chart.loading")
             )}
           </div>
         ) : (
@@ -105,7 +102,7 @@ export default function RequestStats() {
                 </BarChart>
               </ChartContainer>
             ) : (
-              <p className="grid h-36 place-items-center text-muted-foreground">No requests in this period.</p>
+              <p className="grid h-36 place-items-center text-muted-foreground">{t("home.chart.noRequests")}</p>
             )}
             <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
               {Object.entries(config).map(([key, { label, color }]) => (

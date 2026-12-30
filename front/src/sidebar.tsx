@@ -49,7 +49,6 @@ function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: bool
 
 export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { pathname } = useLocation();
-  const { t } = useTranslation();
   const { setOpenMobile } = useSidebar();
 
   return (
@@ -57,7 +56,7 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
       <SidebarHeader>
         <div className="flex items-center gap-3 border-b border-[#EAEAEA] px-2 pb-4 pt-2">
           <Logo onClick={() => setOpenMobile(false)} />
-          <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" aria-label={t("common.sidebar.a11y.close")} />
+          <SidebarTrigger className="ml-auto size-10 shrink-0 md:hidden" />
         </div>
       </SidebarHeader>
       <SidebarContent>
