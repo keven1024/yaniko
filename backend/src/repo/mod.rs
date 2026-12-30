@@ -2,11 +2,13 @@ mod prefix;
 mod request_interaction;
 mod request_log;
 mod script;
+mod stat;
 
 pub use prefix::PrefixRepo;
 pub use request_interaction::RequestInteractionRepo;
 pub use request_log::RequestLogRepo;
 pub use script::ScriptRepo;
+pub use stat::StatRepo;
 
 use sea_orm::{ColumnTrait, Condition, entity::prelude::ChronoUtc};
 
