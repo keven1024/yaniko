@@ -20,6 +20,8 @@ pub fn register_front(mut app: Router) -> Router {
 pub fn with_router(r: Router) -> Router {
     r.route("/health", get(handler::handle_health))
         .route("/system/config", get(handler::handle_system_config))
+        .route("/system/basic", get(handler::handle_system_basic))
+        .route("/system/chart", get(handler::handle_system_chart))
         .route(
             "/script",
             get(handler::handle_script_list).post(handler::handle_script_create),
@@ -30,8 +32,6 @@ pub fn with_router(r: Router) -> Router {
                 .put(handler::handle_script_update)
                 .delete(handler::handle_script_delete),
         )
-        .route("/stat/basic", get(handler::handle_basic_stat))
-        .route("/stat/chart", get(handler::handle_chart_stat))
         .route("/log", get(handler::handle_log_list))
         .route(
             "/prefix",

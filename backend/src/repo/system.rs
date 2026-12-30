@@ -63,11 +63,11 @@ fn count_condition(created_at: impl ColumnTrait, expiration: Option<u32>) -> Sel
         .to_owned()
 }
 
-pub struct StatRepo<'a> {
+pub struct SystemRepo<'a> {
     conn: &'a DB,
 }
 
-impl<'a> StatRepo<'a> {
+impl<'a> SystemRepo<'a> {
     pub fn new(conn: &'a DB) -> Self {
         Self { conn }
     }
