@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "Insertar comando",
+    "editTitle": "Editar comando",
+    "rawCommand": "Comando sin procesar",
+    "noCommands": "No hay comandos.",
+    "insertCommand": "Insertar comando",
+    "editCommandTitle": "Editar comando",
+    "deleteCommandTitle": "Eliminar comando"
+  },
+  "mode": {
+    "form": "Formulario",
+    "raw": "Texto sin procesar"
+  },
+  "keyValue": {
+    "addRow": "Añadir fila",
+    "noEntries": "No hay entradas.",
+    "key": "Clave",
+    "value": "Valor",
+    "deleteTitle": "Eliminar"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "Código de estado",
+      "required": "El código de estado es obligatorio",
+      "invalid": "El código de estado debe estar entre 200 y 599",
+      "desc": "Define el código de estado de la respuesta, por ejemplo c:201."
+    },
+    "header": {
+      "keyLabel": "Nombre de la cabecera",
+      "keyRequired": "El nombre de la cabecera es obligatorio",
+      "valueLabel": "Valor de la cabecera",
+      "valueRequired": "El valor de la cabecera es obligatorio",
+      "desc": "Define una cabecera de respuesta, por ejemplo h:Content-Type:application/json."
+    },
+    "body": {
+      "valueLabel": "Cuerpo",
+      "desc": "Define el cuerpo de la respuesta, por ejemplo b:{\"ok\":true}."
+    },
+    "delay": {
+      "valueLabel": "Retardo",
+      "desc": "Usa d:1 para un retardo fijo o d:1:2:3 para retardos sucesivos. Cada retardo puede durar de 0 a 120 segundos."
+    },
+    "abort": {
+      "valueLabel": "Interrumpir tras (segundos)",
+      "invalid": "Introduce una duración de entre 0 y 120 segundos",
+      "desc": "Deja el campo vacío o introduce 0 para interrumpir la solicitud de inmediato. Usa a:2.5 para interrumpirla tras 2,5 segundos si aún no hay respuesta."
+    },
+    "encoding": {
+      "valueLabel": "Codificación",
+      "required": "La codificación es obligatoria",
+      "desc": "Define la codificación de la respuesta, por ejemplo e:gzip."
+    },
+    "script": {
+      "valueLabel": "ID del script",
+      "required": "El ID del script es obligatorio",
+      "desc": "Ejecuta un script guardado mediante su ID."
+    },
+    "stream": {
+      "desc": "Activa la transmisión de la respuesta en streaming."
+    },
+    "sse": {
+      "desc": "Activa una respuesta de tipo Server-Sent Events."
+    },
+    "keepalive": {
+      "valueLabel": "Intervalo de inactividad (segundos)",
+      "required": "El intervalo es obligatorio",
+      "invalid": "El intervalo debe estar entre 0 y 120 segundos",
+      "desc": "Por defecto, SSE envía un comentario para mantener la conexión tras 15 segundos de inactividad. Usa ka:5 para reducir el intervalo a 5 segundos o ka:0 para desactivarlo."
+    }
+  }
+}

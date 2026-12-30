@@ -1,0 +1,57 @@
+{
+  "tagline": "Un serveur de simulation d’API auto-hébergé. Définissez les réponses dans une URL, testez votre client et examinez chaque échange.",
+  "examples": {
+    "title": "Exemples",
+    "scriptEditor": "Ouvrir l’éditeur de scripts",
+    "rateLimiting": {
+      "title": "Limitation du débit",
+      "description": "Renvoyer HTTP 429 avec un délai de 5 secondes avant la prochaine tentative."
+    },
+    "compression": {
+      "title": "Compression",
+      "description": "Envoyer une réponse compressée avec gzip."
+    },
+    "sse": {
+      "title": "Événements envoyés par le serveur",
+      "description": "Envoyer deux événements à une seconde d’intervalle."
+    },
+    "streaming": {
+      "title": "Diffusion en continu",
+      "description": "Envoyer deux blocs de données en continu avec une seconde de pause."
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "Recevoir deux messages, puis envoyer le vôtre."
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "Renvoyer la méthode et le chemin de la requête après une seconde."
+    }
+  },
+  "about": {
+    "instanceAdministrator": "Administrateur de l’instance",
+    "author": "Auteur",
+    "maxPerSessionTitle": "{{max}} maximum par session",
+    "maxPerSessionBadge": "{{max}}/session",
+    "logEntries": "Entrées du journal",
+    "prefixes": "Préfixes",
+    "scripts": "Scripts",
+    "loadError": "Impossible de charger les totaux de l’instance. Réessayer",
+    "about": "À propos"
+  },
+  "chart": {
+    "requestActivity": "Activité des requêtes",
+    "protocol": "Protocole",
+    "outcome": "Résultat",
+    "days": "{{day}} j",
+    "loading": "Chargement des statistiques…",
+    "loadError": "Impossible de charger les statistiques. Réessayer",
+    "noRequests": "Aucune requête sur cette période.",
+    "series": {
+      "completed": "Terminée",
+      "aborted": "Interrompue",
+      "failed": "Échec",
+      "unknown": "Inconnu"
+    }
+  }
+}

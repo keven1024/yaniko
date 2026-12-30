@@ -1,0 +1,57 @@
+{
+  "tagline": "Un servidor de simulación de API que puedes alojar en tu propia infraestructura. Define respuestas en una URL, prueba tu cliente y examina cada intercambio.",
+  "examples": {
+    "title": "Ejemplos",
+    "scriptEditor": "Abrir el editor de scripts",
+    "rateLimiting": {
+      "title": "Límite de solicitudes",
+      "description": "Devuelve HTTP 429 e indica que se debe reintentar tras 5 segundos."
+    },
+    "compression": {
+      "title": "Compresión",
+      "description": "Envía una respuesta comprimida con gzip."
+    },
+    "sse": {
+      "title": "Eventos enviados por el servidor",
+      "description": "Envía dos eventos con un segundo de diferencia."
+    },
+    "streaming": {
+      "title": "Streaming",
+      "description": "Transmite dos bloques de datos con una pausa de un segundo."
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "Recibe dos mensajes y luego envía el tuyo."
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "Devuelve el método y la ruta de la solicitud tras un segundo."
+    }
+  },
+  "about": {
+    "instanceAdministrator": "Administrador de la instancia",
+    "author": "Autor",
+    "maxPerSessionTitle": "Máximo de {{max}} por sesión",
+    "maxPerSessionBadge": "{{max}}/sesión",
+    "logEntries": "Entradas del registro",
+    "prefixes": "Prefijos",
+    "scripts": "Scripts",
+    "loadError": "No se pudieron cargar los totales de la instancia. Reintentar",
+    "about": "Acerca de"
+  },
+  "chart": {
+    "requestActivity": "Actividad de solicitudes",
+    "protocol": "Protocolo",
+    "outcome": "Resultado",
+    "days": "{{day}} d",
+    "loading": "Cargando estadísticas…",
+    "loadError": "No se pudieron cargar las estadísticas. Reintentar",
+    "noRequests": "No hay solicitudes en este período.",
+    "series": {
+      "completed": "Completada",
+      "aborted": "Interrumpida",
+      "failed": "Fallida",
+      "unknown": "Desconocido"
+    }
+  }
+}

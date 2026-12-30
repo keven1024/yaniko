@@ -1,0 +1,23 @@
+{
+  "title": "Biblioteca",
+  "prefixes": {
+    "title": "Prefijos",
+    "loading": "Cargando…",
+    "loadError": "No se pudieron cargar los prefijos",
+    "empty": "No hay prefijos",
+    "newDialogTitle": "Nuevo prefijo",
+    "deleteDialogTitle": "¿Eliminar el prefijo?",
+    "deleteDialogDescription": "¿Eliminar «{{prefix}}»? Esta acción no se puede deshacer.",
+    "newDialogDescription": "El prefijo es el primer segmento de la ruta de la URL de simulación. Se genera automáticamente y se puede compartir.",
+    "created": "Prefijo creado",
+    "createFailed": "No se pudo crear el prefijo",
+    "deleted": "Prefijo eliminado",
+    "deleteFailed": "No se pudo eliminar el prefijo"
+  },
+  "scripts": {
+    "title": "Scripts",
+    "loading": "Cargando…",
+    "loadError": "No se pudieron cargar los scripts",
+    "empty": "No hay scripts"
+  }
+}

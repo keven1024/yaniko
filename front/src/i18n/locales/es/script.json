@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "Crear",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "namePlaceholder": "Nombre del script (opcional)",
+    "saveFailed": "No se pudo guardar el script",
+    "saved": "Script guardado"
+  },
+  "functions": {
+    "sleep": "Espera el número de milisegundos indicado.",
+    "cmd": "Extrae de una ruta los comandos y sus argumentos en orden de aparición."
+  },
+  "detail": {
+    "loading": "Cargando script…",
+    "loadError": "No se pudo cargar el script",
+    "tryAgain": "Vuelve a intentarlo.",
+    "backToLibrary": "Volver a la biblioteca",
+    "retry": "Reintentar",
+    "deleteTitle": "¿Eliminar el script?",
+    "deleteDescription": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
+    "deleted": "Script eliminado",
+    "deleteFailed": "No se pudo eliminar el script"
+  },
+  "examples": {
+    "title": "Ejemplos",
+    "description": "Selecciona un ejemplo para sustituir el código del editor."
+  }
+}

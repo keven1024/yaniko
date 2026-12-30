@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "retry": "Réessayer",
+    "new": "Nouveau",
+    "send": "Envoyer",
+    "create": "Créer"
+  },
+  "loading": "Chargement…",
+  "code": "Code",
+  "copy": {
+    "copy": "Copier",
+    "copied": "Copié"
+  },
+  "close": "Fermer",
+  "dialog": {
+    "defaultTitle": "Boîte de dialogue"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "Vue d’ensemble",
+      "client": "Client API",
+      "library": "Bibliothèque",
+      "log": "Journal",
+      "dev": "Dév."
+    }
+  },
+  "dateRange": {
+    "placeholder": "Choisir une période",
+    "startTime": "Heure de début",
+    "endTime": "Heure de fin",
+    "options": {
+      "m30": "30 minutes",
+      "h1": "1 heure",
+      "h6": "6 heures",
+      "h12": "12 heures",
+      "h24": "24 heures",
+      "d7": "7 jours",
+      "d30": "30 jours",
+      "fallback": "{{minutes}} min"
+    }
+  },
+  "multiSelect": {
+    "placeholder": "Sélectionner des éléments…",
+    "empty": "Aucun élément trouvé."
+  }
+}

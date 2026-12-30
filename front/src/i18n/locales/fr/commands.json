@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "Insérer une commande",
+    "editTitle": "Modifier la commande",
+    "rawCommand": "Commande brute",
+    "noCommands": "Aucune commande.",
+    "insertCommand": "Insérer une commande",
+    "editCommandTitle": "Modifier la commande",
+    "deleteCommandTitle": "Supprimer la commande"
+  },
+  "mode": {
+    "form": "Formulaire",
+    "raw": "Texte brut"
+  },
+  "keyValue": {
+    "addRow": "Ajouter une ligne",
+    "noEntries": "Aucune entrée.",
+    "key": "Clé",
+    "value": "Valeur",
+    "deleteTitle": "Supprimer"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "Code d’état",
+      "required": "Le code d’état est obligatoire",
+      "invalid": "Le code d’état doit être compris entre 200 et 599",
+      "desc": "Définissez le code d’état de la réponse, par exemple c:201."
+    },
+    "header": {
+      "keyLabel": "Nom de l’en-tête",
+      "keyRequired": "Le nom de l’en-tête est obligatoire",
+      "valueLabel": "Valeur de l’en-tête",
+      "valueRequired": "La valeur de l’en-tête est obligatoire",
+      "desc": "Définissez un en-tête de réponse, par exemple h:Content-Type:application/json."
+    },
+    "body": {
+      "valueLabel": "Corps",
+      "desc": "Définissez le corps de la réponse, par exemple b:{\"ok\":true}."
+    },
+    "delay": {
+      "valueLabel": "Délai",
+      "desc": "Utilisez d:1 pour un délai fixe ou d:1:2:3 pour des délais successifs. Chaque délai peut aller de 0 à 120 secondes."
+    },
+    "abort": {
+      "valueLabel": "Interrompre après (secondes)",
+      "invalid": "Saisissez une durée de 0 à 120 secondes",
+      "desc": "Laissez ce champ vide ou saisissez 0 pour interrompre immédiatement la requête. Avec a:2.5, elle est interrompue après 2,5 secondes si la réponse est toujours en attente."
+    },
+    "encoding": {
+      "valueLabel": "Encodage",
+      "required": "L’encodage est obligatoire",
+      "desc": "Définissez l’encodage de la réponse, par exemple e:gzip."
+    },
+    "script": {
+      "valueLabel": "ID du script",
+      "required": "L’ID du script est obligatoire",
+      "desc": "Exécutez un script enregistré à partir de son ID."
+    },
+    "stream": {
+      "desc": "Activez la diffusion de la réponse en continu."
+    },
+    "sse": {
+      "desc": "Activez une réponse de type Server-Sent Events."
+    },
+    "keepalive": {
+      "valueLabel": "Durée d’inactivité (secondes)",
+      "required": "L’intervalle est obligatoire",
+      "invalid": "L’intervalle doit être compris entre 0 et 120 secondes",
+      "desc": "Par défaut, SSE envoie un commentaire de maintien de connexion après 15 secondes d’inactivité. Utilisez ka:5 pour passer à 5 secondes ou ka:0 pour désactiver cet envoi."
+    }
+  }
+}

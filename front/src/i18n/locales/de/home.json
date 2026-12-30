@@ -1,0 +1,57 @@
+{
+  "tagline": "Ein selbst gehosteter Mock-Server für APIs. Definiere Antworten in einer URL, teste deinen Client und prüfe jede Anfrage und Antwort.",
+  "examples": {
+    "title": "Beispiele",
+    "scriptEditor": "Skripteditor öffnen",
+    "rateLimiting": {
+      "title": "Anfragelimit",
+      "description": "HTTP 429 mit 5 Sekunden Wartezeit bis zum nächsten Versuch zurückgeben."
+    },
+    "compression": {
+      "title": "Komprimierung",
+      "description": "Eine mit gzip komprimierte Antwort senden."
+    },
+    "sse": {
+      "title": "Server-Sent Events",
+      "description": "Zwei Ereignisse im Abstand von einer Sekunde senden."
+    },
+    "streaming": {
+      "title": "Streaming",
+      "description": "Zwei Datenblöcke mit einer Sekunde Pause streamen."
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "Zwei Nachrichten empfangen und anschließend eine eigene senden."
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "Methode und Pfad der Anfrage nach einer Sekunde zurückgeben."
+    }
+  },
+  "about": {
+    "instanceAdministrator": "Instanzadministrator",
+    "author": "Autor",
+    "maxPerSessionTitle": "Maximal {{max}} pro Sitzung",
+    "maxPerSessionBadge": "{{max}}/Sitzung",
+    "logEntries": "Protokolleinträge",
+    "prefixes": "Präfixe",
+    "scripts": "Skripte",
+    "loadError": "Gesamtzahlen der Instanz konnten nicht geladen werden. Erneut versuchen",
+    "about": "Über diese Instanz"
+  },
+  "chart": {
+    "requestActivity": "Anfrageaktivität",
+    "protocol": "Protokoll",
+    "outcome": "Ergebnis",
+    "days": "{{day}} T.",
+    "loading": "Statistiken werden geladen…",
+    "loadError": "Statistiken konnten nicht geladen werden. Erneut versuchen",
+    "noRequests": "Keine Anfragen in diesem Zeitraum.",
+    "series": {
+      "completed": "Abgeschlossen",
+      "aborted": "Abgebrochen",
+      "failed": "Fehlgeschlagen",
+      "unknown": "Unbekannt"
+    }
+  }
+}

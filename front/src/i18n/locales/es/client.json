@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "Cancelar",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "requestFailed": "Error en la solicitud",
+    "requestFailedFallback": "No se pudo enviar la solicitud.",
+    "tabs": {
+      "commands": "Comandos",
+      "params": "Parámetros",
+      "headers": "Cabeceras",
+      "body": "Cuerpo",
+      "message": "Mensaje",
+      "hasContent": "Con contenido"
+    },
+    "body": {
+      "modes": {
+        "none": "ninguno",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "sin procesar",
+        "binary": "binario"
+      }
+    },
+    "message": {
+      "placeholder": "Escribe un mensaje o /b:hello"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "Respuesta",
+      "logs": "Registros"
+    },
+    "header": {
+      "view": {
+        "body": "Cuerpo",
+        "header": "Cabecera"
+      },
+      "latest": "Últimos ",
+      "events_one": "{{count}} evento",
+      "events_other": "{{count}} eventos"
+    },
+    "body": {
+      "noResponse": "Aún no hay respuesta.",
+      "noEvents": "Aún no hay eventos.",
+      "emptyBody": "Cuerpo de respuesta vacío",
+      "empty": "(vacío)",
+      "eventTitle": "Cuerpo del evento",
+      "responseTitle": "Cuerpo de la respuesta"
+    },
+    "events": {
+      "connected": "Conexión establecida",
+      "disconnectedDetail": "Conexión cerrada ({{code}}) {{reason}}",
+      "closedError": "WebSocket cerrado ({{code}})",
+      "binaryMessage_one": "Mensaje binario ({{size}} byte)",
+      "binaryMessage_other": "Mensaje binario ({{size}} bytes)"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} ejecución",
+    "count_other": "{{count}} ejecuciones",
+    "refresh": "Actualizar registros",
+    "loadError": "No se pudieron cargar los registros de solicitudes.",
+    "empty": "No se han registrado solicitudes desde que se abrió esta página."
+  }
+}

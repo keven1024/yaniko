@@ -6,6 +6,11 @@ export const languages = {
   zh: { name: "简体中文" },
   "zh-TW": { name: "繁體中文（台灣）" },
   "zh-HK": { name: "繁體中文（香港）" },
+  ja: { name: "日本語" },
+  ko: { name: "한국어" },
+  fr: { name: "Français" },
+  de: { name: "Deutsch" },
+  es: { name: "Español" },
 };
 
 function updateDocumentMeta() {

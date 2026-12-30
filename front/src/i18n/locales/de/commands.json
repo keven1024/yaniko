@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "Befehl einfügen",
+    "editTitle": "Befehl bearbeiten",
+    "rawCommand": "Rohbefehl",
+    "noCommands": "Keine Befehle.",
+    "insertCommand": "Befehl einfügen",
+    "editCommandTitle": "Befehl bearbeiten",
+    "deleteCommandTitle": "Befehl löschen"
+  },
+  "mode": {
+    "form": "Formular",
+    "raw": "Rohtext"
+  },
+  "keyValue": {
+    "addRow": "Zeile hinzufügen",
+    "noEntries": "Keine Einträge.",
+    "key": "Schlüssel",
+    "value": "Wert",
+    "deleteTitle": "Löschen"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "Statuscode",
+      "required": "Statuscode erforderlich",
+      "invalid": "Der Statuscode muss zwischen 200 und 599 liegen",
+      "desc": "Statuscode der Antwort festlegen, z. B. c:201."
+    },
+    "header": {
+      "keyLabel": "Header-Name",
+      "keyRequired": "Header-Name erforderlich",
+      "valueLabel": "Header-Wert",
+      "valueRequired": "Header-Wert erforderlich",
+      "desc": "Antwort-Header festlegen, z. B. h:Content-Type:application/json."
+    },
+    "body": {
+      "valueLabel": "Body",
+      "desc": "Antwort-Body festlegen, z. B. b:{\"ok\":true}."
+    },
+    "delay": {
+      "valueLabel": "Verzögerung",
+      "desc": "Mit d:1 eine feste Verzögerung oder mit d:1:2:3 mehrere aufeinanderfolgende Verzögerungen festlegen. Jede darf 0 bis 120 Sekunden dauern."
+    },
+    "abort": {
+      "valueLabel": "Abbruch nach (Sekunden)",
+      "invalid": "Dauer zwischen 0 und 120 Sekunden eingeben",
+      "desc": "Für einen sofortigen Abbruch das Feld leer lassen oder 0 eingeben. Mit a:2.5 wird die Anfrage nach 2,5 Sekunden abgebrochen, falls die Antwort noch aussteht."
+    },
+    "encoding": {
+      "valueLabel": "Kodierung",
+      "required": "Kodierung erforderlich",
+      "desc": "Kodierung der Antwort festlegen, z. B. e:gzip."
+    },
+    "script": {
+      "valueLabel": "Skript-ID",
+      "required": "Skript-ID erforderlich",
+      "desc": "Gespeichertes Skript anhand seiner ID ausführen."
+    },
+    "stream": {
+      "desc": "Antwort als Stream senden."
+    },
+    "sse": {
+      "desc": "Antwort als Server-Sent Events senden."
+    },
+    "keepalive": {
+      "valueLabel": "Inaktivitätsintervall (Sekunden)",
+      "required": "Intervall erforderlich",
+      "invalid": "Das Intervall muss zwischen 0 und 120 Sekunden liegen",
+      "desc": "Standardmäßig sendet SSE nach 15 Sekunden Inaktivität einen Keep-alive-Kommentar. Mit ka:5 das Intervall auf 5 Sekunden setzen oder mit ka:0 den Versand deaktivieren."
+    }
+  }
+}

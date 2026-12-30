@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "Abbrechen",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "requestFailed": "Anfrage fehlgeschlagen",
+    "requestFailedFallback": "Die Anfrage konnte nicht gesendet werden.",
+    "tabs": {
+      "commands": "Befehle",
+      "params": "Parameter",
+      "headers": "Header",
+      "body": "Body",
+      "message": "Nachricht",
+      "hasContent": "Inhalt vorhanden"
+    },
+    "body": {
+      "modes": {
+        "none": "kein Inhalt",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "Rohdaten",
+        "binary": "binär"
+      }
+    },
+    "message": {
+      "placeholder": "Nachricht oder /b:hello eingeben"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "Antwort",
+      "logs": "Protokolle"
+    },
+    "header": {
+      "view": {
+        "body": "Body",
+        "header": "Header"
+      },
+      "latest": "Letzte ",
+      "events_one": "{{count}} Ereignis",
+      "events_other": "{{count}} Ereignisse"
+    },
+    "body": {
+      "noResponse": "Noch keine Antwort.",
+      "noEvents": "Noch keine Ereignisse.",
+      "emptyBody": "Antwort-Body ist leer",
+      "empty": "(leer)",
+      "eventTitle": "Ereignisdaten",
+      "responseTitle": "Antwort-Body"
+    },
+    "events": {
+      "connected": "Verbunden",
+      "disconnectedDetail": "Verbindung getrennt ({{code}}) {{reason}}",
+      "closedError": "WebSocket geschlossen ({{code}})",
+      "binaryMessage_one": "Binärnachricht ({{size}} Byte)",
+      "binaryMessage_other": "Binärnachricht ({{size}} Byte)"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} Ausführung",
+    "count_other": "{{count}} Ausführungen",
+    "refresh": "Protokolle aktualisieren",
+    "loadError": "Anfrageprotokolle konnten nicht geladen werden.",
+    "empty": "Seit dem Öffnen dieser Seite wurden keine Anfragen aufgezeichnet."
+  }
+}

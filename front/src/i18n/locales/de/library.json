@@ -1,0 +1,23 @@
+{
+  "title": "Bibliothek",
+  "prefixes": {
+    "title": "Präfixe",
+    "loading": "Wird geladen…",
+    "loadError": "Präfixe konnten nicht geladen werden",
+    "empty": "Keine Präfixe",
+    "newDialogTitle": "Neues Präfix",
+    "deleteDialogTitle": "Präfix löschen?",
+    "deleteDialogDescription": "„{{prefix}}“ löschen? Diese Aktion lässt sich nicht rückgängig machen.",
+    "newDialogDescription": "Das Präfix ist das erste Pfadsegment der Mock-URL. Es wird automatisch generiert und kann geteilt werden.",
+    "created": "Präfix erstellt",
+    "createFailed": "Präfix konnte nicht erstellt werden",
+    "deleted": "Präfix gelöscht",
+    "deleteFailed": "Präfix konnte nicht gelöscht werden"
+  },
+  "scripts": {
+    "title": "Skripte",
+    "loading": "Wird geladen…",
+    "loadError": "Skripte konnten nicht geladen werden",
+    "empty": "Keine Skripte"
+  }
+}

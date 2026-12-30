@@ -1,0 +1,23 @@
+{
+  "title": "Bibliothèque",
+  "prefixes": {
+    "title": "Préfixes",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les préfixes",
+    "empty": "Aucun préfixe",
+    "newDialogTitle": "Nouveau préfixe",
+    "deleteDialogTitle": "Supprimer le préfixe ?",
+    "deleteDialogDescription": "Supprimer « {{prefix}} » ? Cette action est irréversible.",
+    "newDialogDescription": "Le préfixe est le premier segment du chemin de l’URL de simulation. Il est généré automatiquement et peut être partagé.",
+    "created": "Préfixe créé",
+    "createFailed": "Impossible de créer le préfixe",
+    "deleted": "Préfixe supprimé",
+    "deleteFailed": "Impossible de supprimer le préfixe"
+  },
+  "scripts": {
+    "title": "Scripts",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les scripts",
+    "empty": "Aucun script"
+  }
+}

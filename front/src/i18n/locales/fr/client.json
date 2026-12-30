@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "Annuler",
+    "connect": "Se connecter",
+    "disconnect": "Se déconnecter",
+    "requestFailed": "Échec de la requête",
+    "requestFailedFallback": "Impossible d’envoyer la requête.",
+    "tabs": {
+      "commands": "Commandes",
+      "params": "Paramètres",
+      "headers": "En-têtes",
+      "body": "Corps",
+      "message": "Message",
+      "hasContent": "Contient des données"
+    },
+    "body": {
+      "modes": {
+        "none": "aucun",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "brut",
+        "binary": "binaire"
+      }
+    },
+    "message": {
+      "placeholder": "Saisissez un message ou /b:hello"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "Réponse",
+      "logs": "Journaux"
+    },
+    "header": {
+      "view": {
+        "body": "Corps",
+        "header": "En-tête"
+      },
+      "latest": "Derniers ",
+      "events_one": "{{count}} événement",
+      "events_other": "{{count}} événements"
+    },
+    "body": {
+      "noResponse": "Aucune réponse pour le moment.",
+      "noEvents": "Aucun événement pour le moment.",
+      "emptyBody": "Corps de réponse vide",
+      "empty": "(vide)",
+      "eventTitle": "Corps de l’événement",
+      "responseTitle": "Corps de la réponse"
+    },
+    "events": {
+      "connected": "Connexion établie",
+      "disconnectedDetail": "Connexion interrompue ({{code}}) {{reason}}",
+      "closedError": "Connexion WebSocket fermée ({{code}})",
+      "binaryMessage_one": "Message binaire ({{size}} octet)",
+      "binaryMessage_other": "Message binaire ({{size}} octets)"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} exécution",
+    "count_other": "{{count}} exécutions",
+    "refresh": "Actualiser les journaux",
+    "loadError": "Impossible de charger les journaux des requêtes.",
+    "empty": "Aucune requête enregistrée depuis l’ouverture de cette page."
+  }
+}

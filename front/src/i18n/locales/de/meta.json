@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – HTTP-, SSE- und WebSocket-APIs simulieren und debuggen",
+  "description": "Yaniko ist ein selbst gehosteter API-Mock-Server für HTTP, SSE und WebSocket. Simuliere Anfragelimits, Verzögerungen und Verbindungsabbrüche und prüfe jede Anfrage und Antwort.",
+  "ogTitle": "Yaniko – HTTP-, SSE- und WebSocket-APIs simulieren und debuggen",
+  "ogDescription": "Definiere simulierte Antworten in einer URL oder mit JavaScript. Teste, wie dein Client auf Anfragelimits, Verzögerungen und unterbrochene Streams reagiert."
+}

@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "retry": "Erneut versuchen",
+    "new": "Neu",
+    "send": "Senden",
+    "create": "Erstellen"
+  },
+  "loading": "Wird geladen…",
+  "code": "Code",
+  "copy": {
+    "copy": "Kopieren",
+    "copied": "Kopiert"
+  },
+  "close": "Schließen",
+  "dialog": {
+    "defaultTitle": "Dialog"
+  },
+  "sidebar": {
+    "menu": {
+      "overview": "Übersicht",
+      "client": "API-Client",
+      "library": "Bibliothek",
+      "log": "Protokoll",
+      "dev": "Entwicklung"
+    }
+  },
+  "dateRange": {
+    "placeholder": "Zeitraum auswählen",
+    "startTime": "Startzeit",
+    "endTime": "Endzeit",
+    "options": {
+      "m30": "30 Minuten",
+      "h1": "1 Stunde",
+      "h6": "6 Stunden",
+      "h12": "12 Stunden",
+      "h24": "24 Stunden",
+      "d7": "7 Tage",
+      "d30": "30 Tage",
+      "fallback": "{{minutes}} Min."
+    }
+  },
+  "multiSelect": {
+    "placeholder": "Einträge auswählen…",
+    "empty": "Keine Einträge gefunden."
+  }
+}
