@@ -1,6 +1,7 @@
 import { md5 } from "js-md5";
 import { Globe, Mail, UserRound } from "lucide-react";
 import Markdown from "react-markdown";
+import { useTranslation } from "react-i18next";
 import CountUp from "@/components/CountUp";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -89,13 +90,12 @@ function Administrator({ about }: { about?: typeof author | null }) {
 }
 
 export default function InstanceAbout() {
+  const { i18n } = useTranslation();
   const { data: config, isLoading: loadingConfig } = useAppConfig();
   const { data, error, mutate, isLoading: loadingStats } = useAppBasicStat();
 
   const content = config?.about?.content ?? {};
-  const markdown = [...navigator.languages.flatMap((lang) => [lang, lang.split("-")[0]]), "en", ...Object.keys(content)]
-    .map((lang) => content[lang]?.trim())
-    .find(Boolean);
+  const markdown = [i18n.language, ...i18n.languages, ...Object.keys(content)].map((lang) => content[lang]?.trim()).find(Boolean);
 
   return (
     <section aria-label="Instance information" aria-busy={loadingConfig || loadingStats} className="mt-10 space-y-4 @2xl:mt-14">

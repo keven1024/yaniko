@@ -1,11 +1,13 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
-import { Activity, House, Library, ScrollText, Terminal } from "lucide-react";
+import { Activity, ArrowUpRight, House, Library, ScrollText, Terminal } from "lucide-react";
+import { LanguageMenu } from "@/components/language-menu";
 import { Logo } from "@/components/logo";
-
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -24,21 +26,22 @@ type SidebarLink = {
 };
 
 const Menu: SidebarLink[] = [
-  { name: "Overview", url: "/", icon: House },
-  { name: "API Client", url: "/client", icon: Activity },
-  { name: "Library", url: "/library", icon: Library },
-  { name: "Log", url: "/log", icon: ScrollText },
-  ...(import.meta.env.DEV ? [{ name: "Dev", url: "/dev", icon: Terminal }] : []),
+  { name: "sidebar.menu.overview", url: "/", icon: House },
+  { name: "sidebar.menu.client", url: "/client", icon: Activity },
+  { name: "sidebar.menu.library", url: "/library", icon: Library },
+  { name: "sidebar.menu.log", url: "/log", icon: ScrollText },
+  ...(import.meta.env.DEV ? [{ name: "sidebar.menu.dev", url: "/dev", icon: Terminal }] : []),
 ];
 
 function SidebarLinkItem({ data, isActive }: { data: SidebarLink; isActive: boolean }) {
   const { name, url, icon: Icon } = data;
+  const { t } = useTranslation();
   const { setOpenMobile } = useSidebar();
   return (
     <SidebarMenuItem>
       <SidebarMenuButton render={<Link to={url} onClick={() => setOpenMobile(false)} />} isActive={isActive}>
         <Icon />
-        {name}
+        {t(name)}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -67,6 +70,21 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter className="flex-row items-center justify-between p-4">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <a
+            href="https://github.com/keven1024/yaniko"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 hover:text-foreground"
+          >
+            <span className="font-medium text-foreground">Yaniko</span>
+            <ArrowUpRight className="size-3" />
+          </a>
+          <span className="tabular-nums">{__APP_VERSION__}</span>
+        </div>
+        <LanguageMenu />
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
