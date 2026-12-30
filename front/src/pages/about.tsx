@@ -4,6 +4,7 @@ import Markdown from "react-markdown";
 import CountUp from "@/components/CountUp";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppBasicStat, useAppConfig } from "@/hooks/use-app";
 
@@ -12,7 +13,7 @@ const author = { name: "keven", email: "hi@keven.fyi", url: "https://keven.fyi",
 const cards = "grid gap-2 @lg:gap-3 @4xl:grid-cols-[minmax(16rem,1.5fr)_3fr]";
 const adminCard = "flex min-w-0 items-center gap-3 rounded-lg bg-muted/60 p-3 @lg:p-4";
 const totals = "grid grid-cols-3 gap-2 @lg:gap-3";
-const statCard = "rounded-lg bg-muted/60 p-3 @lg:p-4";
+const statCard = "flex flex-col justify-between rounded-lg bg-muted/60 p-3 @lg:p-4";
 
 function Administrator({ about }: { about?: typeof author | null }) {
   const admin = about && (about.name || about.email || about.url || about.avatar);
@@ -101,11 +102,22 @@ export default function InstanceAbout() {
           <dl className={totals}>
             {[
               ["Log entries", data?.log],
-              ["Prefixes", data?.prefix],
-              ["Scripts", data?.script],
-            ].map(([label, count]) => (
+              ["Prefixes", data?.prefix, config?.prefix.max],
+              ["Scripts", data?.script, config?.script.max],
+            ].map(([label, count, max]) => (
               <div key={label} className={statCard}>
-                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dt className="flex min-h-5 flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+                  {label}
+                  {typeof max === "number" && (
+                    <Badge
+                      variant="outline"
+                      title={`Max ${max.toLocaleString()} per session`}
+                      className="h-auto max-w-full px-1.5 text-muted-foreground tabular-nums whitespace-normal wrap-anywhere"
+                    >
+                      {max.toLocaleString()}/session
+                    </Badge>
+                  )}
+                </dt>
                 <dd className="mt-2 text-base font-semibold tracking-tight wrap-anywhere tabular-nums @lg:text-xl @5xl:text-2xl">
                   {typeof count === "number" ? <CountUp to={count} duration={0.6} format={(value) => Math.round(value).toLocaleString()} /> : "-"}
                 </dd>

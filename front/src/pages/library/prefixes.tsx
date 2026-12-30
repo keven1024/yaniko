@@ -41,8 +41,9 @@ export default function Prefixes() {
                   type: "error",
                 });
                 return;
+              } finally {
+                hide();
               }
-              hide();
               await mutate();
             }}
           >
