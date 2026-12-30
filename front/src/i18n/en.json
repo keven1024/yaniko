@@ -1,0 +1,12 @@
+{
+  "sidebar": {
+    "footer": { "language": "Language" },
+    "menu": {
+      "overview": "Overview",
+      "client": "API Client",
+      "library": "Library",
+      "log": "Log",
+      "dev": "Dev"
+    }
+  }
+}
