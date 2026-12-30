@@ -4,7 +4,7 @@ use config::Config;
 use garde::Validate;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
-use std::{str::FromStr, sync::LazyLock};
+use std::{collections::BTreeMap, str::FromStr, sync::LazyLock};
 
 #[derive(Deserialize)]
 pub struct IpConfig {
@@ -75,8 +75,20 @@ pub struct ScriptConfig {
     pub examples: Vec<ScriptExample>,
 }
 
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct AboutConfig {
+    pub content: BTreeMap<String, String>,
+    pub email: String,
+    pub name: String,
+    pub url: String,
+    pub avatar: String,
+}
+
 #[derive(Validate, Deserialize)]
 pub struct APPConfig {
+    #[garde(skip)]
+    pub about: Option<AboutConfig>,
     #[garde(skip)]
     pub ip: IpConfig,
     #[garde(ip)]
@@ -190,4 +202,23 @@ pub fn get_config() -> std::sync::Arc<APPConfig> {
 pub fn _reload_config() {
     let new_config = load_config();
     CONFIG.store(std::sync::Arc::new(new_config));
+}
+
+// 示例配置应保留多语言 Markdown 的换行、图片、链接和空头像。
+#[cfg(test)]
+#[test]
+fn parse_about_example() {
+    let about = Config::builder()
+        .add_source(config::File::from_str(
+            include_str!("../config.example.yaml"),
+            config::FileFormat::Yaml,
+        ))
+        .build()
+        .unwrap()
+        .get::<AboutConfig>("about")
+        .unwrap();
+    assert!(about.content["zh"].contains("\n\n这里有一个图片示例："));
+    assert!(about.content["en"].contains("![Sample Image]("));
+    assert!(about.content["en"].contains("[sample link](https://keven.fyi)"));
+    assert!(about.avatar.is_empty());
 }
