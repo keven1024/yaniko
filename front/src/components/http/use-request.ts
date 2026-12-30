@@ -1,4 +1,5 @@
 import { nanoid } from "nanoid";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { readSSE } from "@/utils/sse";
 import { encodeUrl } from "@/utils/url";
@@ -25,6 +26,7 @@ export type ResponseResult =
   | { protocol: "ws"; headers?: never; data: EventData[] };
 
 export function useRequest() {
+  const { t } = useTranslation();
   const [result, setResult] = useState<ResponseResult>();
   const [socket, setSocket] = useState<WebSocket>();
 
@@ -50,13 +52,14 @@ export function useRequest() {
         signal,
         onOpen: (socket) => {
           setSocket(socket);
-          append("connect", "Connected");
+          append("connect", t("client.response.events.connected"));
         },
-        onMessage: ({ data }) => append("in", typeof data === "string" ? data : `Binary message (${data.size} bytes)`),
+        onMessage: ({ data }) =>
+          append("in", typeof data === "string" ? data : t("client.response.events.binaryMessage", { count: data.size, size: data.size })),
       });
       setSocket(undefined);
-      append("disconnect", `Disconnected (${code}) ${reason}`.trim());
-      if (!wasClean && !signal.aborted) throw new Error(reason || `WebSocket closed (${code})`);
+      append("disconnect", t("client.response.events.disconnectedDetail", { code, reason }).trim());
+      if (!wasClean && !signal.aborted) throw new Error(reason || t("client.response.events.closedError", { code }));
       return;
     }
 

@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { useTranslation } from "react-i18next";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Code from "@/components/code";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -21,11 +22,12 @@ export type Interaction = {
 };
 
 export default function Interactions({ interactions }: { interactions: Interaction[] }) {
+  const { t } = useTranslation();
   if (!interactions.length) return null;
 
   return (
     <AccordionItem value="Interactions" className="px-2 data-open:bg-transparent">
-      <AccordionTrigger className="border-x-0 py-3">Interactions ({interactions.length})</AccordionTrigger>
+      <AccordionTrigger className="border-x-0 py-3">{t("log.detail.interactions.title", { count: interactions.length })}</AccordionTrigger>
       <AccordionContent>
         <Trace>
           {interactions.map(({ id, direction, created_at, payload: { index, content } }) => (
@@ -34,16 +36,16 @@ export default function Interactions({ interactions }: { interactions: Interacti
                 <TraceLine>
                   <TraceIcon>{direction === "Inbound" ? <ArrowDownLeft /> : <ArrowUpRight />}</TraceIcon>
                   <TraceTitle>
-                    {direction} #{index}
+                    {direction === "Inbound" ? t("log.detail.interactions.inbound") : t("log.detail.interactions.outbound")} #{index}
                   </TraceTitle>
                   <TraceDescription className="font-mono">{dayjs(created_at).format("HH:mm:ss.SSS")}</TraceDescription>
                 </TraceLine>
               </TraceCollapsibleTrigger>
               <TraceCollapsibleContent>
                 {typeof content === "string" ? (
-                  <Code value={content} language="text" title="Content" />
+                  <Code value={content} language="text" title={t("log.detail.interactions.content")} />
                 ) : (
-                  <Code value={JSON.stringify(content, null, 2)} language="json" title="Content" />
+                  <Code value={JSON.stringify(content, null, 2)} language="json" title={t("log.detail.interactions.content")} />
                 )}
               </TraceCollapsibleContent>
             </TraceCollapsible>

@@ -1,23 +1,22 @@
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CommandView } from "@/components/command-view";
 import { KeyValueField } from "@/components/field";
 import { KeyValueEditor } from "@/components/key-value-editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { splitUnescaped } from "@/utils/command";
-import { cmdOptions } from "./command-options";
+import { useCmdOptions } from "./command-options";
 import Message from "./message";
 import RequestBody from "./request-body";
 import type { HttpFormValues } from "./fetch-config";
 import { useRequestParams } from "./use-request-params";
 
-const commandPrefixes = new Set(cmdOptions.flatMap(({ prefix }) => prefix));
-
-function tabIndicator(content: boolean | number) {
+function tabIndicator(content: boolean | number, hasContentLabel: string) {
   if (content === true) {
     return (
       <span className="size-1.5 rounded-full bg-green-500">
-        <span className="sr-only">Has content</span>
+        <span className="sr-only">{hasContentLabel}</span>
       </span>
     );
   }
@@ -25,39 +24,42 @@ function tabIndicator(content: boolean | number) {
 }
 
 export default function RequestTabs({ onSendMessage }: { onSendMessage?: ComponentProps<typeof Message>["onSend"] }) {
+  const { t } = useTranslation();
+  const cmdOptions = useCmdOptions();
+  const commandPrefixes = new Set(cmdOptions.flatMap(({ prefix }) => prefix));
   const { control } = useFormContext<HttpFormValues>();
   const [method = "Get", headers, body, message] = useWatch({ control, name: ["method", "headers", "body", "message"] });
   const { path, params, updatePath, updateParams } = useRequestParams();
   const tabs = [
     {
       key: "command",
-      label: "Commands",
+      label: t("client.request.tabs.commands"),
       getContentIndicator: () => splitUnescaped(path, "/").filter((part) => commandPrefixes.has(splitUnescaped(part, ":")[0])).length,
       com: <CommandView value={path} options={cmdOptions} onChange={updatePath} />,
     },
     {
       key: "params",
-      label: "Params",
+      label: t("client.request.tabs.params"),
       getContentIndicator: () => params.filter(({ active, key, value }) => active !== false && (key?.trim() || value?.trim())).length,
       com: <KeyValueEditor value={params} onChange={updateParams} placeholder={"page: 1\nlimit: 20"} />,
     },
     {
       key: "header",
-      label: "Headers",
+      label: t("client.request.tabs.headers"),
       disabled: method === "WebSocket",
       getContentIndicator: () => headers?.filter(({ active, key }) => active !== false && key?.trim()).length ?? 0,
       com: <KeyValueField name="headers" placeholder={"Accept: application/json\nX-Request-Id: demo"} />,
     },
     {
       key: "body",
-      label: "Body",
+      label: t("client.request.tabs.body"),
       disabled: ["Get", "Head", "WebSocket"].includes(method),
       getContentIndicator: () => (body?.type ?? "none") !== "none",
       com: <RequestBody />,
     },
     {
       key: "message",
-      label: "Message",
+      label: t("client.request.tabs.message"),
       disabled: method !== "WebSocket",
       getContentIndicator: () => !!message,
       com: <Message onSend={onSendMessage} />,
@@ -75,7 +77,7 @@ export default function RequestTabs({ onSendMessage }: { onSendMessage?: Compone
             className="h-7 flex-none px-2.5 text-xs text-muted-foreground data-active:bg-secondary! data-active:text-secondary-foreground! data-active:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]!"
           >
             {label}
-            {tabIndicator(getContentIndicator())}
+            {tabIndicator(getContentIndicator(), t("client.request.tabs.hasContent"))}
           </TabsTrigger>
         ))}
       </TabsList>

@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function LanguageMenu() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" />} aria-label={t("sidebar.footer.language")}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" />}>
         <Globe />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end">

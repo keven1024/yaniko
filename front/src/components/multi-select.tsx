@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
 import {
@@ -39,13 +40,14 @@ export function MultiSelect<T extends string = string>({
   options,
   value,
   onChange,
-  placeholder = "Select items…",
-  emptyMessage = "No items found.",
+  placeholder,
+  emptyMessage,
   className,
   disabled,
   invalid,
   onBlur,
 }: MultiSelectProps<T>) {
+  const { t } = useTranslation();
   const anchorRef = useComboboxAnchor();
 
   const optionsByValue = new Map<T, MultiSelectOption<T>>(
@@ -75,7 +77,7 @@ export function MultiSelect<T extends string = string>({
               <ComboboxChipsInput
                 disabled={disabled}
                 aria-invalid={invalid || undefined}
-                placeholder={values.length ? undefined : placeholder}
+                placeholder={values.length ? undefined : (placeholder ?? t("common.multiSelect.placeholder"))}
                 onBlur={onBlur}
               />
             </>
@@ -83,7 +85,7 @@ export function MultiSelect<T extends string = string>({
         </ComboboxValue>
       </ComboboxChips>
       <ComboboxContent anchor={anchorRef}>
-        <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
+        <ComboboxEmpty>{emptyMessage ?? t("common.multiSelect.empty")}</ComboboxEmpty>
         <ComboboxList>
           {(item: T) => {
             const { label, desc } = optionsByValue.get(item) ?? {};
