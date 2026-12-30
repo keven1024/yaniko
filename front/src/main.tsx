@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import "./i18n";
+import { i18nReady } from "./i18n";
 import Home from "./pages";
 import ApiClient from "./pages/client";
 import NewScript from "./pages/script/new";
@@ -49,4 +49,5 @@ function App() {
   );
 }
 
+await i18nReady;
 createRoot(document.getElementById("root")!).render(<App />);
