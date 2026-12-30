@@ -58,7 +58,6 @@ export default function AppSidebar({ ...props }: React.ComponentProps<typeof Sid
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          {/* <SidebarGroupLabel>Workspace</SidebarGroupLabel> */}
           <SidebarGroupContent>
             <SidebarMenu>
               {Menu.map((item) => (
