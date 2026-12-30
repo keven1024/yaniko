@@ -19,6 +19,9 @@ function isViteRequest(pathname: string) {
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || 'dev'),
+  },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

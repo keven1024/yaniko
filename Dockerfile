@@ -7,6 +7,7 @@ RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 COPY front/index.html front/tsconfig*.json front/vite.config.ts ./front/
 COPY front/src ./front/src
 COPY front/public ./front/public
+ARG APP_VERSION
 RUN pnpm --dir front run build
 
 FROM rust:alpine AS backend
