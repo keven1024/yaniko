@@ -10,10 +10,43 @@ import { useAppBasicStat, useAppConfig } from "@/hooks/use-app";
 
 const author = { name: "keven", email: "hi@keven.fyi", url: "https://keven.fyi", avatar: "" };
 
-const cards = "grid gap-2 @lg:gap-3 @4xl:grid-cols-[minmax(16rem,1.5fr)_3fr]";
-const adminCard = "flex min-w-0 items-center gap-3 rounded-lg bg-muted/60 p-3 @lg:p-4";
-const totals = "grid grid-cols-3 gap-2 @lg:gap-3";
-const statCard = "flex flex-col justify-between rounded-lg bg-muted/60 p-3 @lg:p-4";
+function AdministratorSkeleton() {
+  return (
+    <>
+      <Skeleton className="size-10 shrink-0 rounded-full bg-foreground/10" />
+      <div className="flex h-11 flex-1 flex-col justify-center gap-2">
+        <Skeleton className="h-3 w-32 max-w-full bg-foreground/10" />
+        <Skeleton className="h-4 w-24 max-w-full bg-foreground/10" />
+      </div>
+    </>
+  );
+}
+
+function StatCard({ label, count, max }: { label: string; count?: number; max?: number }) {
+  return (
+    <div className="flex flex-col justify-between rounded-lg bg-muted/60 p-3 @lg:p-4">
+      <dt className="flex min-h-5 flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+        {label}
+        {max != null && (
+          <Badge
+            variant="outline"
+            title={`Max ${max.toLocaleString()} per session`}
+            className="h-auto max-w-full px-1.5 text-muted-foreground tabular-nums whitespace-normal wrap-anywhere"
+          >
+            {max.toLocaleString()}/session
+          </Badge>
+        )}
+      </dt>
+      <dd className="mt-2 text-base font-semibold tracking-tight wrap-anywhere tabular-nums @lg:text-xl @5xl:text-2xl">
+        {count == null ? (
+          <Skeleton className="h-6 w-2/3 bg-foreground/10 @lg:h-7 @5xl:h-8" />
+        ) : (
+          <CountUp to={count} duration={0.6} format={(value) => Math.round(value).toLocaleString()} />
+        )}
+      </dd>
+    </div>
+  );
+}
 
 function Administrator({ about }: { about?: typeof author | null }) {
   const admin = about && (about.name || about.email || about.url || about.avatar);
@@ -59,70 +92,26 @@ export default function InstanceAbout() {
   const { data: config, isLoading: loadingConfig } = useAppConfig();
   const { data, error, mutate, isLoading: loadingStats } = useAppBasicStat();
 
-  if (loadingConfig || loadingStats) {
-    return (
-      <section aria-label="Instance information" aria-busy="true" className="mt-10 @2xl:mt-14">
-        <div className={cards}>
-          <div className={adminCard}>
-            <Skeleton className="size-10 shrink-0 rounded-full bg-foreground/10" />
-            <div className="flex h-11 flex-1 flex-col justify-center gap-2">
-              <Skeleton className="h-3 w-32 max-w-full bg-foreground/10" />
-              <Skeleton className="h-4 w-24 max-w-full bg-foreground/10" />
-            </div>
-          </div>
-          <div className={totals}>
-            {["log", "prefix", "script"].map((key) => (
-              <div key={key} className={statCard}>
-                <Skeleton className="my-0.5 h-3 w-16 max-w-full bg-foreground/10" />
-                <Skeleton className="mt-2.5 h-6 w-2/3 bg-foreground/10 @lg:h-7 @5xl:h-8" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   const content = config?.about?.content ?? {};
   const markdown = [...navigator.languages.flatMap((lang) => [lang, lang.split("-")[0]]), "en", ...Object.keys(content)]
     .map((lang) => content[lang]?.trim())
     .find(Boolean);
 
   return (
-    <section aria-label="Instance information" className="mt-10 space-y-4 @2xl:mt-14">
-      <div className={cards}>
-        <div className={adminCard}>
-          <Administrator about={config?.about} />
+    <section aria-label="Instance information" aria-busy={loadingConfig || loadingStats} className="mt-10 space-y-4 @2xl:mt-14">
+      <div className="grid gap-2 @lg:gap-3 @4xl:grid-cols-[minmax(16rem,1.5fr)_3fr]">
+        <div className="flex min-w-0 items-center gap-3 rounded-lg bg-muted/60 p-3 @lg:p-4">
+          {loadingConfig ? <AdministratorSkeleton /> : <Administrator about={config?.about} />}
         </div>
         {!data && error ? (
           <button className="text-sm text-muted-foreground underline" onClick={() => mutate()}>
             Couldn’t load instance totals. Retry
           </button>
         ) : (
-          <dl className={totals}>
-            {[
-              ["Log entries", data?.log],
-              ["Prefixes", data?.prefix, config?.prefix.max],
-              ["Scripts", data?.script, config?.script.max],
-            ].map(([label, count, max]) => (
-              <div key={label} className={statCard}>
-                <dt className="flex min-h-5 flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
-                  {label}
-                  {typeof max === "number" && (
-                    <Badge
-                      variant="outline"
-                      title={`Max ${max.toLocaleString()} per session`}
-                      className="h-auto max-w-full px-1.5 text-muted-foreground tabular-nums whitespace-normal wrap-anywhere"
-                    >
-                      {max.toLocaleString()}/session
-                    </Badge>
-                  )}
-                </dt>
-                <dd className="mt-2 text-base font-semibold tracking-tight wrap-anywhere tabular-nums @lg:text-xl @5xl:text-2xl">
-                  {typeof count === "number" ? <CountUp to={count} duration={0.6} format={(value) => Math.round(value).toLocaleString()} /> : "-"}
-                </dd>
-              </div>
-            ))}
+          <dl className="grid grid-cols-3 gap-2 @lg:gap-3">
+            <StatCard label="Log entries" count={data?.log} />
+            <StatCard label="Prefixes" count={data?.prefix} max={config?.prefix.max} />
+            <StatCard label="Scripts" count={data?.script} max={config?.script.max} />
           </dl>
         )}
       </div>
