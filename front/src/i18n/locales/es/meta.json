@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – Simula y depura API HTTP, SSE y WebSocket",
+  "description": "Yaniko es un servidor de simulación de API para HTTP, SSE y WebSocket que puedes alojar en tu propia infraestructura. Simula límites de solicitudes, retardos y cortes de conexión, y examina cada solicitud y respuesta.",
+  "ogTitle": "Yaniko – Simula y depura API HTTP, SSE y WebSocket",
+  "ogDescription": "Define respuestas simuladas en una URL o con JavaScript. Comprueba cómo reacciona tu cliente ante límites de solicitudes, retardos e interrupciones de la transmisión."
+}

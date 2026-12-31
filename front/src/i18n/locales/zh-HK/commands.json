@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "插入指令",
+    "editTitle": "編輯指令",
+    "rawCommand": "原始指令",
+    "noCommands": "暫無指令。",
+    "insertCommand": "插入指令",
+    "editCommandTitle": "編輯指令",
+    "deleteCommandTitle": "刪除指令"
+  },
+  "mode": {
+    "form": "表單",
+    "raw": "原始"
+  },
+  "keyValue": {
+    "addRow": "新增列",
+    "noEntries": "暫無項目。",
+    "key": "鍵",
+    "value": "值",
+    "deleteTitle": "刪除"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "狀態碼",
+      "required": "狀態碼為必填",
+      "invalid": "狀態碼必須介於 200 到 599 之間",
+      "desc": "設定回應狀態碼，例如 c:201。"
+    },
+    "header": {
+      "keyLabel": "請求標頭名稱",
+      "keyRequired": "請求標頭名稱為必填",
+      "valueLabel": "請求標頭值",
+      "valueRequired": "請求標頭值為必填",
+      "desc": "設定回應標頭，例如 h:Content-Type:application/json。"
+    },
+    "body": {
+      "valueLabel": "回應主體",
+      "desc": "設定回應主體，例如 b:{\"ok\":true}。"
+    },
+    "delay": {
+      "valueLabel": "延遲",
+      "desc": "使用 d:1 設定固定延遲，或使用 d:1:2:3 設定分段延遲。每個延遲可介於 0–120 秒。"
+    },
+    "abort": {
+      "valueLabel": "中止時間（秒）",
+      "invalid": "請輸入介於 0 到 120 秒之間的時長",
+      "desc": "留空或輸入 0 即可立即中止。使用 a:2.5 可在回應仍處於待處理狀態時於 2.5 秒後中止。"
+    },
+    "encoding": {
+      "valueLabel": "編碼",
+      "required": "編碼為必填",
+      "desc": "設定回應編碼，例如 e:gzip。"
+    },
+    "script": {
+      "valueLabel": "腳本 ID",
+      "required": "腳本 ID 為必填",
+      "desc": "按 ID 執行已儲存的腳本。"
+    },
+    "stream": {
+      "desc": "啟用串流回應。"
+    },
+    "sse": {
+      "desc": "啟用伺服器傳送事件回應。"
+    },
+    "keepalive": {
+      "valueLabel": "閒置間隔（秒）",
+      "required": "間隔為必填",
+      "invalid": "間隔必須介於 0 到 120 秒之間",
+      "desc": "SSE 預設會在閒置 15 秒後傳送 keep-alive 註解。使用 ka:5 可改為 5 秒，ka:0 可停用。"
+    }
+  }
+}

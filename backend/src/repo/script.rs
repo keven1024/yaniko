@@ -1,8 +1,6 @@
 use crate::infra::{DB, DbResult};
 
-use sea_orm::{
-    ActiveModelTrait, Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
-};
+use sea_orm::{Condition, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set};
 
 use crate::{config::get_config, domain::script::Model, schema::script};
 
@@ -21,15 +19,22 @@ impl<'a> ScriptRepo<'a> {
         name: Option<String>,
         source: &str,
     ) -> DbResult<Option<Model>> {
-        let script = script::ActiveModel {
-            session_id: Set(session_id.to_owned()),
-            name: Set(name),
-            source: Set(source.to_owned()),
-            ..Default::default()
-        }
-        .insert(&self.conn.get()?)
-        .await?;
-        Ok(Some(script.into()))
+        let config = &get_config().script;
+        super::insert_with_limit(
+            self.conn,
+            script::ActiveModel {
+                name: Set(name),
+                source: Set(source.to_owned()),
+                ..Default::default()
+            },
+            session_id,
+            script::Column::SessionId,
+            script::Column::CreatedAt,
+            config.expiration,
+            config.max,
+        )
+        .await
+        .map(|row| row.map(Into::into))
     }
 
     pub async fn get_by_id(&self, id: &str) -> DbResult<Option<Model>> {

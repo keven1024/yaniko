@@ -1,5 +1,6 @@
 import { useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import HookForm from "@/components/field/hook-form";
 import FormButton from "@/components/field/form-button";
@@ -51,6 +52,7 @@ function CommandDialogForm({
   onSubmit: (value: string) => void;
   hide: HideDialog;
 }) {
+  const { t } = useTranslation();
   const { command, Fields, cmdToForm, formToCmd } = definition || {};
   const hasFields = (Fields?.length ?? 0) > 0;
   const [mode, setMode] = useState<"form" | "raw">(hasFields ? "form" : "raw");
@@ -75,11 +77,11 @@ function CommandDialogForm({
             </TabsContent>
           </Tabs>
         ) : (
-          <InputField name="raw" label="Raw command" autoFocus className="font-mono text-xs" />
+          <InputField name="raw" label={t("commands.view.rawCommand")} autoFocus className="font-mono text-xs" />
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => hide()}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <FormButton
             type="button"
@@ -94,7 +96,7 @@ function CommandDialogForm({
               })();
             }}
           >
-            Save
+            {t("common.actions.save")}
           </FormButton>
         </div>
       </div>
@@ -103,6 +105,7 @@ function CommandDialogForm({
 }
 
 export function CommandView({ value, onChange, options = [] }: { value: string; onChange: (value: string) => void; options?: CommandOptions[] }) {
+  const { t } = useTranslation();
   const parsedCommands = useMemo(
     () =>
       parseCommand<ParsedCommand>(value, (result, command, args, index) => {
@@ -116,7 +119,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
   function showCommandEditor(command: ParsedCommand) {
     const commandValue = [command.command, ...command.args].join(":");
     void showDialog({
-      title: command.index === null ? "Insert command" : "Edit command",
+      title: command.index === null ? t("commands.view.insertTitle") : t("commands.view.editTitle"),
       description: command.desc,
       render: ({ hide }) => (
         <CommandDialogForm
@@ -156,7 +159,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
                   type="button"
                   onClick={() => showCommandEditor(command)}
                   className="max-w-md truncate rounded-l-md py-0.5 pl-2 pr-1 transition-colors hover:bg-primary/10"
-                  title="Edit command"
+                  title={t("commands.view.editCommandTitle")}
                 >
                   <span className="truncate">{commandValue}</span>
                 </button>
@@ -164,8 +167,7 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
                   type="button"
                   onClick={() => deleteCommand(command.index)}
                   className="rounded-r-md p-1 pr-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={`Delete command ${commandValue}`}
-                  title="Delete command"
+                  title={t("commands.view.deleteCommandTitle")}
                 >
                   <X className="size-3" />
                 </button>
@@ -173,11 +175,11 @@ export function CommandView({ value, onChange, options = [] }: { value: string; 
             );
           })
         ) : (
-          <span className="text-xs text-muted-foreground">No commands.</span>
+          <span className="text-xs text-muted-foreground">{t("commands.view.noCommands")}</span>
         )}
       </div>
       <div className="mt-3 space-y-1.5">
-        <p className="text-xs text-muted-foreground">Insert command</p>
+        <p className="text-xs text-muted-foreground">{t("commands.view.insertCommand")}</p>
         <div className="flex flex-wrap gap-1.5">
           {options.map((option) => (
             <button

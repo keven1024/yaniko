@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, FieldDescription } from "@/components/ui/field";
 import { FormLabel } from "@/components/field/label";
@@ -65,6 +66,7 @@ function serializeRows(rows: KeyValueItem[]): string {
 }
 
 export function KeyValueEditor({ value, onChange, label, description, onDiff = defaultOnDiff }: KeyValueEditorProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<"form" | "raw">("form");
   const [state, setState] = useState<KeyValueItem[]>(() => value ?? []);
 
@@ -88,11 +90,11 @@ export function KeyValueEditor({ value, onChange, label, description, onDiff = d
           <InputModeTabs />
         </div>
 
-        <TabsContent value="form" className="pt-2">
+        <TabsContent value="form" className="space-y-2 pt-2">
           <KeyValueEditorForm value={state} onChange={handleChange} />
-          <Button type="button" variant="outline" size="sm" className="mt-2 rounded-lg" onClick={() => handleChange([...state, {}])}>
+          <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => handleChange([...state, {}])}>
             <Plus />
-            Add row
+            {t("commands.keyValue.addRow")}
           </Button>
         </TabsContent>
 
@@ -108,19 +110,19 @@ export function KeyValueEditor({ value, onChange, label, description, onDiff = d
 type KeyValueEditorFormProps = Pick<KeyValueEditorProps, "value" | "onChange">;
 
 const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
+  const { t } = useTranslation();
   function updateRow<TKey extends keyof KeyValueItem>(index: number, key: TKey, nextValue: KeyValueItem[TKey]) {
     onChange(value.map((row, rowIndex) => (rowIndex === index ? { ...row, [key]: nextValue } : row)));
   }
-  if (value?.length === 0) {
-    return <p className="py-3 text-sm text-muted-foreground">No entries.</p>;
-  }
+  if (!value.length) return null;
+
   return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="h-8 w-7" />
-          <TableHead className="h-8 text-xs text-muted-foreground">Key</TableHead>
-          <TableHead className="h-8 text-xs text-muted-foreground">Value</TableHead>
+          <TableHead className="h-8 text-xs text-muted-foreground">{t("commands.keyValue.key")}</TableHead>
+          <TableHead className="h-8 text-xs text-muted-foreground">{t("commands.keyValue.value")}</TableHead>
           <TableHead className="h-8 w-9" />
         </TableRow>
       </TableHeader>
@@ -128,18 +130,13 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
         {value.map((row, index) => (
           <TableRow key={index}>
             <TableCell className="py-1">
-              <Checkbox
-                checked={row.active !== false}
-                onCheckedChange={(checked) => updateRow(index, "active", checked === true)}
-                aria-label={`Select row ${index + 1}`}
-              />
+              <Checkbox checked={row.active !== false} onCheckedChange={(checked) => updateRow(index, "active", checked === true)} />
             </TableCell>
             <TableCell className="py-1">
               <Input
                 value={row.key ?? ""}
                 onChange={(event) => updateRow(index, "key", event.target.value)}
-                placeholder="Key"
-                aria-label={`Key ${index + 1}`}
+                placeholder={t("commands.keyValue.key")}
                 className="h-8 rounded-md font-mono text-xs"
               />
             </TableCell>
@@ -147,8 +144,7 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
               <Input
                 value={row.value ?? ""}
                 onChange={(event) => updateRow(index, "value", event.target.value)}
-                placeholder="Value"
-                aria-label={`Value ${index + 1}`}
+                placeholder={t("commands.keyValue.value")}
                 className="h-8 rounded-md font-mono text-xs"
               />
             </TableCell>
@@ -159,8 +155,7 @@ const KeyValueEditorForm = ({ value, onChange }: KeyValueEditorFormProps) => {
                 size="icon-sm"
                 className="rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => onChange(value.filter((_, rowIndex) => rowIndex !== index))}
-                aria-label={`Delete row ${index + 1}`}
-                title="Delete"
+                title={t("commands.keyValue.deleteTitle")}
               >
                 <Trash2 />
               </Button>

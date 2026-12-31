@@ -1,0 +1,23 @@
+{
+  "title": "资源库",
+  "prefixes": {
+    "title": "前缀",
+    "loading": "加载中…",
+    "loadError": "加载前缀失败",
+    "empty": "暂无前缀",
+    "newDialogTitle": "新建前缀",
+    "deleteDialogTitle": "删除前缀？",
+    "deleteDialogDescription": "删除“{{prefix}}”？此操作无法撤销。",
+    "newDialogDescription": "前缀是模拟 URL 的第一段路径。它会自动生成，并且可以分享。",
+    "created": "前缀已创建",
+    "createFailed": "创建前缀失败",
+    "deleted": "前缀已删除",
+    "deleteFailed": "删除前缀失败"
+  },
+  "scripts": {
+    "title": "脚本",
+    "loading": "加载中…",
+    "loadError": "加载脚本失败",
+    "empty": "暂无脚本"
+  }
+}

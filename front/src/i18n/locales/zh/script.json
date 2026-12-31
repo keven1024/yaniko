@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "创建",
+    "save": "保存",
+    "delete": "删除",
+    "namePlaceholder": "脚本名称（可选）",
+    "saveFailed": "保存脚本失败",
+    "saved": "脚本已保存"
+  },
+  "functions": {
+    "sleep": "等待指定的毫秒数。",
+    "cmd": "按顺序解析路径中的命令及其参数。"
+  },
+  "detail": {
+    "loading": "加载脚本…",
+    "loadError": "无法加载脚本",
+    "tryAgain": "请重试。",
+    "backToLibrary": "返回资源库",
+    "retry": "重试",
+    "deleteTitle": "删除脚本？",
+    "deleteDescription": "删除“{{name}}”？此操作无法撤销。",
+    "deleted": "脚本已删除",
+    "deleteFailed": "删除脚本失败"
+  },
+  "examples": {
+    "title": "示例",
+    "description": "选择一个示例以替换编辑器中的代码。"
+  }
+}

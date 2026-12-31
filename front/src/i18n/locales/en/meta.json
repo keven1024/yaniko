@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – Mock and Debug HTTP, SSE and WebSocket APIs",
+  "description": "Yaniko is a self-hosted API mock server for HTTP, SSE and WebSocket. Simulate rate limits, delays and dropped connections, then inspect each request and response.",
+  "ogTitle": "Yaniko – Mock and Debug HTTP, SSE and WebSocket APIs",
+  "ogDescription": "Define mock responses in a URL or JavaScript. Test how your client handles rate limits, delays and interrupted streams."
+}

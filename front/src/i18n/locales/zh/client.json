@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "取消",
+    "connect": "连接",
+    "disconnect": "断开",
+    "requestFailed": "请求失败",
+    "requestFailedFallback": "无法发送请求。",
+    "tabs": {
+      "commands": "命令",
+      "params": "参数",
+      "headers": "请求头",
+      "body": "请求体",
+      "message": "消息",
+      "hasContent": "有内容"
+    },
+    "body": {
+      "modes": {
+        "none": "无",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "raw",
+        "binary": "binary"
+      }
+    },
+    "message": {
+      "placeholder": "输入消息或 /b:hello"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "响应",
+      "logs": "日志"
+    },
+    "header": {
+      "view": {
+        "body": "响应体",
+        "header": "响应头"
+      },
+      "latest": "最近 ",
+      "events_one": "{{count}} 个事件",
+      "events_other": "{{count}} 个事件"
+    },
+    "body": {
+      "noResponse": "暂无响应。",
+      "noEvents": "暂无事件。",
+      "emptyBody": "响应体为空",
+      "empty": "(空)",
+      "eventTitle": "事件内容",
+      "responseTitle": "响应体"
+    },
+    "events": {
+      "connected": "已连接",
+      "disconnectedDetail": "已断开（{{code}}）{{reason}}",
+      "closedError": "WebSocket 已关闭（{{code}}）",
+      "binaryMessage_one": "二进制消息（{{size}} 字节）",
+      "binaryMessage_other": "二进制消息（{{size}} 字节）"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} 次运行",
+    "count_other": "{{count}} 次运行",
+    "refresh": "刷新日志",
+    "loadError": "无法加载请求日志。",
+    "empty": "打开此页面后还没有记录到请求。"
+  }
+}

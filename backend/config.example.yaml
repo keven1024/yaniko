@@ -1,6 +1,31 @@
 # Copy this file to config.yaml and update values for your environment.
 
 url: http://localhost:5101
+
+# Optional. These fields are public via /system/config.
+about:
+  content:
+    zh: |
+      ### markdown测试文案
+
+      这里有一个图片示例：
+
+      ![示例图片](https://cdn.ani.work/site_uploads/files/000/000/005/@1x/d68677a8b7a8d296.png)
+
+      这里有一个[示例链接](https://keven.fyi)
+    en: |
+      ### Markdown Test Content
+
+      Here is an image example:
+
+      ![Sample Image](https://cdn.ani.work/site_uploads/files/000/000/005/@1x/d68677a8b7a8d296.png)
+
+      Here is a [sample link](https://keven.fyi)
+  email: hi@keven.fyi
+  name: keven
+  url: 'https://keven.fyi'
+  avatar: ''
+
 token: replace-this-with-a-random-secret-at-least-32-characters-long
 database:
   url: sqlite://data.db?mode=rwc

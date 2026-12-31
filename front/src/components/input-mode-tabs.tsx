@@ -1,16 +1,18 @@
 import { CodeXml, ListChecks } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function InputModeTabs() {
+  const { t } = useTranslation();
   return (
-    <TabsList className="ml-auto" aria-label="Input mode">
+    <TabsList className="ml-auto">
       <TabsTrigger value="form">
         <ListChecks aria-hidden />
-        Form
+        {t("commands.mode.form")}
       </TabsTrigger>
       <TabsTrigger value="raw">
         <CodeXml aria-hidden />
-        Raw
+        {t("commands.mode.raw")}
       </TabsTrigger>
     </TabsList>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import { CalendarIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -30,15 +31,18 @@ export type DateTimeRangePickerProps = DateTimeRangeProps & {
   align?: "start" | "center" | "end";
 };
 
-const DEFAULT_OPTIONS = [
-  { label: "30 minutes", value: 30 },
-  { label: "1 hour", value: 60 },
-  { label: "6 hours", value: 6 * 60 },
-  { label: "12 hours", value: 12 * 60 },
-  { label: "24 hours", value: 24 * 60 },
-  { label: "7 days", value: 7 * 24 * 60 },
-  { label: "30 days", value: 30 * 24 * 60 },
-];
+function useDefaultOptions() {
+  const { t } = useTranslation();
+  return [
+    { label: t("common.dateRange.options.m30"), value: 30 },
+    { label: t("common.dateRange.options.h1"), value: 60 },
+    { label: t("common.dateRange.options.h6"), value: 6 * 60 },
+    { label: t("common.dateRange.options.h12"), value: 12 * 60 },
+    { label: t("common.dateRange.options.h24"), value: 24 * 60 },
+    { label: t("common.dateRange.options.d7"), value: 7 * 24 * 60 },
+    { label: t("common.dateRange.options.d30"), value: 30 * 24 * 60 },
+  ];
+}
 
 const DATE_FORMAT = "YYYY-MM-DD HH:mm";
 
@@ -49,7 +53,10 @@ function applyTime(day: Date | undefined, time: Date | undefined, fallback: [num
   return next;
 }
 
-function DateTimeRange({ value, onChange, options = DEFAULT_OPTIONS }: DateTimeRangeProps) {
+function DateTimeRange({ value, onChange, options }: DateTimeRangeProps) {
+  const { t } = useTranslation();
+  const defaultOptions = useDefaultOptions();
+  const items = options ?? defaultOptions;
   const [month, setMonth] = useState(() => value?.from ?? value?.to ?? new Date());
 
   const selectOption = (minutes: number) => {
@@ -86,11 +93,11 @@ function DateTimeRange({ value, onChange, options = DEFAULT_OPTIONS }: DateTimeR
           onSelect={handleSelect}
           numberOfMonths={1}
         />
-        {options.length > 0 && (
+        {items.length > 0 && (
           <div className="flex min-w-28 flex-1 flex-col gap-1 border-l p-3">
-            {options.map(({ label, value: minutes }) => (
+            {items.map(({ label, value: minutes }) => (
               <Button key={minutes} type="button" variant="ghost" className="justify-start" onClick={() => selectOption(minutes)}>
-                {label ?? `${minutes} min`}
+                {label ?? t("common.dateRange.options.fallback", { minutes })}
               </Button>
             ))}
           </div>
@@ -99,14 +106,13 @@ function DateTimeRange({ value, onChange, options = DEFAULT_OPTIONS }: DateTimeR
       <div className="grid gap-3 border-t p-3 sm:grid-cols-2">
         {(
           [
-            ["from", "Start time"],
-            ["to", "End time"],
+            ["from", t("common.dateRange.startTime")],
+            ["to", t("common.dateRange.endTime")],
           ] as const
         ).map(([part, label]) => (
           <div key={part} className="flex flex-col gap-1.5">
             <span className="text-xs font-normal text-muted-foreground">{label}</span>
             <Input
-              aria-label={label}
               type="datetime-local"
               value={value?.[part] ? dayjs(value[part]).format("YYYY-MM-DD[T]HH:mm") : ""}
               onChange={({ target }) => setDateTime(part, target.value)}
@@ -122,18 +128,19 @@ function DateTimeRange({ value, onChange, options = DEFAULT_OPTIONS }: DateTimeR
 export function DateTimeRangePicker({
   value,
   onChange,
-  placeholder = "Pick a date range",
+  placeholder,
   className,
   invalid,
   align = "start",
   options,
   ...buttonProps
 }: DateTimeRangePickerProps) {
+  const { t } = useTranslation();
   const label = value?.from
     ? value.to
       ? `${dayjs(value.from).format(DATE_FORMAT)} – ${dayjs(value.to).format(DATE_FORMAT)}`
       : `${dayjs(value.from).format(DATE_FORMAT)} – …`
-    : placeholder;
+    : (placeholder ?? t("common.dateRange.placeholder"));
 
   return (
     <Popover>

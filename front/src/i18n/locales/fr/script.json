@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "Créer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "namePlaceholder": "Nom du script (facultatif)",
+    "saveFailed": "Impossible d’enregistrer le script",
+    "saved": "Script enregistré"
+  },
+  "functions": {
+    "sleep": "Attendre le nombre de millisecondes indiqué.",
+    "cmd": "Extraire d’un chemin les commandes et leurs arguments dans l’ordre d’apparition."
+  },
+  "detail": {
+    "loading": "Chargement du script…",
+    "loadError": "Impossible de charger le script",
+    "tryAgain": "Veuillez réessayer.",
+    "backToLibrary": "Retour à la bibliothèque",
+    "retry": "Réessayer",
+    "deleteTitle": "Supprimer le script ?",
+    "deleteDescription": "Supprimer « {{name}} » ? Cette action est irréversible.",
+    "deleted": "Script supprimé",
+    "deleteFailed": "Impossible de supprimer le script"
+  },
+  "examples": {
+    "title": "Exemples",
+    "description": "Sélectionnez un exemple pour remplacer le code dans l’éditeur."
+  }
+}

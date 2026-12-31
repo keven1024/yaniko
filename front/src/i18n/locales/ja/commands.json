@@ -1,0 +1,72 @@
+{
+  "view": {
+    "insertTitle": "コマンドを挿入",
+    "editTitle": "コマンドを編集",
+    "rawCommand": "生のコマンド",
+    "noCommands": "コマンドはありません。",
+    "insertCommand": "コマンドを挿入",
+    "editCommandTitle": "コマンドを編集",
+    "deleteCommandTitle": "コマンドを削除"
+  },
+  "mode": {
+    "form": "フォーム",
+    "raw": "生"
+  },
+  "keyValue": {
+    "addRow": "行を追加",
+    "noEntries": "エントリはありません。",
+    "key": "キー",
+    "value": "値",
+    "deleteTitle": "削除"
+  },
+  "options": {
+    "status": {
+      "valueLabel": "ステータスコード",
+      "required": "ステータスコードは必須です",
+      "invalid": "ステータスコードは 200 から 599 の間で指定してください",
+      "desc": "レスポンスのステータスコードを設定します。例: c:201。"
+    },
+    "header": {
+      "keyLabel": "ヘッダー名",
+      "keyRequired": "ヘッダー名は必須です",
+      "valueLabel": "ヘッダー値",
+      "valueRequired": "ヘッダー値は必須です",
+      "desc": "レスポンスヘッダーを設定します。例: h:Content-Type:application/json。"
+    },
+    "body": {
+      "valueLabel": "ボディ",
+      "desc": "レスポンスボディを設定します。例: b:{\"ok\":true}。"
+    },
+    "delay": {
+      "valueLabel": "遅延",
+      "desc": "d:1 で固定遅延、d:1:2:3 で段階的な遅延を設定します。各遅延は 0～120 秒です。"
+    },
+    "abort": {
+      "valueLabel": "中断までの時間（秒）",
+      "invalid": "0 から 120 秒の間で入力してください",
+      "desc": "空欄または 0 で即座に中断します。a:2.5 を指定すると、レスポンスが保留中のまま 2.5 秒後に中断します。"
+    },
+    "encoding": {
+      "valueLabel": "エンコーディング",
+      "required": "エンコーディングは必須です",
+      "desc": "レスポンスのエンコーディングを設定します。例: e:gzip。"
+    },
+    "script": {
+      "valueLabel": "スクリプト ID",
+      "required": "スクリプト ID は必須です",
+      "desc": "保存済みのスクリプトを ID で実行します。"
+    },
+    "stream": {
+      "desc": "ストリーミングレスポンスを有効にします。"
+    },
+    "sse": {
+      "desc": "Server-Sent Events レスポンスを有効にします。"
+    },
+    "keepalive": {
+      "valueLabel": "アイドル間隔（秒）",
+      "required": "間隔は必須です",
+      "invalid": "間隔は 0 から 120 秒の間で指定してください",
+      "desc": "SSE はデフォルトで 15 秒間アイドル状態が続くと keep-alive コメントを送信します。ka:5 で 5 秒に変更でき、ka:0 で無効にできます。"
+    }
+  }
+}

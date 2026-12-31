@@ -1,4 +1,5 @@
 import { Plus, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,19 +10,18 @@ import { api } from "@/lib/api";
 import { useAppConfig, useAppPrefixList, type Prefix } from "@/hooks/use-app";
 
 export default function Prefixes() {
+  const { t } = useTranslation();
   const { data: config } = useAppConfig();
   const { data, error, isLoading, mutate } = useAppPrefixList();
 
   const openPrefixDialog = (prefix?: string) =>
     showDialog({
-      title: prefix ? "Delete prefix?" : "New prefix",
-      description: prefix
-        ? `Delete "${prefix}"? This action cannot be undone.`
-        : "A prefix is the first path segment of your mock URL. It is generated automatically and can be shared.",
+      title: prefix ? t("library.prefixes.deleteDialogTitle") : t("library.prefixes.newDialogTitle"),
+      description: prefix ? t("library.prefixes.deleteDialogDescription", { prefix }) : t("library.prefixes.newDialogDescription"),
       render: ({ hide }) => (
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => hide()}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <AsyncButton
             variant={prefix ? "destructive" : "default"}
@@ -29,24 +29,25 @@ export default function Prefixes() {
               try {
                 if (prefix) {
                   await api(`/prefix/${encodeURIComponent(prefix)}`, { method: "DELETE" });
-                  toast.add({ title: "Prefix deleted", description: prefix, type: "success" });
+                  toast.add({ title: t("library.prefixes.deleted"), description: prefix, type: "success" });
                 } else {
                   const { prefix } = await api<Prefix>("/prefix", { method: "POST" });
-                  toast.add({ title: "Prefix created", description: prefix, type: "success" });
+                  toast.add({ title: t("library.prefixes.created"), description: prefix, type: "success" });
                 }
               } catch (error) {
                 toast.add({
-                  title: prefix ? "Failed to delete prefix" : "Failed to create prefix",
+                  title: prefix ? t("library.prefixes.deleteFailed") : t("library.prefixes.createFailed"),
                   description: error instanceof Error ? error.message : undefined,
                   type: "error",
                 });
                 return;
+              } finally {
+                hide();
               }
-              hide();
               await mutate();
             }}
           >
-            {prefix ? "Delete" : "Create"}
+            {prefix ? t("common.actions.delete") : t("common.actions.create")}
           </AsyncButton>
         </div>
       ),
@@ -56,7 +57,7 @@ export default function Prefixes() {
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
-          Prefixes{" "}
+          {t("library.prefixes.title")}{" "}
           {data && config && (
             <span className="text-sm font-normal text-muted-foreground tabular-nums">
               ({data.length}/{config.prefix.max})
@@ -65,7 +66,7 @@ export default function Prefixes() {
         </h2>
         <Button variant="outline" size="sm" onClick={() => void openPrefixDialog()} className="cursor-pointer">
           <Plus />
-          New
+          {t("common.actions.new")}
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -84,7 +85,6 @@ export default function Prefixes() {
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Delete prefix ${prefix}`}
               className="relative cursor-pointer text-muted-foreground hover:text-destructive group-has-[a:hover]/badge:text-primary-foreground"
               onClick={() => void openPrefixDialog(prefix)}
             >
@@ -93,7 +93,9 @@ export default function Prefixes() {
           </Badge>
         ))}
         {!data?.length && (
-          <p className="text-sm text-muted-foreground">{error ? "Failed to load prefixes" : isLoading ? "Loading…" : "No prefixes"}</p>
+          <p className="text-sm text-muted-foreground">
+            {error ? t("library.prefixes.loadError") : isLoading ? t("library.prefixes.loading") : t("library.prefixes.empty")}
+          </p>
         )}
       </div>
     </section>

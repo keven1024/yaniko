@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
+import { useTranslation } from "react-i18next";
 import prettyMilliseconds from "pretty-ms";
-import { CircleDashed, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import AsyncButton from "@/components/async-button";
 import LogDetail, { StatusPill, type RequestLog } from "@/components/log/detail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import EmptyState from "./empty-state";
 
 type LogsHeaderProps = {
   count: number;
@@ -14,20 +16,16 @@ type LogsHeaderProps = {
 };
 
 export function LogsHeader({ count, isLoading, onRefresh }: LogsHeaderProps) {
+  const { t } = useTranslation();
   return (
     <>
-      {count > 0 && (
-        <span className="font-mono text-xs text-muted-foreground">
-          {count} run{count > 1 ? "s" : ""}
-        </span>
-      )}
+      {count > 0 && <span className="font-mono text-xs text-muted-foreground">{t("client.logs.count", { count })}</span>}
       <AsyncButton
         type="button"
         variant="ghost"
         size="icon"
         className="size-7 rounded-lg text-muted-foreground"
-        aria-label="Refresh logs"
-        title="Refresh logs"
+        title={t("client.logs.refresh")}
         disabled={isLoading}
         onClick={async () => {
           await onRefresh();
@@ -46,16 +44,17 @@ type LogsProps = {
 };
 
 export function Logs({ data, error, isLoading }: LogsProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
-    if (error) toast.add({ type: "error", title: "Could not load request logs." });
-  }, [error]);
+    if (error) toast.add({ type: "error", title: t("client.logs.loadError") });
+  }, [error, t]);
 
   if (!data.length) {
     if (isLoading && !error) {
       return (
-        <div role="status" aria-label="Loading request logs" className="min-h-0 overflow-hidden">
+        <div role="status" className="min-h-0 overflow-hidden">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="flex items-center gap-3 border-b px-4 py-2">
               <Skeleton className="h-5 w-10 rounded-full" />
@@ -68,12 +67,7 @@ export function Logs({ data, error, isLoading }: LogsProps) {
       );
     }
 
-    return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <CircleDashed className="size-5 text-muted-foreground/60" />
-        <p className="text-xs text-muted-foreground">No requests recorded since opening this page.</p>
-      </div>
-    );
+    return <EmptyState>{t("client.logs.empty")}</EmptyState>;
   }
 
   return (

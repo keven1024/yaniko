@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "建立",
+    "save": "儲存",
+    "delete": "刪除",
+    "namePlaceholder": "腳本名稱（選填）",
+    "saveFailed": "儲存腳本失敗",
+    "saved": "腳本已儲存"
+  },
+  "functions": {
+    "sleep": "等待指定的毫秒數。",
+    "cmd": "依序解析路徑中的指令及其參數。"
+  },
+  "detail": {
+    "loading": "載入腳本…",
+    "loadError": "無法載入腳本",
+    "tryAgain": "請重試。",
+    "backToLibrary": "返回資源庫",
+    "retry": "重試",
+    "deleteTitle": "刪除腳本？",
+    "deleteDescription": "刪除「{{name}}」？此操作無法復原。",
+    "deleted": "腳本已刪除",
+    "deleteFailed": "刪除腳本失敗"
+  },
+  "examples": {
+    "title": "範例",
+    "description": "選擇一個範例以取代編輯器中的程式碼。"
+  }
+}

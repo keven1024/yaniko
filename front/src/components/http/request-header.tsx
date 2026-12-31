@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useUnmount } from "react-use";
 import { Send, Square } from "lucide-react";
@@ -15,6 +16,7 @@ type RequestHeaderProps = {
 };
 
 export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps) {
+  const { t } = useTranslation();
   const { control, handleSubmit } = useFormContext<HttpFormValues>();
   const isSocket = useWatch({ control, name: "method" }) === "WebSocket";
   const [controller, setController] = useState<AbortController | null>(null);
@@ -29,8 +31,8 @@ export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps
     } catch (error) {
       if (request.signal.aborted) return;
       toast.add({
-        title: "Request failed",
-        description: error instanceof Error ? error.message : "The request could not be sent.",
+        title: t("client.request.requestFailed"),
+        description: error instanceof Error ? error.message : t("client.request.requestFailedFallback"),
         type: "error",
       });
     } finally {
@@ -53,7 +55,13 @@ export default function RequestHeader({ onSend, onComplete }: RequestHeaderProps
       </div>
       <Button type="button" variant={controller ? "secondary" : "default"} onClick={controller ? () => controller.abort() : send}>
         {controller ? <Square /> : <Send />}
-        {isSocket ? (controller ? "Disconnect" : "Connect") : controller ? "Cancel" : "Send"}
+        {isSocket
+          ? controller
+            ? t("client.request.disconnect")
+            : t("client.request.connect")
+          : controller
+            ? t("client.request.cancel")
+            : t("common.actions.send")}
       </Button>
     </header>
   );

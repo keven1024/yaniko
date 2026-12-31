@@ -1,0 +1,66 @@
+{
+  "request": {
+    "cancel": "キャンセル",
+    "connect": "接続",
+    "disconnect": "切断",
+    "requestFailed": "リクエストに失敗しました",
+    "requestFailedFallback": "リクエストを送信できませんでした。",
+    "tabs": {
+      "commands": "コマンド",
+      "params": "パラメータ",
+      "headers": "ヘッダー",
+      "body": "ボディ",
+      "message": "メッセージ",
+      "hasContent": "コンテンツあり"
+    },
+    "body": {
+      "modes": {
+        "none": "なし",
+        "formdata": "form-data",
+        "urlencoded": "x-www-form-urlencoded",
+        "raw": "raw",
+        "binary": "binary"
+      }
+    },
+    "message": {
+      "placeholder": "メッセージまたは /b:hello を入力"
+    }
+  },
+  "response": {
+    "tabs": {
+      "response": "レスポンス",
+      "logs": "ログ"
+    },
+    "header": {
+      "view": {
+        "body": "レスポンスボディ",
+        "header": "レスポンスヘッダー"
+      },
+      "latest": "最新 ",
+      "events_one": "{{count}} 件のイベント",
+      "events_other": "{{count}} 件のイベント"
+    },
+    "body": {
+      "noResponse": "まだレスポンスはありません。",
+      "noEvents": "まだイベントはありません。",
+      "emptyBody": "レスポンスボディは空です",
+      "empty": "(空)",
+      "eventTitle": "イベントボディ",
+      "responseTitle": "レスポンスボディ"
+    },
+    "events": {
+      "connected": "接続済み",
+      "disconnectedDetail": "切断されました ({{code}}) {{reason}}",
+      "closedError": "WebSocket が閉じられました ({{code}})",
+      "binaryMessage_one": "バイナリメッセージ ({{size}} バイト)",
+      "binaryMessage_other": "バイナリメッセージ ({{size}} バイト)"
+    }
+  },
+  "logs": {
+    "count_one": "{{count}} 回の実行",
+    "count_other": "{{count}} 回の実行",
+    "refresh": "ログを更新",
+    "loadError": "リクエストログを読み込めませんでした。",
+    "empty": "このページを開いてから記録されたリクエストはありません。"
+  }
+}

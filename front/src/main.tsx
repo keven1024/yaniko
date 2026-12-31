@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { i18nReady } from "./i18n";
 import Home from "./pages";
 import ApiClient from "./pages/client";
 import NewScript from "./pages/script/new";
@@ -25,23 +26,28 @@ const routers = [
   { path: "/dev/*", com: DevLayout },
 ];
 
-const renderRouter = () => routers.map(({ path, com: Component }) => <Route key={path} path={path} element={<Component />} />);
+function App() {
+  const renderRouter = () => routers.map(({ path, com: Component }) => <Route key={path} path={path} element={<Component />} />);
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <HashRouter>
-      <SidebarProvider className="max-md:h-svh max-md:flex-col">
-        <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1 md:hidden">
-          <SidebarTrigger className="size-10" aria-label="Open sidebar" />
-          <Logo />
-        </header>
-        <div className="flex w-full flex-1 max-md:overflow-auto md:min-h-svh">
-          <Sidebar />
-          <Routes>{renderRouter()}</Routes>
-        </div>
-        <GlobalDialog />
-        <Toaster />
-      </SidebarProvider>
-    </HashRouter>
-  </StrictMode>,
-);
+  return (
+    <StrictMode>
+      <HashRouter>
+        <SidebarProvider className="max-md:h-svh max-md:flex-col">
+          <header className="flex shrink-0 items-center gap-2 border-b px-2 py-1 md:hidden">
+            <SidebarTrigger className="size-10" />
+            <Logo />
+          </header>
+          <div className="flex w-full flex-1 max-md:overflow-auto md:min-h-svh">
+            <Sidebar />
+            <Routes>{renderRouter()}</Routes>
+          </div>
+          <GlobalDialog />
+          <Toaster />
+        </SidebarProvider>
+      </HashRouter>
+    </StrictMode>
+  );
+}
+
+await i18nReady;
+createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "Erstellen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "namePlaceholder": "Skriptname (optional)",
+    "saveFailed": "Skript konnte nicht gespeichert werden",
+    "saved": "Skript gespeichert"
+  },
+  "functions": {
+    "sleep": "Die angegebene Anzahl an Millisekunden warten.",
+    "cmd": "Einen Pfad der Reihe nach in Befehle und ihre Argumente zerlegen."
+  },
+  "detail": {
+    "loading": "Skript wird geladen…",
+    "loadError": "Skript konnte nicht geladen werden",
+    "tryAgain": "Bitte erneut versuchen.",
+    "backToLibrary": "Zurück zur Bibliothek",
+    "retry": "Erneut versuchen",
+    "deleteTitle": "Skript löschen?",
+    "deleteDescription": "„{{name}}“ löschen? Diese Aktion lässt sich nicht rückgängig machen.",
+    "deleted": "Skript gelöscht",
+    "deleteFailed": "Skript konnte nicht gelöscht werden"
+  },
+  "examples": {
+    "title": "Beispiele",
+    "description": "Wähle ein Beispiel aus, um den Code im Editor zu ersetzen."
+  }
+}

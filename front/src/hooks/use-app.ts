@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 export type ScriptExample = { name: string; source: string };
 
 type AppConfig = {
+  about: { content: Record<string, string>; email: string; name: string; url: string; avatar: string } | null;
   url: string;
   log: { expiration: number | null };
   prefix: { expiration: number | null; max: number };
@@ -58,4 +59,33 @@ export function useAppLogList({ filter, pageSize, source = ["session"] }: LogLis
     pageSize,
     setPage: (pageIndex: number) => setPage({ pageIndex, key: url }),
   };
+}
+
+type ChartPoint = {
+  hour: number;
+  protocol: Record<string, number>;
+  outcome: Record<string, number>;
+};
+
+type BasicStat = {
+  script: number;
+  log: number;
+  prefix: number;
+  avg_duration: number | null;
+  max_duration: number | null;
+};
+
+export function useAppBasicStat() {
+  return useSWR("/system/basic", api<BasicStat>, { refreshInterval: 60_000 });
+}
+
+export function useAppChartStat(days: number) {
+  return useSWR(
+    ["/system/chart", days],
+    async ([url, days]) => {
+      const end = Date.now();
+      return api<ChartPoint[]>(`${url}?start_time=${end - days * 86_400_000}&end_time=${end}`);
+    },
+    { refreshInterval: 60_000 },
+  );
 }

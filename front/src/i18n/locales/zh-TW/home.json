@@ -1,0 +1,58 @@
+{
+  "tagline": "自託管的 API 模擬伺服器。在 URL 中定義回應，測試你的用戶端並檢查每次互動。",
+  "examples": {
+    "title": "範例",
+    "scriptEditor": "開啟腳本編輯器",
+    "rateLimiting": {
+      "title": "限流",
+      "description": "傳回 HTTP 429，並附帶 5 秒重試延遲。"
+    },
+    "compression": {
+      "title": "壓縮",
+      "description": "傳送 gzip 壓縮回應。"
+    },
+    "sse": {
+      "title": "伺服器傳送事件",
+      "description": "間隔一秒傳送兩個事件。"
+    },
+    "streaming": {
+      "title": "串流回應",
+      "description": "分兩塊串流傳送內容，中間暫停一秒。"
+    },
+    "websocket": {
+      "title": "WebSocket",
+      "description": "接收兩則訊息，然後傳送你自己的訊息。"
+    },
+    "javascript": {
+      "title": "JavaScript",
+      "description": "一秒後回顯請求方法與路徑。"
+    }
+  },
+  "about": {
+    "instanceAdministrator": "執行個體管理員",
+    "author": "作者",
+    "maxPerSessionTitle": "此實例的管理員將每個工作階段的保存上限設為 {{max}} 個",
+    "maxRetentionTitle": "此實例的管理員將最長保存期限設為 {{duration}}",
+    "neverExpires": "永不到期",
+    "logEntries": "日誌筆數",
+    "prefixes": "前綴",
+    "scripts": "腳本",
+    "loadError": "無法載入執行個體統計。重試",
+    "about": "關於"
+  },
+  "chart": {
+    "requestActivity": "請求活動",
+    "protocol": "協定",
+    "outcome": "結果",
+    "days": "{{day}} 天",
+    "loading": "載入統計…",
+    "loadError": "無法載入統計。重試",
+    "noRequests": "該時間段內沒有請求。",
+    "series": {
+      "completed": "已完成",
+      "aborted": "已中止",
+      "failed": "失敗",
+      "unknown": "未知"
+    }
+  }
+}

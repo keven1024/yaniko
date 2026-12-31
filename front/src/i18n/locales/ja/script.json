@@ -1,0 +1,29 @@
+{
+  "form": {
+    "create": "作成",
+    "save": "保存",
+    "delete": "削除",
+    "namePlaceholder": "スクリプト名（省略可）",
+    "saveFailed": "スクリプトの保存に失敗しました",
+    "saved": "スクリプトを保存しました"
+  },
+  "functions": {
+    "sleep": "指定したミリ秒数待機します。",
+    "cmd": "パスをコマンドとその引数に順に解析します。"
+  },
+  "detail": {
+    "loading": "スクリプトを読み込み中…",
+    "loadError": "スクリプトを読み込めませんでした",
+    "tryAgain": "もう一度お試しください。",
+    "backToLibrary": "ライブラリに戻る",
+    "retry": "再試行",
+    "deleteTitle": "スクリプトを削除しますか？",
+    "deleteDescription": "「{{name}}」を削除しますか？この操作は元に戻せません。",
+    "deleted": "スクリプトを削除しました",
+    "deleteFailed": "スクリプトの削除に失敗しました"
+  },
+  "examples": {
+    "title": "例",
+    "description": "例を選択してエディターのコードを置き換えます。"
+  }
+}

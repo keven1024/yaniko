@@ -49,6 +49,13 @@ Sending `/abort:10` alone lets the current stream continue, then disconnects aft
 
 ## JavaScript Scripts
 
+Call `cmd(path)` with a command string without a leading slash. It synchronously returns an ordered array of `[name, args]` pairs without executing the commands.
+
+```js
+cmd("delay:1/header:key:value/abort")
+// [["delay", ["1"]], ["header", ["key", "value"]], ["abort", []]]
+```
+
 HTTP scripts use `export default` to export a function that receives request data and returns a response object. It can set `status` (200–599), `headers`, `body`, `protocol`, and `encoding`. Compression is not enabled for SSE.
 
 ```js

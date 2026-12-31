@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import useSWR from "swr";
 import dayjs from "dayjs";
+import { useTranslation } from "react-i18next";
 import prettyMilliseconds from "pretty-ms";
 import { CircleCheck, CircleSlash, CircleX, Minus } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -35,18 +36,22 @@ export type RequestLog = {
   created_at: number;
 };
 
-const outcomes = {
-  completed: { icon: CircleCheck, label: "Completed", color: "text-emerald-600 dark:text-emerald-400" },
-  aborted: { icon: CircleSlash, label: "Aborted", color: "text-amber-600 dark:text-amber-400" },
-  failed: { icon: CircleX, label: "Failed", color: "text-amber-600 dark:text-amber-400" },
-  unknown: { icon: Minus, label: "No outcome recorded", color: "text-muted-foreground" },
-};
+function useOutcomes() {
+  const { t } = useTranslation();
+  return {
+    completed: { icon: CircleCheck, label: t("log.detail.outcomes.completed"), color: "text-emerald-600 dark:text-emerald-400" },
+    aborted: { icon: CircleSlash, label: t("log.detail.outcomes.aborted"), color: "text-amber-600 dark:text-amber-400" },
+    failed: { icon: CircleX, label: t("log.detail.outcomes.failed"), color: "text-amber-600 dark:text-amber-400" },
+    unknown: { icon: Minus, label: t("log.detail.outcomes.unknown"), color: "text-muted-foreground" },
+  };
+}
 
 export function Outcome({ value, iconOnly }: { value: RequestLog["outcome"]; iconOnly?: boolean }) {
+  const outcomes = useOutcomes();
   const { icon: Icon, label, color } = outcomes[value ?? "unknown"];
   return iconOnly ? (
     <Tooltip>
-      <TooltipTrigger render={<span role="img" tabIndex={0} />} aria-label={label} className="mx-auto block w-fit">
+      <TooltipTrigger render={<span role="img" tabIndex={0} />} className="mx-auto block w-fit">
         <Icon className={cn("size-4", color)} />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -74,13 +79,14 @@ export default function LogDetail({ id, ...props }: LogDetailProps) {
 }
 
 function LogDetailContent({ id }: { id: string }) {
+  const { t } = useTranslation();
   const { data: entry, error } = useSWR(`/log/${encodeURIComponent(id)}`, api<RequestLog>);
 
   if (!entry && error) {
     return (
       <SheetHeader>
-        <SheetTitle>Request log</SheetTitle>
-        <SheetDescription>Could not load request log.</SheetDescription>
+        <SheetTitle>{t("log.detail.requestLog")}</SheetTitle>
+        <SheetDescription>{t("log.detail.loadError")}</SheetDescription>
       </SheetHeader>
     );
   }
@@ -115,11 +121,12 @@ function LogDetailContent({ id }: { id: string }) {
 }
 
 function LogDetailSkeleton() {
+  const { t } = useTranslation();
   return (
     <div aria-busy="true" className="motion-reduce:**:animate-none">
       <SheetHeader className="gap-2 border-b p-4 pr-14">
-        <SheetTitle className="sr-only">Request log</SheetTitle>
-        <SheetDescription className="sr-only">Loading request log…</SheetDescription>
+        <SheetTitle className="sr-only">{t("log.detail.requestLog")}</SheetTitle>
+        <SheetDescription className="sr-only">{t("log.detail.loading")}</SheetDescription>
         <div className="flex gap-2">
           <Skeleton className="h-5 w-12" />
           <Skeleton className="h-5 w-9" />
@@ -147,28 +154,30 @@ function MessageDetail({
   header,
   body,
 }: ({ label: "Request" } & NonNullable<RequestLog["payload"]>["request"]) | ({ label: "Response" } & LogMessage)) {
+  const { t } = useTranslation();
   const bodyValue = label === "Request" && body && "content" in body ? body.content : body;
   const type = label === "Request" ? body?.type : "json";
+  const labelKey = label === "Request" ? "request" : "response";
 
   return (
     <AccordionItem value={label} className="px-2 data-open:bg-transparent">
-      <AccordionTrigger className="border-x-0 py-3">{label}</AccordionTrigger>
+      <AccordionTrigger className="border-x-0 py-3">{t(label === "Request" ? "log.detail.request" : "log.detail.response")}</AccordionTrigger>
       <AccordionContent className="space-y-4">
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Headers</h2>
-          <HeaderTable label={label} headers={Object.entries(header ?? {})} />
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("log.detail.headers")}</h2>
+          <HeaderTable label={labelKey} headers={Object.entries(header ?? {})} />
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Body</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("log.detail.body")}</h2>
           {body != null ? (
             <Code
               value={label === "Response" ? JSON.stringify(body, null, 2) : type === "text" ? String(bodyValue) : formatJson(bodyValue)}
               language={type === "text" ? "text" : "json"}
-              title={`${type} body`}
+              title={t("log.detail.bodyTitle", { type })}
             />
           ) : (
-            <p className="text-xs text-muted-foreground">No {label.toLowerCase()} body.</p>
+            <p className="text-xs text-muted-foreground">{label === "Request" ? t("log.detail.noRequestBody") : t("log.detail.noResponseBody")}</p>
           )}
         </section>
       </AccordionContent>
@@ -176,12 +185,17 @@ function MessageDetail({
   );
 }
 
-export function HeaderTable({ label, headers }: { label: "Request" | "Response"; headers: [string, string][] }) {
-  if (!headers.length) return <p className="text-xs text-muted-foreground">No {label.toLowerCase()} headers.</p>;
+export function HeaderTable({ label, headers }: { label: "request" | "response"; headers: [string, string][] }) {
+  const { t } = useTranslation();
+  if (!headers.length) {
+    return (
+      <p className="text-xs text-muted-foreground">{label === "request" ? t("log.detail.noRequestHeaders") : t("log.detail.noResponseHeaders")}</p>
+    );
+  }
 
   return (
     <div className="overflow-hidden">
-      <Table aria-label={`${label} headers`} className="table-fixed font-mono text-xs">
+      <Table className="table-fixed font-mono text-xs">
         <TableBody>
           {headers.map(([name, value]) => (
             <TableRow key={name}>
@@ -191,7 +205,7 @@ export function HeaderTable({ label, headers }: { label: "Request" | "Response";
               <TableCell className="align-top">
                 <div className="flex items-start gap-2">
                   <span className="flex-1 wrap-anywhere whitespace-pre-wrap">{value}</span>
-                  <CodeBlockCopyButton value={value} title={`Copy ${name} value`} className="-my-1 text-muted-foreground" />
+                  <CodeBlockCopyButton value={value} title={t("log.detail.copyHeaderTitle", { name })} className="-my-1 text-muted-foreground" />
                 </div>
               </TableCell>
             </TableRow>

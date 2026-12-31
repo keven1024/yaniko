@@ -1,0 +1,6 @@
+{
+  "title": "Yaniko – 模拟与调试 HTTP、SSE 和 WebSocket API",
+  "description": "Yaniko 是一个自托管的 HTTP、SSE 和 WebSocket API 模拟服务器。模拟限流、延迟和连接中断，然后检查每个请求和响应。",
+  "ogTitle": "Yaniko – 模拟与调试 HTTP、SSE 和 WebSocket API",
+  "ogDescription": "用 URL 或 JavaScript 定义模拟响应。测试你的客户端如何处理限流、延迟和中断的流。"
+}
