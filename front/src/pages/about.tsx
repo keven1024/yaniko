@@ -1,5 +1,7 @@
 import { md5 } from "js-md5";
-import { Globe, Mail, UserRound } from "lucide-react";
+import { Clock, Globe, Mail, UserRound } from "lucide-react";
+import prettyMilliseconds from "pretty-ms";
+import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import { useTranslation } from "react-i18next";
 import CountUp from "@/components/CountUp";
@@ -7,6 +9,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAppBasicStat, useAppConfig } from "@/hooks/use-app";
 import { renderI18n } from "@/utils/i18n";
 
@@ -24,22 +27,58 @@ function AdministratorSkeleton() {
   );
 }
 
-function StatCard({ label, count, max }: { label: string; count?: number; max?: number }) {
-  const { t } = useTranslation();
+function StatBadge({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={title}
+        render={<Badge variant="outline" render={<button />} />}
+        className="h-auto max-w-full gap-0.5 px-1.5 text-muted-foreground tabular-nums whitespace-normal wrap-anywhere"
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{title}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function formatRetention(seconds: number, locale: string) {
+  const units = {
+    day: Math.floor(seconds / 86400),
+    hour: Math.floor(seconds / 3600) % 24,
+    minute: Math.floor(seconds / 60) % 60,
+    second: seconds % 60,
+  };
+  return Object.entries(units)
+    .filter(([unit, value]) => value || (seconds === 0 && unit === "second"))
+    .map(([unit, value]) => value.toLocaleString(locale, { style: "unit", unit, unitDisplay: "long" }))
+    .join(" ");
+}
+
+function StatLimits({ expiration, max }: { expiration: number | null; max?: number }) {
+  const { t, i18n } = useTranslation();
+  const title =
+    expiration === null ? t("home.about.neverExpires") : t("home.about.maxRetentionTitle", { duration: formatRetention(expiration, i18n.language) });
+
+  return (
+    <span className="flex min-w-0 flex-wrap gap-1">
+      {max != null && (
+        <StatBadge title={t("home.about.maxPerSessionTitle", { max: max.toLocaleString() })}>
+          {max.toLocaleString()}/<UserRound />
+        </StatBadge>
+      )}
+      <StatBadge title={title}>
+        <Clock />
+        {expiration === null ? "∞" : prettyMilliseconds(expiration * 1000)}
+      </StatBadge>
+    </span>
+  );
+}
+
+function StatCard({ children, count }: { children: ReactNode; count?: number }) {
   return (
     <div className="flex flex-col justify-between rounded-lg bg-muted/60 p-3 @lg:p-4">
-      <dt className="flex min-h-5 flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
-        {label}
-        {max != null && (
-          <Badge
-            variant="outline"
-            title={t("home.about.maxPerSessionTitle", { max: max.toLocaleString() })}
-            className="h-auto max-w-full px-1.5 text-muted-foreground tabular-nums whitespace-normal wrap-anywhere"
-          >
-            {t("home.about.maxPerSessionBadge", { max: max.toLocaleString() })}
-          </Badge>
-        )}
-      </dt>
+      <dt className="flex min-h-5 flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">{children}</dt>
       <dd className="mt-2 text-base font-semibold tracking-tight wrap-anywhere tabular-nums @lg:text-xl @5xl:text-2xl">
         {count == null ? (
           <Skeleton className="h-6 w-2/3 bg-foreground/10 @lg:h-7 @5xl:h-8" />
@@ -105,9 +144,18 @@ export default function InstanceAbout() {
           </button>
         ) : (
           <dl className="grid grid-cols-3 gap-2 @lg:gap-3">
-            <StatCard label={t("home.about.logEntries")} count={data?.log} />
-            <StatCard label={t("home.about.prefixes")} count={data?.prefix} max={config?.prefix.max} />
-            <StatCard label={t("home.about.scripts")} count={data?.script} max={config?.script.max} />
+            <StatCard count={data?.log}>
+              {t("home.about.logEntries")}
+              {config && <StatLimits {...config.log} />}
+            </StatCard>
+            <StatCard count={data?.prefix}>
+              {t("home.about.prefixes")}
+              {config && <StatLimits {...config.prefix} />}
+            </StatCard>
+            <StatCard count={data?.script}>
+              {t("home.about.scripts")}
+              {config && <StatLimits {...config.script} />}
+            </StatCard>
           </dl>
         )}
       </div>

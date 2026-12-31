@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "インスタンス管理者",
     "author": "作者",
-    "maxPerSessionTitle": "セッションあたり最大 {{max}} 件",
-    "maxPerSessionBadge": "{{max}}/セッション",
+    "maxPerSessionTitle": "このインスタンスの管理者が設定したセッションごとの保存上限は {{max}} 件です",
+    "maxRetentionTitle": "このインスタンスの管理者が設定した最長保存期間は {{duration}} です",
+    "neverExpires": "有効期限なし",
     "logEntries": "ログ件数",
     "prefixes": "プレフィックス",
     "scripts": "スクリプト",

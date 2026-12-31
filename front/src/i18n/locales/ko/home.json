@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "인스턴스 관리자",
     "author": "작성자",
-    "maxPerSessionTitle": "세션당 최대 {{max}}개",
-    "maxPerSessionBadge": "세션당 {{max}}개",
+    "maxPerSessionTitle": "이 인스턴스의 관리자가 설정한 세션당 최대 저장 개수는 {{max}}개입니다",
+    "maxRetentionTitle": "이 인스턴스의 관리자가 설정한 최대 보관 기간은 {{duration}}입니다",
+    "neverExpires": "만료되지 않음",
     "logEntries": "로그 항목",
     "prefixes": "접두사",
     "scripts": "스크립트",

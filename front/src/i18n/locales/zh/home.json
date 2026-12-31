@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "实例管理员",
     "author": "作者",
-    "maxPerSessionTitle": "每个会话最多 {{max}} 个",
-    "maxPerSessionBadge": "{{max}}/会话",
+    "maxPerSessionTitle": "此实例的管理员将每个会话的保存上限设为 {{max}} 个",
+    "maxRetentionTitle": "此实例的管理员将最长保存期限设为 {{duration}}",
+    "neverExpires": "永不过期",
     "logEntries": "日志条数",
     "prefixes": "前缀",
     "scripts": "脚本",

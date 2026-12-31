@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "實例管理員",
     "author": "作者",
-    "maxPerSessionTitle": "每個工作階段最多 {{max}} 個",
-    "maxPerSessionBadge": "{{max}}/工作階段",
+    "maxPerSessionTitle": "此實例的管理員將每個工作階段的保留上限設為 {{max}} 個",
+    "maxRetentionTitle": "此實例的管理員將最長保留期限設為 {{duration}}",
+    "neverExpires": "永不到期",
     "logEntries": "日誌筆數",
     "prefixes": "前綴",
     "scripts": "腳本",

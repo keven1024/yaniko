@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "Instanzadministrator",
     "author": "Autor",
-    "maxPerSessionTitle": "Maximal {{max}} pro Sitzung",
-    "maxPerSessionBadge": "{{max}}/Sitzung",
+    "maxPerSessionTitle": "Die Administration dieser Instanz hat die Obergrenze pro Sitzung auf {{max}} festgelegt",
+    "maxRetentionTitle": "Die Administration dieser Instanz hat die maximale Aufbewahrungsdauer auf {{duration}} festgelegt",
+    "neverExpires": "Läuft nie ab",
     "logEntries": "Protokolleinträge",
     "prefixes": "Präfixe",
     "scripts": "Skripte",

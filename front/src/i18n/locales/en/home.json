@@ -31,8 +31,9 @@
   "about": {
     "instanceAdministrator": "Instance administrator",
     "author": "Author",
-    "maxPerSessionTitle": "Max {{max}} per session",
-    "maxPerSessionBadge": "{{max}}/session",
+    "maxPerSessionTitle": "The administrator of this instance has set a limit of {{max}} per session",
+    "maxRetentionTitle": "The administrator of this instance has set the maximum retention period to {{duration}}",
+    "neverExpires": "Never expires",
     "logEntries": "Log entries",
     "prefixes": "Prefixes",
     "scripts": "Scripts",
